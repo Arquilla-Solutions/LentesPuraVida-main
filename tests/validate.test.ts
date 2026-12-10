@@ -24,6 +24,11 @@ test("whatsapp and no-receta modes pass without rx", () => {
   validateOrder({ ...base(), prescription: "whatsapp", rx: null });
   validateOrder({ ...base(), prescription: "none", rx: null });
 });
+test("every cart extra passes, alto índice and antirreflejo included", () => {
+  const o = validateOrder({ ...base(), items: [{ ...base().items[0], extras: ["azul", "antirreflejo", "fotocromaticos", "polarizados", "altoindice"] }] });
+  assert.deepEqual(o.items[0].extras, ["azul", "antirreflejo", "fotocromaticos", "polarizados", "altoindice"]);
+  rejects({ ...base(), items: [{ ...base().items[0], extras: ["delgados"] }] }, /extras/);
+});
 test("unknown fields are refused at every level", () => {
   rejects({ ...base(), admin: true }, /unknown/);
   const b = base(); (b.items[0] as any).price_override = 0; rejects(b, /unknown/);

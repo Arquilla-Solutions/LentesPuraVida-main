@@ -14,6 +14,9 @@ export const EXTRAS = [
   { id: "antirreflejo", label: "Antirreflejo", hint: "Menos reflejos de noche y en pantallas" },
   { id: "fotocromaticos", label: "Fotocromáticos", hint: "Se oscurecen solos al sol" },
   { id: "polarizados", label: "Polarizados", hint: "Lentes de sol con su graduación" },
+  // Same option as "Alto índice" in LensBuilder, so the cart matches what the builder shows.
+  // The order validator (functions/_lib/validate.ts) and the board labels read this list.
+  { id: "altoindice", label: "Alto índice (más delgados)", hint: "Más livianos, para recetas fuertes" },
 ] as const;
 
 export type LensId = (typeof LENSES)[number]["id"];
