@@ -2,6 +2,7 @@
 // fetch is always a mock here: no real email is ever sent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { RESEND_URL, buildOrderEmails, sendOrderEmails } from "../src/lib/server/email.ts";
 import { validateOrder } from "../src/lib/server/validate.ts";
 
@@ -99,4 +100,14 @@ test("email field is optional and checked", () => {
   assert.equal(order("").email, "");
   assert.equal(order("Cliente@Example.COM").email, "cliente@example.com");
   assert.throws(() => order("no-es-email"));
+});
+
+test("internal copy goes to both inbox addresses from wrangler.jsonc (comma list, trimmed)", () => {
+  const cfg = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  const value: string = cfg.vars.ORDER_EMAIL_TO;
+  assert.equal(value, "sebastian@lentespuravida.com,jarceq@lentespuravida.com");
+  const [internal] = buildOrderEmails(order(""), { ...ENV, ORDER_EMAIL_TO: value });
+  assert.deepEqual(internal.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
+  const [spaced] = buildOrderEmails(order(""), { ...ENV, ORDER_EMAIL_TO: " sebastian@lentespuravida.com , jarceq@lentespuravida.com ," });
+  assert.deepEqual(spaced.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
 });

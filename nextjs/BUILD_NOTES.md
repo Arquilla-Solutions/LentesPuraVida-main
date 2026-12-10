@@ -174,18 +174,17 @@ a bargain through pride in the price, not shouting. Phone first at 390px, two co
 - All 7 testimonials are shown, including "Familia Vargas" (verbatim).
 - The "En óptica $80+ / $110+" comparisons stay as they are.
 
+## Decisions made by Sebastian (later on 2026-12-10, via the COO)
+- Price comparisons ("En óptica $80+ / $110+", "$110 y $250 o más", "Usted ahorra $65") stay as they are. Closed.
+- The "Familia Vargas" quote stays unedited (their real experience), even though it says "en menos de dos semanas". Closed.
+- `ORDER_EMAIL_TO` = "sebastian@lentespuravida.com,jarceq@lentespuravida.com" (set in `wrangler.jsonc`). The email code
+  splits on commas and trims each address; unit test covers it.
+- Go-live runbook prepared: `GO_LIVE_RUNBOOK.md`. Nothing in it is run without his explicit yes.
+
 ## Open decisions and flags for Sebastian
-1. **Source for the comparisons:** "En óptica $80+ / $110+" (cards and product pages) and "$110 y $250 o más"
-   (sobre-nosotros) have no source in the repo. Kept as decided; a source would protect them.
-2. **Hosting cutover**, Pages to Worker. The new Worker needs:
-   - the same D1 (run migration 0003 remotely)
-   - secrets TURNSTILE_SECRET, RATE_SALT, META_CAPI_TOKEN and RESEND_API_KEY
-   - Access covering /admin and /api/admin on the Worker hostname
-   - the domain moved from Pages to the Worker
-3. **Resend:** create the account, verify lentespuravida.com, set `ORDER_EMAIL_TO` (his/dad's address) and the key.
-4. **Familia Vargas** says "en menos de dos semanas" while the site now says "2 a 3 semanas". The quote is verbatim, as decided.
-5. **Photos** are all EyeBuyDirect's: rights to confirm, or own photos before ads.
-6. **Privacy page** is still a draft for his read (now mentions Resend).
+1. **Go-live yes/no.** The COO is asking him. Steps, timing and rollback: `GO_LIVE_RUNBOOK.md`.
+2. **Dad's admin access:** `ADMIN_EMAILS` is still only `sebastian@arquillasolutions.com`.
+3. **Photo rights** (EyeBuyDirect photos) are parked with ads. Privacy page is still a draft.
 
 ## Screenshots (Phase 2, one pass plus one retake after visible fixes)
 `/workspace/out/lentes-nextjs/shots/` (copied to `/workspace/lentes-artifacts/nextjs-shots/`), full page at 390 (2x) and 1440:
