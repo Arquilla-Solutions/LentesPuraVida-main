@@ -3,6 +3,8 @@
 // customer's prescription, so the cart never shows a lens price or a grand total.
 import { EXTRAS, LENSES, extraLabel, lensLabel, signed } from "./store";
 import { FREE_SHIP } from "../data/trust";
+import { SECOND_PAIR_PROMO, SECOND_PAIR_PROMO_TEXT } from "./config";
+import { promoLine, promoNote, secondPairPicks } from "./upsell";
 
 export interface CartColor { n: string; t: string; b: string } // name, thumbnail url, swatch css
 export interface CartItem {
@@ -170,6 +172,8 @@ export function orderMessage(o: Order): string {
     ? ` (${onDefault.length === 1 ? "par" : "pares"} ${onDefault.join(onDefault.length === 2 ? " y " : ", ")})` : "";
   L.push(`*Subtotal sin graduación: ${money(frameSubtotal(o.items))}*`);
   L.push("Los lentes y extras me los cotizan según mi receta.");
+  const promo = promoLine(SECOND_PAIR_PROMO, SECOND_PAIR_PROMO_TEXT, countItems(o.items));
+  if (promo) L.push(promo);
   L.push("");
   L.push(`Nombre: ${o.name.trim()}`);
   L.push(`Envío a: ${o.canton}, ${o.province}`);
@@ -398,6 +402,59 @@ export function mountCartList(list: HTMLElement, onChange?: (items: CartItem[]) 
   window.addEventListener("storage", (e) => { if (e.key === KEY) render(); });
   render();
   return render;
+}
+
+/** "¿Otro par para la casa, el carro o la familia?" (drawer and /carrito). Casa and carro add a
+ *  copy of the last pair to the cart (carro with polarizados); familia goes to the catalog. A
+ *  copy uses the same receta unless the customer picks another one at checkout. No discount
+ *  unless SECOND_PAIR_PROMO is on (lib/config.ts), and even then only as text. */
+export function mountSecondPair(host: HTMLElement) {
+  const announce = document.querySelector<HTMLElement>("[data-cart-live]");
+  const render = (focusPick?: string) => {
+    const items = getItems();
+    const base = items[items.length - 1];
+    host.hidden = !base;
+    if (!base) { host.replaceChildren(); return; }
+    const note = promoNote(SECOND_PAIR_PROMO, SECOND_PAIR_PROMO_TEXT);
+    const titleId = `${host.dataset.secondPair || "p2"}-title`;
+    host.replaceChildren(h("p", { class: "pair2-title", id: titleId, text: "¿Otro par para la casa, el carro o la familia?" }));
+    if (note) host.append(h("p", { class: "pair2-promo", text: note }));
+    host.append(
+      h("div", { class: "pair2-picks", role: "group", "aria-labelledby": titleId },
+        ...secondPairPicks(base).map((p) => {
+          const kids = [h("strong", { text: p.title }), h("span", { text: p.line })];
+          return p.href
+            ? h("a", { class: "pair2-pick", href: p.href }, ...kids)
+            : h("button", { type: "button", class: "pair2-pick", "data-pick": p.id }, ...kids);
+        }),
+      ),
+    );
+    // "Carro" goes away once the last pair is polarizado: keep focus on the next pick.
+    if (focusPick) (host.querySelector<HTMLElement>(`[data-pick="${focusPick}"]`) ?? host.querySelector<HTMLElement>(".pair2-pick"))?.focus();
+  };
+  host.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-pick]");
+    if (!btn) return;
+    const items = getItems();
+    const base = items[items.length - 1];
+    const pick = base && secondPairPicks(base).find((p) => p.id === btn.dataset.pick);
+    if (!pick?.extras) return;
+    const { id: _id, qty: _qty, ...rest } = base;
+    const before = countItems(items);
+    addItem({ ...rest, extras: pick.extras });
+    const added = countItems() > before;
+    render(pick.id);
+    if (announce) {
+      const t = added
+        ? `Agregamos otro par de lentes ${base.name}${pick.id === "carro" ? " polarizados" : ""} al carrito.`
+        : `Ya tiene ${MAX_QTY} pares iguales, que es el máximo por línea.`;
+      announce.textContent = "";
+      setTimeout(() => (announce.textContent = t), 30);
+    }
+  });
+  window.addEventListener(CHANGE, () => { if (!host.contains(document.activeElement)) render(); });
+  window.addEventListener("storage", (e) => { if (e.key === KEY) render(); });
+  render();
 }
 
 /** Keeps every [data-cart-count] badge in sync, with a small bump when it grows. */

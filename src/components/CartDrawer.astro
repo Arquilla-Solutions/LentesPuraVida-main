@@ -16,6 +16,7 @@ import ShipBar from "@/components/ShipBar.astro";
 
     <div class="drawer-body">
       <ul class="ci-list" data-cart-list aria-label="Lentes en su carrito"></ul>
+      <div class="pair2" data-second-pair="dr" hidden></div>
       <div class="cart-empty" data-cart-empty hidden>
         <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true" class="cart-empty-art"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="22" width="22" height="16" rx="7"/><rect x="36" y="22" width="22" height="16" rx="7"/><path d="M28 27c2-2 6-2 8 0M6 26L2 22M58 26l4-4"/></g></svg>
         <p class="cart-empty-title">Su carrito está vacío</p>
@@ -48,7 +49,7 @@ import ShipBar from "@/components/ShipBar.astro";
 <p class="sr-only" aria-live="polite" data-cart-live></p>
 
 <script>
-  import { countItems, frameSubtotal, money, mountBadges, mountCartList, paintShip } from "@/lib/cart";
+  import { countItems, frameSubtotal, money, mountBadges, mountCartList, mountSecondPair, paintShip } from "@/lib/cart";
 
   mountBadges();
   const dlg = document.querySelector<HTMLDialogElement>("[data-cart-drawer]");
@@ -69,6 +70,7 @@ import ShipBar from "@/components/ShipBar.astro";
       list.hidden = n === 0;
     };
     mountCartList(list, paint);
+    mountSecondPair(dlg.querySelector<HTMLElement>("[data-second-pair]")!);
 
     let opener: HTMLElement | null = null;
     let closing = 0;

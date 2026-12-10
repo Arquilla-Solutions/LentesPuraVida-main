@@ -35,7 +35,10 @@ const suggestions = featuredProducts(4);
       <div class="cart-undo cart-undo--page" data-cart-undo-host hidden></div>
 
       <div class="cart-page" data-cart-page>
-        <ul class="ci-list ci-list--page" data-cart-list aria-label="Lentes en su carrito"></ul>
+        <div class="cart-main">
+          <ul class="ci-list ci-list--page" data-cart-list aria-label="Lentes en su carrito"></ul>
+          <div class="pair2 pair2--page" data-second-pair="pg" hidden></div>
+        </div>
         <aside class="summary cart-sum" aria-labelledby="h-sum">
           <h2 id="h-sum" class="summary-title">Resumen</h2>
           <ShipBar />
@@ -77,7 +80,7 @@ const suggestions = featuredProducts(4);
 </BaseLayout>
 
 <script>
-  import { countItems, frameSubtotal, money, mountCartList, paintShip } from "@/lib/cart";
+  import { countItems, frameSubtotal, money, mountCartList, mountSecondPair, paintShip } from "@/lib/cart";
   const page = document.querySelector<HTMLElement>("[data-cart-page]")!;
   const list = page.querySelector<HTMLElement>("[data-cart-list]")!;
   const sub = document.querySelector<HTMLElement>("[data-cart-sub]")!;
@@ -88,4 +91,5 @@ const suggestions = featuredProducts(4);
     page.querySelector("[data-cart-subtotal]")!.textContent = money(frameSubtotal());
     paintShip(page);
   });
+  mountSecondPair(page.querySelector<HTMLElement>("[data-second-pair]")!);
 </script>

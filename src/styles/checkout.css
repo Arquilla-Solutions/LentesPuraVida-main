@@ -86,6 +86,26 @@
   border-bottom: 2px solid var(--brand); transform: rotate(-45deg);
 }
 
+/* ---------- "¿Otro par...?" nudge (drawer and /carrito), painted by mountSecondPair() ---------- */
+.cart-main { min-width: 0; }
+.pair2 { margin: 6px 0 18px; padding: 14px; border-radius: var(--radius-md); background: var(--surface-alt); }
+.pair2[hidden] { display: none; }
+.pair2-title { margin: 0 0 10px; font-weight: var(--fw-semibold); font-size: 15px; }
+.pair2-promo { margin: -4px 0 10px; font-size: 14px; color: var(--success); font-weight: var(--fw-semibold); }
+.pair2-picks { display: grid; gap: 8px; }
+.pair2-pick {
+  display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: left;
+  font: inherit; color: var(--ink); text-decoration: none; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  transition: border-color var(--dur-2) var(--ease-out), background var(--dur-2) var(--ease-out);
+}
+.pair2-pick:hover { border-color: var(--brand); background: var(--brand-tint); }
+.pair2-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pair2-pick strong { font-size: 15px; }
+.pair2-pick span { font-size: 13px; color: var(--ink-muted); line-height: 1.35; }
+.pair2--page { margin-top: 18px; }
+@media (min-width: 768px) { .pair2--page .pair2-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pair2--page { padding: 18px; } }
+
 /* ---------- Cart lines (drawer and /carrito) ---------- */
 .ci-list { list-style: none; margin: 0; padding: 0; }
 .ci { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); }

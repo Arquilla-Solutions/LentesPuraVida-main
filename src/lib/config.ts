@@ -9,3 +9,10 @@
  *  The $300 promo itself stays in the copy (header, FAQ, envíos page). Turn this back on only
  *  with a rule the cart can measure. */
 export const SHIP_BAR = false;
+
+/** Second-pair discount. OFF: the "¿Otro par...?" nudge shows no discount and no price changes
+ *  anywhere. ON (not approved yet, needs Sebastian's OK): the nudge shows SECOND_PAIR_PROMO_TEXT
+ *  and the WhatsApp order message asks for it when the order has 2 or more pairs. It is text
+ *  only: the cart and the order board never change a price; the discount goes in the WhatsApp quote. */
+export const SECOND_PAIR_PROMO = false;
+export const SECOND_PAIR_PROMO_TEXT = "2do par 20% menos";
