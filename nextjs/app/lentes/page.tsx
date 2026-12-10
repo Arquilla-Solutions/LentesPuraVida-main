@@ -1,17 +1,13 @@
-import { ProductCard } from "@/components/ProductCard";
-import { FRAMES, modelCount } from "@/lib/catalog";
+import { CatalogPage } from "@/components/catalog/CatalogPage";
+import { OG_BASE } from "@/lib/seo";
+
 export const metadata = {
-  title: "Lentes recetados: todos los modelos",
-  description: "Todos los lentes recetados de Lentes Pura Vida, hasta 60% menos que en la óptica, con envío a toda Costa Rica.",
+  title: { absolute: "Lentes recetados en Costa Rica: todos los modelos | Lentes Pura Vida" },
+  description: "Todos los lentes recetados de Lentes Pura Vida, de plástico y metal, hasta 60% menos que en la óptica. Envío a toda Costa Rica; le cotizamos según su receta.",
   alternates: { canonical: "/lentes" },
+  openGraph: { ...OG_BASE, url: "/lentes", title: "Lentes recetados: todos los modelos", description: "Lentes recetados hasta 60% menos que en la óptica, con envío a toda Costa Rica." },
 };
-// Phase 1: the plain grid. Filters, sorting and chips come in Phase 2.
+
 export default function Page() {
-  return (
-    <div className="wrap stub">
-      <h1>Todos los lentes</h1>
-      <p className="lead">{modelCount} modelos, $30 o $45 sin graduación. Los lentes graduados se cotizan según su receta.</p>
-      <div className="card-grid mt-6">{FRAMES.map((f, i) => <ProductCard key={f.slug} frame={f} eager={i < 4} />)}</div>
-    </div>
-  );
+  return <CatalogPage />;
 }

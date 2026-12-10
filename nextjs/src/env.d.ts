@@ -19,6 +19,10 @@
     RATE_LIMIT_ORDERS?: string;
     META_CAPI_TOKEN?: string;
     META_TEST_EVENT_CODE?: string;
+    TURNSTILE_SITE_KEY?: string;
+    RESEND_API_KEY?: string;
+    ORDER_EMAIL_FROM?: string;
+    ORDER_EMAIL_TO?: string;
   };
 
 declare module "cloudflare:workers" {

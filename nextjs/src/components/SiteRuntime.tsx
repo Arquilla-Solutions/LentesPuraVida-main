@@ -1,0 +1,87 @@
+"use client";
+// Site-wide browser behavior, ported from ../src/layouts/BaseLayout.astro:
+// 1. Ad source: utm_* / fbclid / gclid from the landing URL kept in sessionStorage ("lpv_src").
+// 2. Quote links <a data-wa data-msg data-frame data-color data-place>: the href already opens WhatsApp;
+//    on tap a reference code (and the ad source) is added to the message. Contact event on product pages.
+// 3. Meta Pixel PageView, loaded after the page is idle so it never delays the first paint.
+// 4. Reveal on scroll (CSS + one IntersectionObserver; replaces the motion library). Elements already on
+//    screen show at once; nothing hides until this runs; reduced motion skips it all.
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { WHATSAPP_NUMBER } from "@/lib/site";
+import { initPixel, track } from "@/lib/tracking";
+
+const KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
+const ABC = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const makeRef = () => {
+  const b = new Uint8Array(4);
+  crypto.getRandomValues(b);
+  return "LPV-" + Array.from(b, (x) => ABC[x % ABC.length]).join("");
+};
+const readSrc = (): Record<string, string> => {
+  try { return JSON.parse(sessionStorage.getItem("lpv_src") || "{}"); } catch { return {}; }
+};
+
+export function SiteRuntime() {
+  const pathname = usePathname();
+
+  // Once per visit: ad source, quote-link codes, Pixel.
+  useEffect(() => {
+    const src = readSrc();
+    const q = new URLSearchParams(location.search);
+    let hit = false;
+    for (const k of KEYS) { const v = q.get(k); if (v) { src[k] = v.slice(0, 120); hit = true; } }
+    if (hit) {
+      src.landing = location.pathname;
+      try { sessionStorage.setItem("lpv_src", JSON.stringify(src)); } catch {}
+    }
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.<HTMLAnchorElement>("a[data-wa]");
+      if (!a) return;
+      const s = readSrc();
+      const ref = makeRef();
+      const tag = [ref, s.utm_source, s.utm_campaign, s.utm_content].filter(Boolean).join(" · ");
+      const base = a.dataset.msg || "Hola, quiero cotizar unos lentes recetados.";
+      const msg = base.includes("{ref}") ? base.replace("{ref}", tag) : `${base} (Ref: ${tag})`;
+      a.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+      const frame = a.dataset.frame;
+      if (frame && a.dataset.slug) {
+        track("Contact", { content_ids: [a.dataset.slug], content_name: frame, content_type: "product", value: Number(a.dataset.price) || 0, currency: "USD" });
+      }
+      window.dispatchEvent(new CustomEvent("lpv:quote", { detail: { ref, frame: frame ?? "", color: a.dataset.color ?? "", placement: a.dataset.place ?? "", page: location.pathname, ...s } }));
+    };
+    document.addEventListener("click", onClick, true);
+    const idle = (cb: () => void) => ("requestIdleCallback" in window ? (window as any).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2500));
+    const start = () => idle(() => initPixel());
+    if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  // Every page: open the FAQ answer a link points at (/como-funciona#receta).
+  useEffect(() => {
+    const open = () => {
+      const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView(); }
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [pathname]);
+
+  // Every page: reveal on scroll.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+    }, { rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)").forEach((el) => {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add("is-in");
+      else io.observe(el);
+    });
+    root.classList.add("reveal");
+    return () => io.disconnect();
+  }, [pathname]);
+
+  return null;
+}

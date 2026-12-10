@@ -1,0 +1,78 @@
+E2E 2026-12-10T17:07:12.690Z BASE=http://localhost:8811
+
+# Order 1: 1 pair (Versus $45, verde mate, visión sencilla + antirreflejo), receta typed, email given
+  ok   POST /api/order -> 201 {"ok":true,"ref":"LPV-G79KU"}
+  ok   confirmation shows the ref LPV-G79KU
+  ok   WhatsApp button goes to wa.me/50670030553
+  ok   WhatsApp message has "Pedido LPV-G79KU"
+  ok   WhatsApp message has "Lentes Versus"
+  ok   WhatsApp message has "Color: Verde mate"
+  ok   WhatsApp message has "Lente: Visión sencilla"
+  ok   WhatsApp message has "Extras: Antirreflejo"
+  ok   WhatsApp message has "Sin graduación: $45"
+  ok   WhatsApp message has "Nombre: María Prueba Uno"
+  ok   WhatsApp message has "¿Me cotizan el total"
+  ok   WhatsApp message has "OD: Esf -1.25 · Cil -0.50 · Eje 90"
+  ok   WhatsApp message has "DP: 63"
+  ok   WhatsApp message has "Pago: SINPE Móvil"
+  ok   WhatsApp also opened from the tap with the same message
+  ok   Pixel Lead after the save, eventID=LPV-G79KU
+  ok   no page errors 
+
+# Order 2: Bandon $30 x2 (progresivos + filtro azul), November $45 (lectura + fotocromáticos, own typed receta for Mamá), Drums $30 (no estoy seguro, own receta: none); antirreflejo for all; main receta by WhatsApp; no email; transferencia
+  ok   cart: 4 pairs, frame subtotal $135
+  ok   cart shows no discount
+  ok   POST /api/order -> 201 {"ok":true,"ref":"LPV-9PMR9"}
+  ok   WhatsApp message has "Pedido LPV-9PMR9"
+  ok   WhatsApp message has "*1. Lentes Bandon* (2 pares)"
+  ok   WhatsApp message has "Lente: Progresivos"
+  ok   WhatsApp message has "Extras: Filtro de luz azul, Antirreflejo"
+  ok   WhatsApp message has "Sin graduación: $30 c/u"
+  ok   WhatsApp message has "*2. Lentes November*"
+  ok   WhatsApp message has "Color: Carey"
+  ok   WhatsApp message has "Lente: Lectura"
+  ok   WhatsApp message has "Extras: Fotocromáticos, Antirreflejo"
+  ok   WhatsApp message has "Sin graduación: $45"
+  ok   WhatsApp message has "Receta de este par (Mamá):"
+  ok   WhatsApp message has "Esf +1.50 · Adic +2.00"
+  ok   WhatsApp message has "*3. Lentes Drums*"
+  ok   WhatsApp message has "No estoy seguro del tipo de lente"
+  ok   WhatsApp message has "Receta de este par: no tiene, ¿me ayudan?"
+  ok   WhatsApp message has "Subtotal sin graduación: $135"
+  ok   WhatsApp message has "Receta (par 1): se la mando por aquí"
+  ok   WhatsApp message has "Nombre: José Prueba Dos"
+  ok   WhatsApp message has "Envío a: Belén, Heredia"
+  ok   WhatsApp message has "Pago: Transferencia bancaria"
+  ok   WhatsApp message has "¿Me cotizan el total"
+  ok   WhatsApp message has no discount line
+  ok   Pixel Lead eventID=LPV-9PMR9 value=135
+  ok   no page errors 
+
+# /api/order contract
+  ok   GET -> 405
+  ok   cross-origin POST -> 403
+  ok   non-JSON POST -> 415
+  ok   unknown field -> 400
+  ok   same ref again -> 200 {"ok":true,"ref":"LPV-G79KU"} (one order, not two)
+
+# LOCAL D1 rows
+  ok   2 orders saved (LPV-G79KU, LPV-9PMR9)
+  ok   order 1: $45, email, phone, typed receta (45, maria.prueba@example.com, typed)
+  ok   order 2: $135, no email, phone, receta by WhatsApp, transferencia
+  items: [{"order_id":15,"position":0,"slug":"versus","color":"Verde mate","lens":"sencilla","extras_json":"[\"antirreflejo\"]","qty":1,"frame_price":45,"rx_override_json":null},{"order_id":16,"position":0,"slug":"bandon","color":"Negro","lens":"progresivos","extras_json":"[\"azul\",\"antirreflejo\"]","qty":2,"frame_price":30,"rx_override_json":null},{"order_id":16,"position":1,"slug":"november","color":"Carey","lens":"lectura","extras_json":"[\"fotocromaticos\",\"antirreflejo\"]","qty":1,"frame_price":45,"rx_override_json":"{\"prescription\":\"typed\",\"rx\":{\"od\":{\"sph\":1.5,\"cyl\":0,\"axis\":null,\"add\":2},\"oi\":{\"sph\":1.5,\"cyl\":0,\"axis\":null,\"add\":2},\"pd\":null},\"for\":\"Mamá\"}"},{"order_id":16,"position":2,"slug":"drums","color":"Azul","lens":"nose","extras_json":"[\"antirreflejo\"]","qty":1,"frame_price":30,"rx_override_json":"{\"prescription\":\"none\",\"rx\":null,\"for\":\"\"}"}]
+  ok   order_items: 1 + 3 lines
+  ok   prices from the catalog: 30 x2, 45, 30
+  ok   antirreflejo add-on on every pair
+  ok   per-pair recetas saved (pair 2 typed for Mamá, pair 3 none)
+  ok   order_events: one 'created' per order
+
+# Email (no RESEND_API_KEY locally) and admin
+  ok   fail-soft email log for LPV-G79KU
+  ok   fail-soft email log for LPV-9PMR9
+  ok   /api/admin/orders without Access -> 403
+  ok   /api/admin/meta without Access -> 403
+  ok   /admin without Access -> 403
+
+Test orders left in the LOCAL database only: LPV-G79KU, LPV-9PMR9
+
+ALL E2E CHECKS PASSED

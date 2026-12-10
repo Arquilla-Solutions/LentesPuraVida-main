@@ -1,16 +1,18 @@
-// GET /api/admin/orders. PHASE 1 SPIKE of the board API: Access check (again, after the middleware),
-// then a read from local D1. Phase 2 ports ../functions/api/admin/orders (list, detail, PATCH).
+// GET /api/admin/orders: every order as a card (newest first, up to 1000). Port of ../functions/api/admin/orders/index.ts.
 import { env } from "cloudflare:workers";
-import { adminFor, denied } from "@/lib/server/admin";
-import { json } from "@/lib/server/http";
+import { guardAdminApi } from "@/lib/server/admin";
+import { harden, json } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const who = await adminFor(request);
-  if (!who) return denied();
-  const rows = await env.DB.prepare(
-    "SELECT ref, created_at, status, name, frame_subtotal FROM orders ORDER BY created_at DESC LIMIT 50",
+  const gate = await guardAdminApi(request);
+  if (gate instanceof Response) return gate;
+  const { results } = await env.DB.prepare(
+    `SELECT o.id, o.ref, o.created_at, o.status, o.status_at, o.name, o.whatsapp, o.email, o.province, o.canton,
+            o.prescription, o.quoted_total, o.ebd_order_number,
+            COALESCE((SELECT SUM(qty) FROM order_items i WHERE i.order_id = o.id), 0) AS pairs
+       FROM orders o ORDER BY o.created_at DESC LIMIT 1000`,
   ).all();
-  return json({ ok: true, who, orders: rows.results });
+  return harden(json({ ok: true, orders: results }));
 }

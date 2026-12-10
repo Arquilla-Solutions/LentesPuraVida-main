@@ -1,0 +1,60 @@
+200 /                          h1=1 title=66 desc=163 
+200 /lentes                    h1=1 title=68 desc=157 
+200 /lentes/mujer              h1=1 title=60 desc=151 
+200 /lentes/hombre             h1=1 title=61 desc=152 
+200 /lentes/unisex             h1=1 title=56 desc=147 
+200 /lentes/bandon             h1=1 title=61 desc=142 
+200 /lentes/november           h1=1 title=63 desc=144 
+200 /lentes/versus             h1=1 title=61 desc=142 
+200 /lentes/milo               h1=1 title=59 desc=137 
+200 /lentes/drums              h1=1 title=60 desc=137 
+200 /lentes/apollo             h1=1 title=61 desc=142 
+200 /lentes/structure          h1=1 title=64 desc=145 
+200 /lentes/chistopol          h1=1 title=61 desc=140 
+200 /lentes/soul               h1=1 title=59 desc=137 
+200 /lentes/glider             h1=1 title=61 desc=142 
+200 /lentes/craig              h1=1 title=57 desc=136 
+200 /lentes/robbie             h1=1 title=61 desc=140 
+200 /lentes/central            h1=1 title=62 desc=140 
+200 /lentes/adept              h1=1 title=60 desc=139 
+200 /lentes/jerauld            h1=1 title=59 desc=138 
+200 /lentes/saint-lou          h1=1 title=64 desc=140 
+200 /lentes/sutherlin          h1=1 title=64 desc=143 
+200 /lentes/delaware           h1=1 title=63 desc=140 
+200 /lentes/danny              h1=1 title=60 desc=141 
+200 /lentes/moody              h1=1 title=60 desc=141 
+200 /lentes/district           h1=1 title=63 desc=144 
+200 /lentes/grace              h1=1 title=60 desc=138 
+200 /lentes/warren             h1=1 title=61 desc=139 
+200 /lentes/yolo               h1=1 title=59 desc=134 
+200 /lentes/potter             h1=1 title=69 desc=144 
+200 /lentes/brodie             h1=1 title=58 desc=137 
+200 /lentes/corvallis          h1=1 title=64 desc=143 
+200 /lentes/legendary          h1=1 title=64 desc=139 
+200 /como-funciona             h1=1 title=60 desc=153 
+200 /lentes-y-tratamientos     h1=1 title=49 desc=164 
+200 /sobre-nosotros            h1=1 title=56 desc=149 
+200 /envios-y-garantia         h1=1 title=54 desc=162 
+200 /privacidad                h1=1 title=41 desc=145 
+200 /carrito                   h1=1 title=29 desc=84 noindex
+200 /checkout                  h1=1 title=35 desc=107 noindex
+200 /pedido-recibido           h1=0 title=34 desc=65 noindex
+302 /lentes/ninos              /lentes
+308 /lentes/                   /lentes
+308 /lentes/bandon/            /lentes/bandon
+308 /como-funciona/            /como-funciona
+404 /no-existe
+404 /lentes/no-existe          
+403 /admin
+403 /admin/board.js
+403 /api/admin/orders
+403 /api/admin/meta
+403 /api/admin/orders/1
+403 /%61dmin
+403 /ADMIN
+403 /admin%2fboard.js
+403 /api/%61dmin/orders
+403 /Api/Admin/orders
+403 PATCH /api/admin/orders/1
+
+all URL checks passed

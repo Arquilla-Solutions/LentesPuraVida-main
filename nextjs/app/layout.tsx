@@ -3,6 +3,8 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { SiteRuntime } from "@/components/SiteRuntime";
 import { OG_BASE } from "@/lib/seo";
 import { BRAND_LOGO, CR_PROVINCES, SITE_LANG, SITE_NAME, SITE_URL, STORE_RATING, WHATSAPP_DISPLAY } from "@/lib/site";
 
@@ -61,12 +63,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
-        <noscript>
-          <style>{"[data-reveal]{opacity:1!important;transform:none!important}"}</style>
-        </noscript>
         <Header />
         <main id="contenido">{children}</main>
         <Footer />
+        <CartDrawer />
+        <SiteRuntime />
         <JsonLd data={[ORG, WEBSITE]} />
       </body>
     </html>

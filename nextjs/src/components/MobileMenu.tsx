@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { WHATSAPP_DISPLAY } from "@/lib/site";
-import { MESSAGES, waHref } from "@/lib/whatsapp";
+import { MESSAGES } from "@/lib/whatsapp";
+import { waProps } from "./Button";
 import { ArrowIcon, CloseIcon, MenuIcon, WaIcon } from "./Icons";
 
 const LINKS = [
@@ -60,7 +61,7 @@ export function MobileMenu() {
                 </Link>
               ))}
             </nav>
-            <a className="btn btn-secondary btn-block mt-6" href={waHref(MESSAGES.general)} target="_blank" rel="noopener">
+            <a className="btn btn-secondary btn-block mt-6" {...waProps({ msg: MESSAGES.general, place: "menu" })}>
               <WaIcon /> WhatsApp {WHATSAPP_DISPLAY}
             </a>
           </div>

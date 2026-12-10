@@ -1,5 +1,12 @@
-import { Stub } from "@/components/Stub";
-export const metadata = { title: "Pedido recibido", robots: { index: false, follow: false } };
+import { Confirmation } from "@/components/checkout/Confirmation";
+
+export const metadata = {
+  title: "Pedido recibido",
+  description: "Recibimos su pedido. Una persona le cotiza el total por WhatsApp.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: "/pedido-recibido" },
+};
+
 export default function Page() {
-  return <Stub title="Pedido recibido" lead="La página de confirmación llega en la fase 2." />;
+  return <div className="wrap page"><Confirmation /></div>;
 }

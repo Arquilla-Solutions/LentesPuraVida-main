@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Same as today: /lentes/ and /lentes/bandon/ answer 308 to the no-slash URL.
   trailingSlash: false,
+  // Metadata always in <head> (no streamed <title>/<meta> in <body>), for every visitor and for the prerender.
+  htmlLimitedBots: /.*/,
   // Frame photos ship as our own AVIF/WebP variants (scripts/build-catalog.mjs); no optimizer.
   images: { unoptimized: true },
   async redirects() {

@@ -13,7 +13,7 @@ import { TrustStrip } from "@/components/TrustStrip";
 import { HOME_FAQ, LENS_INCLUDED, LENS_OPTIONS, REVIEWS, STEPS, faqJsonLd } from "@/data/content";
 import { CATEGORIES, FRAMES, featuredFrames, mainShot, modelCount, pick } from "@/lib/catalog";
 import { EXAM_DISCOUNT, FREE_SHIP, REVIEWS_LABEL, SITE_URL, STORE_RATING, ratingText } from "@/lib/site";
-import { MESSAGES, waHref } from "@/lib/whatsapp";
+import { MESSAGES } from "@/lib/whatsapp";
 import { OG_BASE } from "@/lib/seo";
 
 export const metadata = {
@@ -86,7 +86,7 @@ export default function Home() {
               <Button href="/lentes" block="phone">
                 Ver lentes <ArrowIcon size={18} />
               </Button>
-              <Button href={waHref(MESSAGES.general)} variant="tertiary">
+              <Button wa={{ msg: MESSAGES.general, place: "home-hero" }} variant="tertiary">
                 <WaIcon size={18} /> o cotice por WhatsApp
               </Button>
             </div>
@@ -227,7 +227,7 @@ export default function Home() {
             <h2 id="h-exam" className="exam-title">¿Se hizo el examen de la vista?</h2>
             <p className="muted">Mándenos el recibo del examen y le rebajamos hasta ${EXAM_DISCOUNT} de sus lentes.</p>
           </div>
-          <Button href={waHref(MESSAGES.exam)} variant="tertiary"><WaIcon size={18} /> Mandar el recibo</Button>
+          <Button wa={{ msg: MESSAGES.exam, place: "home-exam" }} variant="tertiary"><WaIcon size={18} /> Mandar el recibo</Button>
         </Reveal>
       </section>
 
@@ -275,7 +275,7 @@ export default function Home() {
           <p>{modelCount} modelos, hasta 60% menos que en la óptica. Sin compromiso: una persona le manda el precio total por WhatsApp.</p>
           <div className="band-actions">
             <Button href="/lentes" variant="primary-light">Ver lentes <ArrowIcon size={18} /></Button>
-            <Button href={waHref(MESSAGES.general)} variant="tertiary-light">O escríbanos por WhatsApp</Button>
+            <Button wa={{ msg: MESSAGES.general, place: "home-band" }} variant="tertiary-light">O escríbanos por WhatsApp</Button>
           </div>
         </div>
       </section>

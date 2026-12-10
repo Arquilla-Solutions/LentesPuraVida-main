@@ -2,11 +2,11 @@
 import type { FaqItem } from "@/data/content";
 import { PlusIcon } from "./Icons";
 
-export function Faq({ items }: { items: FaqItem[] }) {
+export function Faq({ items, openFirst = true }: { items: FaqItem[]; openFirst?: boolean }) {
   return (
     <div className="faq">
       {items.map((f, i) => (
-        <details key={f.id} id={`faq-${f.id}`} open={i === 0}>
+        <details key={f.id} id={f.id} open={openFirst && i === 0}>
           <summary>
             <span>{f.q}</span>
             <span className="faq-icon" aria-hidden="true"><PlusIcon size={16} /></span>

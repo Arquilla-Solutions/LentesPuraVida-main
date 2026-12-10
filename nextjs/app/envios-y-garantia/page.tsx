@@ -1,5 +1,94 @@
-import { Stub } from "@/components/Stub";
-export const metadata = { title: "Envíos y garantía", description: "Envío a las 7 provincias de Costa Rica, gratis en pedidos de $300 o más, y garantía de fábrica.", alternates: { canonical: "/envios-y-garantia" } };
+import { Button } from "@/components/Button";
+import { CheckIcon } from "@/components/Icons";
+import { PageHead } from "@/components/PageHead";
+import { Reveal } from "@/components/Reveal";
+import { DELIVERY, FIT } from "@/data/content";
+import { CR_PROVINCES, FREE_SHIP } from "@/lib/site";
+import { OG_BASE } from "@/lib/seo";
+
+export const metadata = {
+  title: { absolute: "Envíos a todo Costa Rica y garantía | Lentes Pura Vida" },
+  description: `Enviamos lentes recetados a las 7 provincias de Costa Rica en ${DELIVERY}. Garantía de fábrica y pago por SINPE Móvil o transferencia, después de la cotización.`,
+  alternates: { canonical: "/envios-y-garantia" },
+  openGraph: { ...OG_BASE, url: "/envios-y-garantia", title: "Envíos y garantía", description: "Envío a las 7 provincias de Costa Rica y garantía de fábrica." },
+};
+
+const TIMELINE = [
+  { h: "Confirmamos su pedido", p: FIT[0] },
+  { h: "Paga cuando esté de acuerdo", p: "Por SINPE Móvil o transferencia, solo después de confirmar el precio total con usted." },
+  { h: "Hacemos sus lentes en EE.UU.", p: "En un laboratorio óptico certificado, con su receta exacta." },
+  { h: "Salen hacia Costa Rica", p: "Despachamos desde el laboratorio en EE.UU. Le avisamos cuando esté en camino." },
+  { h: "Llegan a su puerta", p: "A su casa, oficina o sucursal de Correos de Costa Rica." },
+];
+
 export default function Page() {
-  return <Stub title="Envíos y garantía" lead="Enviamos a las 7 provincias y le avisamos cuando su pedido esté en camino. Esta página completa llega pronto." />;
+  return (
+    <>
+      <PageHead title="Envíos y garantía" lead="De nuestro laboratorio en EE.UU. a su casa. Lo que necesita saber antes de pedir, en corto." path="/envios-y-garantia" crumb="Envíos y garantía">
+        <dl className="facts">
+          <div><dt>Llegan en</dt><dd>{DELIVERY}</dd></div>
+          <div><dt>Enviamos a</dt><dd>las 7 provincias</dd></div>
+          <div><dt>Envío gratis</dt><dd>desde ${FREE_SHIP}</dd></div>
+        </dl>
+      </PageHead>
+      <section className="section section--tight" aria-labelledby="h-ship">
+        <div className="wrap">
+          <div className="section-head"><h2 id="h-ship">Del pedido a su puerta</h2><p className="lead">Así viajan sus lentes. Una persona le atiende por WhatsApp en cada paso.</p></div>
+          <ol className="timeline timeline--wide">{TIMELINE.map((t) => <li key={t.h}><strong>{t.h}</strong><span>{t.p}</span></li>)}</ol>
+          <p className="small muted mt-6">Los {DELIVERY} cuentan desde que hacemos el pedido al laboratorio.</p>
+        </div>
+      </section>
+      <section className="section section--cream" aria-labelledby="h-reach">
+        <div className="wrap split">
+          <div className="grid gap-4 content-start">
+            <h2 id="h-reach">Llegamos a las 7 provincias</h2>
+            <p className="lead">A su casa, oficina o sucursal de Correos de Costa Rica.</p>
+            <ul className="provinces">{CR_PROVINCES.map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+          <Reveal className="free-card">
+            <p className="free-big">Envío gratis</p>
+            <p>en pedidos de <strong>${FREE_SHIP} o más</strong>.</p>
+            <p className="small muted">Por ejemplo, cuando pide lentes para varias personas de la familia. Los lentes graduados también cuentan para el total.</p>
+          </Reveal>
+        </div>
+      </section>
+      <section className="section" aria-labelledby="h-warranty">
+        <div className="wrap split">
+          <div className="grid gap-4 content-start">
+            <h2 id="h-warranty">Garantía de fábrica</h2>
+            <p className="lead">Si los lentes llegan con un defecto de fabricación, se los reemplazamos sin costo.</p>
+          </div>
+          <div className="grid gap-4">
+            <h3>Si algo llega mal</h3>
+            <ol className="timeline">
+              <li><strong>Escríbanos por WhatsApp</strong><span>Con una foto del problema.</span></li>
+              <li><strong>Lo revisamos y lo resolvemos</strong><span>Si es de fábrica, el reemplazo no le cuesta nada.</span></li>
+            </ol>
+            <h3 className="mt-4">Antes y después del pedido</h3>
+            <ul className="perks">{FIT.map((f) => <li key={f}><CheckIcon className="text-brand" /> <span>{f}</span></li>)}</ul>
+          </div>
+        </div>
+      </section>
+      <section className="section section--cream" aria-labelledby="h-pay">
+        <div className="wrap">
+          <div className="section-head"><h2 id="h-pay">Pago</h2><p className="lead">En colones, desde su banco. Sin cuentas que crear.</p></div>
+          <div className="lens-grid">
+            <div className="lens-card"><h3>SINPE Móvil</h3><p className="muted">Desde la app de su banco, en colones.</p></div>
+            <div className="lens-card"><h3>Transferencia bancaria</h3><p className="muted">Desde su banco, en colones.</p></div>
+            <div className="lens-card"><h3>Cuándo se paga</h3><p className="muted">Solo después de confirmar el precio total con usted. Todo queda por escrito en su chat de WhatsApp.</p></div>
+          </div>
+        </div>
+      </section>
+      <section className="band" aria-labelledby="h-band">
+        <div className="wrap band-inner">
+          <h2 id="h-band">Escoja sus lentes, nosotros se los llevamos</h2>
+          <p>Una persona le manda el precio total por WhatsApp, con el envío a su casa incluido en la cotización.</p>
+          <div className="band-actions">
+            <Button href="/lentes" variant="primary-light">Ver lentes</Button>
+            <Button wa={{ msg: "Hola, tengo una pregunta sobre envíos y garantía.", place: "envios" }} variant="tertiary-light">Preguntar por envíos o garantía</Button>
+          </div>
+        </div>
+      </section>
+    </>
+  );
 }

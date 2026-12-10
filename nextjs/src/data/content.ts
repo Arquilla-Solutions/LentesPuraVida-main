@@ -50,7 +50,7 @@ export const HOME_FAQ: FaqItem[] = [
   {
     id: "envio",
     q: "¿Hacen envíos a todo Costa Rica?",
-    a: `Sí. Enviamos a las 7 provincias: ${provinces}. Su pedido llega en 10 a 14 días hábiles a su casa, oficina o sucursal de Correos de Costa Rica. Le avisamos cuando esté en camino. El envío es gratis en pedidos de $${FREE_SHIP} o más.`,
+    a: `Sí. Enviamos a las 7 provincias: ${provinces}. Su pedido llega en 2 a 3 semanas a su casa, oficina o sucursal de Correos de Costa Rica. Le avisamos cuando esté en camino. El envío es gratis en pedidos de $${FREE_SHIP} o más.`,
   },
   {
     id: "pago",
@@ -74,3 +74,72 @@ export const faqJsonLd = (items: FaqItem[]) => ({
   "@type": "FAQPage",
   mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
 });
+
+// Delivery time, the one figure used everywhere (Sebastian 2026-12-10).
+export const DELIVERY = "2 a 3 semanas";
+
+// "Su cotización incluye" (same list as ../src/data/includes.ts). Change only with Sebastian's OK.
+export const INCLUDES_TITLE = "Su cotización incluye";
+export const INCLUDES: string[] = [
+  "Lentes graduados hechos con su receta exacta",
+  "Tratamiento anti-rayones y protección UV",
+  "Estuche y paño",
+  "Envío a su casa, en todo el país",
+  "Ayuda por WhatsApp antes y después del pedido",
+];
+export const INCLUDES_EXTRAS_NOTE =
+  "Los extras (antirreflejo, filtro de luz azul, fotocromáticos, polarizados, alto índice) se cotizan aparte, si los quiere.";
+
+// The fit promise (../src/data/trust.ts FIT). No return window is promised.
+export const FIT = [
+  "Antes de pedirlos, revisamos con usted la receta, el color y la talla.",
+  "Le acompañamos por WhatsApp hasta que sus lentes le queden bien.",
+];
+
+// What happens after "Confirmar pedido" (checkout and /pedido-recibido). No tracking promise.
+export const NEXT_STEPS: { h: string; p: string }[] = [
+  { h: "Una persona le cotiza el total por WhatsApp", p: "Revisamos su receta y le mandamos el precio completo: lentes, extras y envío." },
+  { h: "Paga por SINPE Móvil o transferencia cuando esté de acuerdo", p: "Antes de eso no se cobra nada." },
+  { h: "Pedimos sus lentes", p: `Con su receta exacta. Llegan en ${DELIVERY}.` },
+  { h: "Le avisamos cuando esté en camino", p: "Por WhatsApp, en el mismo chat del pedido." },
+];
+
+// The full FAQ for /como-funciona (../src/data/faq.ts ALL_FAQ, with the Next.js copy rules applied).
+const EXTRA_FAQ: Record<string, FaqItem> = {
+  foto: {
+    id: "foto",
+    q: "¿Cómo le tomo la foto a la receta?",
+    a: "Con buena luz, sobre una mesa, con toda la hoja a la vista y sin reflejos. Que se lean bien los números de cada ojo (OD es el derecho y OI el izquierdo). Si tiene dudas, mándela igual y le confirmamos. También puede escribir los números al confirmar el pedido.",
+  },
+  tipos: {
+    id: "tipos",
+    q: "¿Hacen progresivos, bifocales o con filtro de luz azul?",
+    a: "Sí. Hacemos monofocales, bifocales y progresivos. Los extras son opcionales: antirreflejo, filtro de luz azul, fotocromáticos (se oscurecen con el sol), polarizados y alto índice (más delgados). Le cotizamos cada combinación antes de pedirla.",
+  },
+  talla: {
+    id: "talla",
+    q: "¿Cómo sé si me van a quedar?",
+    a: "Vea por dentro de la patilla de sus lentes actuales: traen tres números, por ejemplo 52-18-140 (lente, puente y patilla, en milímetros). Compárelos con las medidas de cada modelo. Si están a 2 mm o menos, le va a quedar parecido. Si no los encuentra, mándenos una foto y le ayudamos.",
+  },
+  dp: {
+    id: "distancia-pupilar",
+    q: "¿Qué es la distancia pupilar?",
+    a: "Es la distancia entre el centro de una pupila y la otra, en milímetros. Se necesita para centrar bien los lentes. A veces viene en la receta; si no viene, le explicamos por WhatsApp cómo medirla en casa.",
+  },
+  promos: {
+    id: "descuentos",
+    q: "¿Tienen descuentos?",
+    a: `Sí. El envío es gratis en pedidos de $${FREE_SHIP} o más, por ejemplo cuando pide lentes para varias personas de la familia. Y si nos manda el recibo de su examen de la vista, le rebajamos hasta $${EXAM_DISCOUNT}.`,
+  },
+};
+const byId = (id: string) => HOME_FAQ.find((f) => f.id === id)!;
+export const ALL_FAQ: FaqItem[] = [
+  byId("receta"), EXTRA_FAQ.foto, byId("precio"), EXTRA_FAQ.tipos, EXTRA_FAQ.talla, EXTRA_FAQ.dp,
+  byId("pago"), byId("envio"), byId("defecto"), byId("fabrica"), EXTRA_FAQ.promos,
+];
+export const STEPS_FULL: Step[] = [
+  { h: "Escoja y agregue al carrito", p: "Modelo, color y tipo de lente. El precio que ve es sin graduación: $30 o $45." },
+  { h: "Confirme con su receta", p: "Escríbala al confirmar el pedido o mándenos una foto por WhatsApp. ¿No tiene receta? Vea qué hacer más abajo." },
+  { h: "Una persona le cotiza el total", p: "Por WhatsApp: lentes, extras y envío. Antes de cobrarle confirmamos receta, color, talla y monto." },
+  { h: "Paga y se los enviamos", p: `Por SINPE Móvil o transferencia. Hacemos el pedido y llegan en ${DELIVERY} a su casa, oficina o sucursal de Correos de Costa Rica.` },
+];

@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { CATEGORIES, modelCount } from "@/lib/catalog";
 import { STORE_RATING, WHATSAPP_DISPLAY, ratingText } from "@/lib/site";
-import { MESSAGES, waHref } from "@/lib/whatsapp";
+import { MESSAGES } from "@/lib/whatsapp";
+import { waProps } from "./Button";
 import { WaIcon } from "./Icons";
 
 const COLS = [
@@ -29,7 +30,7 @@ export function Footer() {
             <img src="/logo.svg" alt="Lentes Pura Vida" width={163} height={44} loading="lazy" />
             <p className="muted max-w-sm">Lentes recetados hechos en EE.UU. por un laboratorio óptico certificado, con envío a las 7 provincias de Costa Rica.</p>
             <p><span className="text-gold" aria-hidden="true">★★★★★</span> <strong>{ratingText(STORE_RATING.score)} de 5</strong> en opiniones de clientes</p>
-            <a className="btn btn-secondary btn-sm justify-self-start" href={waHref(MESSAGES.general)} target="_blank" rel="noopener">
+            <a className="btn btn-secondary btn-sm justify-self-start" {...waProps({ msg: MESSAGES.general, place: "footer" })}>
               <WaIcon size={18} /> {WHATSAPP_DISPLAY}
             </a>
           </div>

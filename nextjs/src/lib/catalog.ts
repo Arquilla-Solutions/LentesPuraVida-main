@@ -65,3 +65,44 @@ export const pick = (slug: string, colorSlug?: string) => {
   const f = frameBySlug(slug) ?? FRAMES[0];
   return { frame: f, color: colorOf(f, colorSlug) };
 };
+
+// ---------- Filters (same groups as ../src/lib/catalog.ts) ----------
+
+/** Simple shape groups for the catalog filter. */
+export const shapeGroup = (shape: string) => {
+  const s = shape.toLowerCase();
+  if (s.startsWith("redondo") || s === "ovalado") return "Redondos";
+  if (s === "cuadrado") return "Cuadrados";
+  return "Rectangulares";
+};
+/** "Mixto (plástico y metal)" counts as metal. */
+export const materialGroup = (material: string) => (material.startsWith("Mixto") ? "Metal" : material);
+
+export const COLOR_FAMILIES: Array<{ id: string; label: string; test: RegExp; sw: string }> = [
+  { id: "negro", label: "Negro", test: /^negro/i, sw: "#16161a" },
+  { id: "carey", label: "Carey y café", test: /^(carey|marr|beige)/i, sw: "linear-gradient(135deg,#7a3f1a 0%,#3a1a0a 50%,#a86b3a 100%)" },
+  { id: "transparente", label: "Transparente y blanco", test: /^(transparente|gris transparente|blanco)/i, sw: "linear-gradient(135deg,#f0eee9 0%,#d4cfc4 100%)" },
+  { id: "gris", label: "Gris", test: /^gris/i, sw: "#6c6e7a" },
+  { id: "azul", label: "Azul", test: /^azul/i, sw: "#2f4f86" },
+  { id: "verde", label: "Verde", test: /^(verde|menta)/i, sw: "#3f6b4a" },
+  { id: "rosa", label: "Rosa y rojo", test: /^(rosa|rojo|borgo|floral)/i, sw: "#c4607a" },
+  { id: "amarillo", label: "Amarillo y naranja", test: /^(amarillo|naranja)/i, sw: "#e2b24f" },
+];
+export const familiesOf = (f: Frame) => [...new Set(f.colors.map((c) => COLOR_FAMILIES.find((x) => x.test.test(c.name))?.id).filter(Boolean) as string[])];
+
+/** Slim per-frame data the catalog filter needs in the browser (no photos). */
+export const filterData = (list: Frame[]) =>
+  list.map((f, i) => ({ slug: f.slug, name: f.name, price: f.price, featured: f.featured, order: i, shape: shapeGroup(f.shape), material: materialGroup(f.material), families: familiesOf(f) }));
+export type FilterFrame = ReturnType<typeof filterData>[number];
+
+/** The category for breadcrumbs: Unisex when a frame is in all of them (every visible frame today). */
+export const mainCategory = (f: Frame) => (f.categories.includes("unisex") ? CATEGORIES[2] : CATEGORIES.find((c) => f.categories.includes(c.id)) ?? CATEGORIES[2]);
+
+/** Colors for the cart: name, small front thumbnail, swatch. */
+export const cartColors = (f: Frame) => f.colors.map((c) => ({ n: c.name, t: mainShot(c).avifSm ?? mainShot(c).avif, b: c.swatch.bg }));
+
+export const breadcrumbJsonLd = (site: string, crumbs: { name: string; path: string }[]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: `${site}${c.path}` })),
+});

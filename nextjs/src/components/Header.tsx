@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/catalog";
 import { FREE_SHIP } from "@/lib/site";
-import { MESSAGES, waHref } from "@/lib/whatsapp";
-import { BagIcon, WaIcon } from "./Icons";
+import { MESSAGES } from "@/lib/whatsapp";
+import { waProps } from "./Button";
+import { WaIcon } from "./Icons";
+import { CartButton } from "./cart/CartButton";
 import { MobileMenu } from "./MobileMenu";
 
 export const NAV = [
@@ -29,13 +31,10 @@ export function Header() {
             {NAV.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
           </nav>
           <div className="header-actions">
-            <a className="btn btn-secondary btn-sm header-wa" href={waHref(MESSAGES.general)} target="_blank" rel="noopener">
+            <a className="btn btn-secondary btn-sm header-wa" {...waProps({ msg: MESSAGES.general, place: "header" })}>
               <WaIcon size={18} /> WhatsApp
             </a>
-            {/* Cart placeholder: the cart drawer arrives in Phase 2. */}
-            <Link href="/carrito" className="icon-btn" aria-label="Carrito, vacío">
-              <BagIcon />
-            </Link>
+            <CartButton />
             <MobileMenu />
           </div>
         </div>

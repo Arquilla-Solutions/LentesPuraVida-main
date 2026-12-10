@@ -1,29 +1,78 @@
 # Lentes Pura Vida on Next.js (vinext, Cloudflare Workers): build notes
 
 Model: claude-opus-5-5 (Claude Code 2.1.296, `--model claude-opus-5-5 --effort high`; confirmed in the session init and a test call).
-Branch `nextjs`, folder `nextjs/`. Phase 1 finished 2026-12-10. Local only: nothing is deployed, pushed or written to the real D1.
-The Astro site in the parent folder is untouched and still the live reference.
+Branch `nextjs`, folder `nextjs/`. Phase 1 and Phase 2 done 2026-12-10. Local only: nothing is deployed, pushed or written to
+the real D1, and no real email is sent. The Astro site in the parent folder is untouched except one additive migration
+(`../migrations/0003_order_email.sql`), which it ignores.
 
-## What exists (Phase 1)
-- **Home page, finished:** savings hero with frame-only photos, plain-text trust strip, category tiles (Mujer, Hombre, Unisex),
-  8 favorite frames, how it works in 3 steps, lens options (no prices), "¿Por qué cuestan menos?" price comparison,
-  the $10 exam promo, the six testimonials, FAQ (6 questions, FAQPage JSON-LD), and one dark closing band.
-  Organization + WebSite JSON-LD in the layout. One h1. One primary button per screen.
-- **Design system:** `app/globals.css` (tokens, type scale, buttons, components) and `src/components/`: Header (sticky,
-  phone menu, cart icon placeholder), MobileMenu, Footer, Button (primary, secondary, tertiary), Badge, Section and SectionHead,
-  ProductCard, FramePhoto, TrustStrip, Reveal (motion), Faq, JsonLd, Stub.
-- **Stub pages that render** (so no live URL 404s): /lentes, /lentes/mujer|hombre|unisex, the 28 /lentes/<frame>,
-  /como-funciona, /lentes-y-tratamientos, /sobre-nosotros, /envios-y-garantia, /privacidad, /carrito, /checkout,
-  /pedido-recibido, and the 404 page. The catalog and category stubs already show the real card grid.
-- **Server spikes:** POST /api/order (env + local D1 + JSON body, saves nothing, answers 501 `phase1`),
-  GET /api/admin/orders and /admin behind the Access JWT gate (`proxy.ts` + a second check in each route).
-- **Data pipeline:** `scripts/build-catalog.mjs` writes `src/data/catalog.generated.json` and `public/frames/`.
-- **Tests:** `tests/access.test.ts` (18 cases, copied from the Astro site and run against the Next.js copy of access.ts).
-- `src/lib/offer.ts`: dormant "2do par" rule, OFF, imported nowhere (see "Offer" below).
-
-Note: a second Claude session built parts of this folder in parallel by mistake before standing down. Its pieces were
-kept after review: `proxy.ts`, `src/lib/server/admin.ts`, `src/lib/{site,catalog,whatsapp}.ts`, `src/data/reviews.ts`,
-the two API routes, `app/admin/page.tsx`, and the `tsconfig` pin in `vite.config.ts`.
+## What exists
+- **Every page of the store** (Spanish, usted, copy rules applied):
+  - `/`: savings hero, trust strip, categories, favorites, how it works, lens options, price comparison, $10 exam promo,
+    the 7 testimonials, FAQ, and the closing band.
+  - `/lentes` plus `/lentes/mujer`, `/lentes/hombre`, `/lentes/unisex`: category chips, filters (shape, material, color family)
+    with counts, sort, URL state (`?forma=&material=&color=&orden=`). Desktop has a side column, phone a bottom sheet.
+    `/lentes/ninos` answers 302 to `/lentes`.
+  - `/lentes/<frame>` (28, same slugs as today):
+    - angle gallery (front, side, top) with swipe, thumbnails and tap-to-zoom
+    - color swap that keeps `?color=` in the URL
+    - frame price and the óptica comparison
+    - lens type, then stackable extras, with no prices (fotocromáticos and polarizados exclude each other)
+    - Agregar al carrito and Preguntar por WhatsApp
+    - "Su cotización incluye", sizes, folded details, related frames, and a sticky phone bar
+    - Product + BreadcrumbList JSON-LD, with no per-frame rating
+  - Cart: a drawer (opens on add and from the header bag) and `/carrito`. Multiple pairs, quantity, Editar (color, lens type,
+    extras), Quitar with Deshacer. The "¿Otro par para la casa, el carro o la familia?" nudge carries no discount.
+    Frame subtotal only, plus the line that a person quotes the full total by WhatsApp. Free shipping is shown as copy
+    only ($300), and the progress bar stays off.
+  - `/checkout`:
+    - the pairs and the "antirreflejo a todos sus pares" add-on
+    - receta per order and optionally per pair: typed, by WhatsApp or none, with "¿Para quién?"
+    - name, WhatsApp, an optional email, province and canton
+    - SINPE Móvil or transferencia
+    - Turnstile (site key from the Worker env)
+    - WhatsApp opens from the tap, the order POSTs to /api/order, and the Pixel Lead fires only after the save
+      (eventID = order code)
+  - `/pedido-recibido`: big order code with copy, a WhatsApp button with the whole order prefilled (always shown;
+    WhatsApp also auto-opens from the checkout tap like today), next steps ("2 a 3 semanas", "Le avisamos cuando esté en
+    camino", pay after the quote), and the summary.
+  - Content pages ported from Astro and fixed in place: `/como-funciona` (4 steps, no-receta box, all 11 FAQ with FAQPage
+    JSON-LD, links like `#receta` open the answer), `/envios-y-garantia`, `/lentes-y-tratamientos`, `/sobre-nosotros`, and
+    `/privacidad` (covers the order database, Pixel, the server Lead and now the order email via Resend).
+  - Real 404 page. noindex on carrito, checkout and pedido-recibido.
+- **/api/order**: a full port of `../functions/api/order.ts` with `_lib/validate.ts`, `guards.ts`, `capi.ts` and `http.ts`.
+  - The contract is identical: same body, 201 `{ok, ref}` for a new order, 200 `{ok, ref}` for a repeated ref, and
+    `{ok:false, error}` with 400/403/415/429/500/503.
+  - One additive field: an optional `email`, stored in `orders.email` by migration 0003.
+  - Checks, in order: same-origin + JSON, 16 KB cap, per-IP rate limit (D1, RATE_SALT hash), Turnstile (same hostname/action
+    rules), site-wide cap, dedupe on ref, server-side price recompute (`src/data/price-list.generated.ts`, all 32 frames in
+    products.ts), then a batch insert into orders + order_items + order_events.
+  - After the save, in the background: Meta CAPI Lead (only with `META_CAPI_TOKEN`, event_id = ref) and the Resend emails.
+- **Background work:** `after()` from `next/server`, which vinext hands to the Worker's `ctx.waitUntil` (vinext docs,
+  "migrating from OpenNext"). Outside App Router code, `import { waitUntil } from "cloudflare:workers"` does the same.
+- **Order email (Resend, `src/lib/server/email.ts`):** `fetch("https://api.resend.com/emails")` with `Authorization: Bearer`.
+  - One email goes to the customer if they gave an address, and one internal copy to `ORDER_EMAIL_TO` (with reply-to the customer).
+  - Content (Spanish): order ID, each pair's frame, color, lens options and frame price, the frame subtotal, that a person
+    quotes the total by WhatsApp, SINPE/transferencia, "2 a 3 semanas", and no tracking promise.
+  - FAIL SOFT: a missing key, sender or recipient, a Resend error or a throw only logs one line (`order email skipped|failed
+    ref=...`) and never changes the order answer.
+  - Config: secret `RESEND_API_KEY` (empty locally; `wrangler secret put` at cutover), vars `ORDER_EMAIL_FROM`
+    (`Lentes Pura Vida <pedidos@lentespuravida.com>`) and `ORDER_EMAIL_TO` (empty: his address goes here).
+  - The Resend account and the domain DNS (SPF/DKIM for lentespuravida.com) are his to set up.
+- **Admin board:**
+  - `/admin` serves the Astro board (`admin/`, copied; adds the email, internal wording without "montura").
+  - The board is packed by `scripts/admin-assets.mjs` into `src/lib/server/admin-assets.gen.ts` and served only by
+    `app/admin/[[...path]]/route.ts` with the strict board CSP. Nothing is in `public/`.
+  - `/api/admin/meta`, `/api/admin/orders` and `/api/admin/orders/:id` (GET, PATCH with history) are ported.
+  - Deny by default: `proxy.ts` (path decoded, slashes collapsed, lower-cased) plus a second Access JWT + ADMIN_EMAILS check
+    in every route. Writes must be same-origin JSON.
+  - Path tricks re-checked: /%61dmin, /ADMIN, /admin%2fboard.js, /api/%61dmin/orders, /Api/Admin/orders all get 403.
+- **Site runtime (`src/components/SiteRuntime.tsx`):**
+  - Ad source (utm/fbclid/gclid) in sessionStorage, as today.
+  - WhatsApp quote links get an LPV ref code on tap.
+  - Pixel 3281712312220105: PageView is loaded when the browser is idle; ViewContent, AddToCart, InitiateCheckout, Contact
+    and Lead (only after the save) fire as on the Astro site.
+  - The scroll reveal is CSS plus one IntersectionObserver. The `motion` dependency is removed and reduced motion is honored.
+- `src/lib/offer.ts`: dormant "2do par" rule, OFF, imported nowhere, no tests.
 
 ## How to run
 All commands from `nextjs/`.
@@ -31,118 +80,119 @@ All commands from `nextjs/`.
 | What | Command |
 |---|---|
 | Install | `npm install` |
-| Local D1 (once) | `npm run db:migrate:local` (applies `../migrations` 0001 + 0002 to `.wrangler/state`; never `--remote`) |
-| One test order row | `npm run db:seed:local` (inserts LPV-TEST1 locally) |
-| Secrets | `cp .dev.vars.example .dev.vars` (Turnstile TEST secret, dummy RATE_SALT, no Meta token) |
-| Dev (workerd via the CF Vite plugin) | `npm run dev` then http://localhost:5173 |
-| Build (prerenders 42 routes) | `npm run build` |
-| Run the built Worker | `npm run start` then http://localhost:8787 (uses `--persist-to .wrangler/state`, so it sees the same local D1 as dev) |
-| Rebuild catalog + photos | `npm run catalog` (about 90 s) |
-| Tests | `npm test` |
+| Local D1 | `npm run db:migrate:local` (applies `../migrations` 0001 to 0003 to `.wrangler/state`; never `--remote`) |
+| Secrets | `cp .dev.vars.example .dev.vars` (Turnstile TEST secret + TEST site key, dummy RATE_SALT, empty RESEND_API_KEY, no Meta token) |
+| Dev (workerd) | `npm run dev` then http://localhost:5173 |
+| Build (packs the board, prerenders 41 routes) | `npm run build` |
+| Run the built Worker | `npm run start` then http://localhost:8787 (`--persist-to .wrangler/state`: same local D1 as dev) |
+| Catalog + photos + route files | `npm run catalog` (about 90 s) |
+| Unit tests | `npm test` |
 | Typecheck | `npm run typecheck` |
-| Screenshots | with a server running: `BASE=http://localhost:8787 npm run shots` |
+| URL / SEO / admin-refusal check | server running, then `BASE=http://localhost:8787 npm run test:urls` |
+| E2E orders | server running with its log in a file, then `BASE=http://localhost:8787 START_LOG=<log> npm run test:e2e` |
+| Screenshots | server running, then `BASE=http://localhost:8787 npm run shots` |
 
-No deploy script on purpose. Kill dev servers by PID from `ps`, never `pkill -f wrangler`.
+- No deploy script on purpose.
+- Stop servers by the PID or process group you started (`setsid ... & echo $!`, then `kill -- -PGID`) or by port.
+  Never a broad `ps | grep | kill`: it can match and kill the Claude Code process.
+- After a rebuild, clear `.wrangler/state/v3/cache` while the server is stopped, or the local runtime can serve the old
+  prerendered pages.
 
-## vinext feature check (all run on workerd locally, dev and `build && start`)
+## Results (2026-12-10, production build on the local Cloudflare runtime)
 
-| # | Feature | Result | Notes |
-|---|---|---|---|
-| 1 | D1 binding `DB` | PASS | `wrangler.jsonc` binds `lentes_orders` (real id kept, only `--local` used), `migrations_dir: ../migrations`. Route handlers read it with `import { env } from "cloudflare:workers"`. Found: `npm run start` runs from `dist/server/` and used its own empty `.wrangler` (500 "no such table"); fixed with `--persist-to .wrangler/state`. |
-| 2 | POST /api/order | PASS | Reads JSON body (16 KB cap), local D1 (orders count + table list), env (`TURNSTILE_SECRET`, `RATE_SALT` present, no Meta token). GET gives 405. A cross-origin POST is refused 403 by vinext itself before our `sameOrigin` check. |
-| 3 | Access guard for /admin and /api/admin | PASS (deny path at runtime, allow path by unit tests) | `proxy.ts` (Next 16 name for middleware) decodes, collapses slashes and lower-cases the path, then runs the same JWT check as `../functions/_lib/access.ts`. 403 for /admin, /api/admin/orders, /%61dmin, /ADMIN, /admin%2fx, /api/%61dmin/orders, with no token or a fake one. //admin and /admin/ get 308 to /admin, then 403. The signed-token allow path is covered by the 18 unit tests (a real Access token cannot be made locally). Each admin route checks again. |
-| 4 | Static images, next/image, cache headers | PASS | `images.unoptimized`. Product photos use our own `<picture>` (AVIF 320w + 640w, WebP fallback, real width/height). `/frames/*`, `/fonts/*` and `/_next/static/*` skip the Worker (`run_worker_first`) and get `public, max-age=31536000, immutable` from `public/_headers`. Found: hashed `/_next/static` files came back `max-age=0` until added to `_headers`. Prerendered HTML: `s-maxage=31536000, stale-while-revalidate`. |
-| 5 | sitemap.ts, robots.ts, Metadata API, JSON-LD | PASS | `/sitemap.xml` lists the same 38 URLs as today. `/robots.txt` has the same rules as `../public/robots.txt`. Title, description, canonical, OG and Twitter per page. Found: a page-level `openGraph` replaces the layout's, so pages spread `OG_BASE` (`src/lib/seo.ts`). JSON-LD is a server component (`<` escaped). |
-| 6 | Redirects + prerender | PASS | `/lentes/ninos` 302 to /lentes (`statusCode: 302` in next.config). `/lentes/` and `/lentes/bandon/` 308 to no slash. Build prerenders 42 routes (all 38 sitemap URLs plus carrito, checkout, pedido-recibido, 404). `generateStaticParams` with `dynamicParams = false` for /lentes/[slug]. |
-| 7 | motion in a client component under RSC | PASS | `Reveal` uses `motion/react` (LazyMotion + `m`), `MotionConfig reducedMotion="user"`, CSS forces it visible for reduced motion and in a `<noscript>`. No hydration or console errors. |
+| Check | Result |
+|---|---|
+| `npm run build` | pass (41 routes prerendered) |
+| `npm run typecheck` | pass |
+| `npm test` | 65/65 pass: access 18, validate, guards, capi, tracking, admin-assets, email (Resend with a mocked fetch: payload, headers, both recipients, no-email case, missing key, error status and a throwing fetch) |
+| `npm run test:urls` | pass (`tests/urls-last-run.txt`): 38 sitemap URLs + /carrito, /checkout, /pedido-recibido answer 200 with one h1, title at most 70 chars, description at most 165, canonical, JSON-LD, no dollar price in og:description, noindex only where wanted; /lentes/ninos 302; trailing slash 308; unknown paths a real 404; admin pages and APIs 403 without Access (path tricks included); sitemap = the 38 URLs |
+| `npm run test:e2e` | pass (`tests/e2e/last-run.txt`) |
+| Forbidden words (armazón, armazones, montura, optómetra, tarjeta, rastreable/rastreo, long dashes, "10 a 14") | clean in src, app, admin, scripts |
 
-Other findings:
-- `vite.config.ts` must pin `tsconfig: "./tsconfig.json"`, or Vite walks up to the Astro `../tsconfig.json` and dev fails.
-- workerd in node_modules is 2026-12-01, so `compatibility_date` is 2026-12-01 (later dates are refused).
-- `react-dom` `preload()` in the root layout did not output font preloads; plain `<link rel="preload">` in `<head>` works.
-- JavaScript on the home page is about 191 KB gzip (React 19 + the vinext router about 150 KB, motion about 34 KB).
-  The design brief asked for under 30 KB, which no React framework can meet. If Lighthouse on a slow phone needs it,
-  Phase 2 can swap Reveal for CSS scroll-driven animations (saves about 34 KB).
-- Nothing critical failed, so there is no case for OpenNext. vinext covered every Phase 1 need.
+E2E detail (Playwright with /usr/bin/google-chrome, Meta and wa.me blocked in the browser, Turnstile TEST key):
+- **Order 1, 1 pair:** Versus $45 verde mate, visión sencilla + antirreflejo, typed receta, with an email.
+  - product, cart drawer, checkout, then 201 and the confirmation shows the ref
+  - the WhatsApp button and the auto-opened tab carry the same message: code, frame, color, lens, extras, $45, name,
+    typed receta, and the total-quote ask
+  - Pixel Lead fires with eventID = ref
+- **Order 2, 4 pairs on 3 lines:** Bandon $30 x2 (progresivos + luz azul; the second added from the "Para la casa"
+  nudge), November $45 (lectura + fotocromáticos, own typed receta with ADD for "Mamá"), Drums $30 (no estoy seguro, own
+  receta: none). Antirreflejo for all, main receta by WhatsApp, no email, transferencia.
+  - the cart shows 4 pairs and $135 with no discount
+  - 201, and the WhatsApp message has every pair, the per-pair recetas and "Receta (par 1)"
+- **API contract:** GET 405, cross-origin 403, non-JSON 415, unknown field 400, same ref again 200 `{ok, ref}` (one order).
+- **Local D1:** 2 orders (subtotals 45 and 135, email only on the first, phones normalized), 1 + 3 order_items with catalog
+  prices (30 x2, 45, 30), antirreflejo on every pair of order 2, the per-pair recetas, and one "created" event each.
+- **Email:** the server log shows `order email skipped ref=<ref> reason=no RESEND_API_KEY` for both orders (fail soft).
+- **Admin:** /api/admin/orders, /api/admin/meta and /admin answer 403 without Access.
+- **Test orders** stay in the LOCAL database only (`.wrangler/state`, gitignored; refs in last-run.txt, plus the ones from
+  the screenshot runs). Nothing is written to Cloudflare.
 
-**Hosting decision for Sebastian:** today's production is the Cloudflare Pages project `lentespuravida` (Astro).
-vinext builds a Cloudflare Worker, not a Pages project. Going live means a new Worker (here named `lentespuravida-next`)
-bound to the same D1, with the same Turnstile and Access settings, then moving the custom domain from Pages to the
-Worker. Access must also cover the Worker's routes. This is a cutover, not a push.
+Lighthouse mobile (lighthouse 12.8.2, `--form-factor=mobile`, connect.facebook.net blocked, `tests/lighthouse-last-run.txt`):
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| / | 91 | 100 | 100 | 100 | 3.4 s | 80 ms | 0 |
+| /lentes | 91 | 100 | 100 | 100 | 3.3 s | 120 ms | 0 |
+| /lentes/versus | 93 | 100 | 100 | 100 | 3.2 s | 20 ms | 0 |
+
+Client JavaScript is about 195 KB gzip across all routes (React 19 + the vinext router are most of it). Motion is gone.
+LCP (about 3.3 s on the simulated slow 4G) is the main thing left to gain from; the hero/gallery image is already
+eager with fetchpriority high.
+
+## vinext findings (Phase 1 table still holds; new in Phase 2)
+- **Streaming metadata:** vinext streams `generateMetadata` into `<body>` whenever the User-Agent is empty or not a
+  "limited bot", and its prerender sends no User-Agent. So prerendered `/lentes/[slug]` pages had `<title>`, description and
+  canonical in `<body>`, which Lighthouse flagged and Google ignores for canonical.
+  - Fix: `scripts/build-routes.mjs` writes one tiny route file per frame and category under `app/lentes/(generated)/` with
+    a static `metadata` object (`src/lib/route-meta.ts`). Static metadata always lands in `<head>`.
+  - `htmlLimitedBots: /.*/` in next.config keeps dynamic pages (checkout) in `<head>` too.
+- **CSS layers:** Tailwind 4 utilities live in a layer, so unlayered CSS beats them. The site CSS now sits in
+  `@layer components` so `mt-*`, `gap-*` and similar utilities work.
+- **Full-page screenshots in phone emulation:** Chrome paints the swipeable card tracks mid-fade and keeps the fixed phone
+  bar on screen. The live viewport is correct (checked). `scripts/shots.mjs` pins them for the capture only.
+- **Hosting (decision below):** vinext builds a Cloudflare Worker, while production is the Pages project `lentespuravida`.
 
 ## Data pipeline and spreadsheet facts
 - Source sheet: Google Sheet "catalogo_lentes_pura_vida" (EyeBuyDirect, April 2026; the brief says 34 frames).
-  `../src/data/products.ts` (the Spanish copy the pipeline reads) has **32 frames**. The 2 missing from the sheet are not in the repo.
-- **28 frames have photos** and are shown. Hidden (no photos): Dinah, Dutchess, Brick Lane, Bound.
-- **Kids:** only Bound, which has no photos. No Niños category; /lentes/ninos redirects to /lentes.
-- **57 colorways**, each with front, side and top (171 views; the design brief counted 56). People photos ("On Man",
-  "on woman", "on male", "men"...) never match the view rule and are never copied.
-- Categories use the same rule as `../src/lib/catalog.ts`. Every visible frame is "Hombre / Mujer", so Mujer, Hombre and Unisex each show all 28.
-- Folder quirks handled: mixed case, "Matte Tortiose" spelling, "-side" with no space, "side .avif", a single-color
-  frame with files in the frame folder (Potter), and November "Brown" also holding "November Clear" files (the file
-  that matches the folder color wins).
-- Every supplier photo has a #F6F6F6 background (measured 245 to 246). The pipeline lifts it to pure white so CSS
-  `multiply` melts it into our cream panels. Output: 513 files, 3.9 MB (AVIF 640, AVIF 320, WebP 640 per view).
-- Supplier ratings are used only to choose the "favorites" (a `featured` flag). No rating or review count is copied into the JSON, the pages or JSON-LD.
+  `../src/data/products.ts` has **32 frames**. 28 have photos and are shown. Hidden (no photos): Dinah, Dutchess, Brick Lane, Bound.
+- Kids: only Bound (no photos), so there is no Niños category.
+- 57 colorways x front, side and top. People photos are never copied. Supplier #F6F6F6 backgrounds are lifted to white.
+- Outputs: `src/data/catalog.generated.json`, `src/data/price-list.generated.ts` (server prices, all 32), `public/frames/`
+  (513 files, 3.9 MB), and `app/lentes/(generated)/` (31 route files).
+- No supplier rating or review count anywhere (the rating only picks the "favorites").
 
 ## Design direction
-Light, warm and editorial: white and cream pages, navy ink and navy buttons, the logo green as the one accent (savings,
-checks, tags) and gold only for stars. Headings in Fraunces Soft, a warm soft serif; text in Figtree. Both are
-self-hosted WOFF2 files reused from the Astro site, with metric-matched fallbacks so the font swap does not move layout.
-The frames are the hero. They sit large on warm panels and lean slightly, like a flat lay on a table. It should feel
-like a bargain through pride in the price, not shouting: "$30" in a navy medallion, "hasta 60% menos" in the headline, and the
-óptica comparison set calmly beside it. Phone first (390px), two-column layouts from 900 to 1024px, max content width 1240px.
+Light, warm and editorial: white and cream pages, navy ink and navy buttons, the logo green as the one accent, gold only
+for stars. Fraunces Soft headings, Figtree text, self-hosted. The frames are the hero, on warm panels. It should feel like
+a bargain through pride in the price, not shouting. Phone first at 390px, two columns from 900 to 1024px.
 
-## Offer
-Dropped by Sebastian on 2026-12-10. Nothing customer-facing. `src/lib/offer.ts` keeps the rule dormant (`enabled: false`,
-imported nowhere, no tests): sort pairs by frame price, highest first, and every 2nd pair (index 1, 3, 5...) gets 20% off
-its frame price. It can come back later only with his yes.
+## Decisions made by Sebastian (2026-12-10)
+- "2do par 20% menos" dropped: nothing customer-facing, `offer.ts` dormant.
+- **"Más de 1.000 opiniones" (`REVIEWS_LABEL`) stays as is: his decision.** JSON-LD keeps the store's 4,9 / 127.
+- Delivery is "2 a 3 semanas" everywhere: FAQ + schema, product pages, checkout, como-funciona, envíos, emails, confirmation.
+- All 7 testimonials are shown, including "Familia Vargas" (verbatim).
+- The "En óptica $80+ / $110+" comparisons stay as they are.
 
-## Decisions and confirmations for Sebastian
-1. **"Más de 1.000 opiniones"** is shown in the trust strip and next to the testimonials (constant `REVIEWS_LABEL` in
-   `src/lib/site.ts`). The repo only backs **4,9 from 127 store reviews**. Confirm the 1.000 figure before launch or change
-   the constant. JSON-LD keeps the backed 4,9 / 127.
-2. **Hosting cutover**, Pages to Worker (see above).
-3. **Testimonials:** the brief says six. `../src/data/reviews.ts` has a seventh ("Familia Vargas"), which is left out. Add it back?
-4. **Delivery time:** the FAQ keeps the site's "10 a 14 días hábiles". The supplier research says 2 to 3 weeks door to door.
-5. **Same-day quote:** removed on purpose ("el mismo día" and "hoy mismo" are open questions). The copy says "una persona le cotiza el total".
-6. **"Guía rastreable"** is not used. The copy says "Le avisamos cuando esté en camino".
-7. **Photos** are all EyeBuyDirect's. Get the rights confirmed, or use your own shots before ads.
-8. **"Hecho en EE.UU."** stays as written (the lenses are US-made).
-9. The cards show "En óptica $80+ / $110+" (the comparison prices from products.ts, the same claim as the home comparison).
+## Open decisions and flags for Sebastian
+1. **Source for the comparisons:** "En óptica $80+ / $110+" (cards and product pages) and "$110 y $250 o más"
+   (sobre-nosotros) have no source in the repo. Kept as decided; a source would protect them.
+2. **Hosting cutover**, Pages to Worker. The new Worker needs:
+   - the same D1 (run migration 0003 remotely)
+   - secrets TURNSTILE_SECRET, RATE_SALT, META_CAPI_TOKEN and RESEND_API_KEY
+   - Access covering /admin and /api/admin on the Worker hostname
+   - the domain moved from Pages to the Worker
+3. **Resend:** create the account, verify lentespuravida.com, set `ORDER_EMAIL_TO` (his/dad's address) and the key.
+4. **Familia Vargas** says "en menos de dos semanas" while the site now says "2 a 3 semanas". The quote is verbatim, as decided.
+5. **Photos** are all EyeBuyDirect's: rights to confirm, or own photos before ads.
+6. **Privacy page** is still a draft for his read (now mentions Resend).
 
-## Phase 2 plan (concrete)
-1. **Catalog + filters:** /lentes and the categories with chips, a filter sheet (shape, material, color family; same rules as `../src/lib/catalog.ts`), sort, URL state, counts.
-2. **Product page:** angle gallery (front, side, top) with swipe and thumbnails, color swap (updates photos, URL `?color=`), tap-to-zoom,
-   sizes table, "Su cotización incluye" list (`../src/data/includes.ts`), details in folded sections, related frames, and a sticky phone bar. Product + BreadcrumbList JSON-LD (no per-frame ratings).
-3. **Cart:** a client store (localStorage, same shape as `../src/lib/cart.ts`), a drawer and /carrito, several pairs, lens type and extras per pair (no prices),
-   the second-pair nudge (`../src/lib/upsell.ts`, no discount), antirreflejo for all, and the free-shipping copy (the bar stays off, as today).
-4. **Lens options stack:** the lens builder from `../src/components/LensBuilder.astro` (type, then extras), shared by the product page and the cart.
-5. **Checkout:** contact, province and canton, receta per pair (typed, by WhatsApp, or none; `RxFields`), payment preference (SINPE Móvil or transferencia),
-   Turnstile (test keys locally), the WhatsApp prefill with the LPV-XXXX ref and UTM, then /pedido-recibido.
-6. **Full /api/order port:** `../functions/api/order.ts` + `_lib/validate.ts`, `guards.ts`, `capi.ts`, with an identical contract (same body, same answers),
-   same-origin and JSON checks, the 16 KB cap, the D1 rate limit, Turnstile with hostname and action, catalog price recompute on the server, and Meta CAPI in `waitUntil`.
-   No discount fields (the offer is dropped). Any D1 change is an additive migration in `../migrations` (shared with the Astro site).
-6b. **Order email via Resend (Sebastian, 2026-12-10; NOT Zoho, nothing from Zoho exists in the old code to port).**
-   In /api/order, only after the D1 save succeeds, inside `ctx.waitUntil` next to CAPI: `fetch("https://api.resend.com/emails")`
-   (no SDK), `Authorization: Bearer RESEND_API_KEY`, from `ORDER_EMAIL_FROM`. One email to the customer if the form collects an
-   email (today's form has no email field: add an optional one at checkout, additive to the contract), plus an internal copy
-   to `ORDER_EMAIL_TO`. Copy in Spanish under the copy rules: order ID, frame, color, lens options, frame price per pair, and
-   "le cotizamos el total por WhatsApp". FAIL SOFT: missing key/vars or a Resend error only logs; the order still saves, the
-   201 {ok, ref} answer is unchanged, confirmation and WhatsApp still work. Tests: unit test with mocked fetch (payload,
-   headers, error path) and a local run with NO key proving the fail-soft path. Never send real emails from the box.
-   Config: secret `RESEND_API_KEY` (.dev.vars, `wrangler secret put` at cutover), vars `ORDER_EMAIL_FROM`, `ORDER_EMAIL_TO`
-   (placeholders in wrangler.jsonc and .dev.vars.example). Resend account and DNS are handled separately.
-7. **Confirmation:** /pedido-recibido with the order ID, next steps (`NEXT_STEPS` without the tracking promise) and the WhatsApp button with the prefilled message.
-8. **Admin board port:** /admin and /api/admin/* (list, detail, PATCH stages and fields), plain JS, no innerHTML with data, a strict CSP,
-   and board files served only through the guarded route (never from `public/`). Re-run the path-trick checks after the port.
-9. **All 38 URLs + redirects:** keep the same slugs. Recheck against `/workspace/out/lentes-prelaunch/live-sitemap-paths.txt` and `live-pages.txt`; noindex on carrito, checkout and pedido-recibido.
-10. **SEO per page:** titles of about 60 characters, descriptions of about 155, canonical, OG without fixed prices, JSON-LD per page type, and the full content pages ported from Astro.
-11. **Performance:** Lighthouse 90+ on a phone for home, catalog and a product page (consider CSS-only Reveal, LCP image preload, a smaller hero).
-12. **E2E on local D1:** Playwright test orders with 1 pair and a normal multi-pair order (mixed $30/$45, a per-pair receta, all three receta modes). Check rows, items and events in D1 and on the board.
-13. **Screenshots** at milestones only: 390 and 1440 for home, catalog, product, cart, checkout and confirmation.
-
-## Screenshots (Phase 1)
-`/workspace/out/lentes-nextjs/shots/` (copies in `/workspace/lentes-artifacts/nextjs-shots/`): `home-390.png`, `home-1440.png`,
-`home-390-fold.png`, `home-1440-fold.png`. One pass, then one retake after fixing grey photo boxes, phone card ghosting
-(touch emulation matched the hover swap) and the compare-price line wrapping on phone cards.
+## Screenshots (Phase 2, one pass plus one retake after visible fixes)
+`/workspace/out/lentes-nextjs/shots/` (copied to `/workspace/lentes-artifacts/nextjs-shots/`), full page at 390 (2x) and 1440:
+home, catalog, product (/lentes/versus), cart (2 pairs), checkout (filled), confirmation (after a real local order).
+Files: `<page>-390.png`, `<page>-1440.png`. Fixed after the first look:
+- the duplicate order list on the phone checkout
+- product breadcrumb (Unisex) and section spacing
+- the sticky bar state
+- "28 modelos" wrapping
+- the 7th review alone on its row

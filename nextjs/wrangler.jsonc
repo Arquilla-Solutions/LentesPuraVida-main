@@ -22,6 +22,8 @@
     "ACCESS_TEAM_DOMAIN": "arquillasolutions.cloudflareaccess.com",
     "ACCESS_AUD": "e54d5df3e726ebbf0d62912cf7a6f75c10877318ac8651940016ae0b0fb7e217",
     "ADMIN_EMAILS": "sebastian@arquillasolutions.com",
+    // Turnstile site key (public). Real widget "Lentes checkout"; .dev.vars overrides it with the test key locally.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGToILnqb02P0HY0",
     // Order emails via Resend (Phase 2). Secret RESEND_API_KEY is never here (.dev.vars / wrangler secret).
     // Empty values = no email is sent; the order still saves (fail soft).
     "ORDER_EMAIL_FROM": "Lentes Pura Vida <pedidos@lentespuravida.com>",
