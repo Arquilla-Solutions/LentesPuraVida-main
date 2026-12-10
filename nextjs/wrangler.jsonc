@@ -32,7 +32,7 @@
     // Order emails via Resend (Phase 2). Secret RESEND_API_KEY is never here (.dev.vars / wrangler secret).
     // Empty values = no email is sent; the order still saves (fail soft).
     "ORDER_EMAIL_FROM": "Lentes Pura Vida <pedidos@lentespuravida.com>",
-    "ORDER_EMAIL_TO": "sebastian@lentespuravida.com,jarceq@lentespuravida.com,sebastian@arquillasolutions.com"
+    "ORDER_EMAIL_TO": "sebastian@lentespuravida.com,jarceq@lentespuravida.com"
   },
   // Real database id kept for parity with ../wrangler.toml. Only ever used with --local here:
   // `npm run db:migrate:local` writes to .wrangler/state, never to Cloudflare.

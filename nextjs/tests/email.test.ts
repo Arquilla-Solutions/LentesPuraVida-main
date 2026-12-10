@@ -105,10 +105,10 @@ test("email field is optional and checked", () => {
 test("internal copy goes to both inbox addresses from wrangler.jsonc (comma list, trimmed)", () => {
   const cfg = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
   const value: string = cfg.vars.ORDER_EMAIL_TO;
-  // addea46 (go-live) added the arquillasolutions backup recipient.
-  assert.equal(value, "sebastian@lentespuravida.com,jarceq@lentespuravida.com,sebastian@arquillasolutions.com");
+  // Backup arquillasolutions recipient removed: sebastian@lentespuravida.com delivery confirmed in Resend.
+  assert.equal(value, "sebastian@lentespuravida.com,jarceq@lentespuravida.com");
   const [internal] = buildOrderEmails(order(""), { ...ENV, ORDER_EMAIL_TO: value });
-  assert.deepEqual(internal.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com", "sebastian@arquillasolutions.com"]);
+  assert.deepEqual(internal.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
   const [spaced] = buildOrderEmails(order(""), { ...ENV, ORDER_EMAIL_TO: " sebastian@lentespuravida.com , jarceq@lentespuravida.com ," });
   assert.deepEqual(spaced.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
 });
