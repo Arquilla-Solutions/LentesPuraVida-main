@@ -33,7 +33,7 @@ connector (no changes made).
 |---|---|
 | `ACCESS_TEAM_DOMAIN` | `arquillasolutions.cloudflareaccess.com` |
 | `ACCESS_AUD` | `e54d5df3e726ebbf0d62912cf7a6f75c10877318ac8651940016ae0b0fb7e217` |
-| `ADMIN_EMAILS` | `sebastian@arquillasolutions.com` (dad's email still pending) |
+| `ADMIN_EMAILS` | `sebastian@arquillasolutions.com,jarceq@lentespuravida.com` (approved Dec 10) |
 | `TURNSTILE_SITE_KEY` | `0x4AAAAAAGToILnqb02P0HY0` (public) |
 | `ORDER_EMAIL_FROM` | `Lentes Pura Vida <pedidos@lentespuravida.com>` |
 | `ORDER_EMAIL_TO` | `sebastian@lentespuravida.com,jarceq@lentespuravida.com` |
@@ -315,4 +315,4 @@ Time budget for the whole go-live: about 1.5 to 2 hours including checks (Steps 
 ## Unknowns
 - Whether removing a Pages custom domain also deletes its CNAME automatically (Step 7.2 checks).
 - Whether the Resend key exists yet and has sending access (Step 0.5).
-- Dad's email for `ADMIN_EMAILS` is still pending.
+- `ADMIN_EMAILS` includes dad (jarceq@lentespuravida.com), approved Dec 10. Pages var and Access policy already updated separately. RESEND_API_KEY to be created (sending-only) at deploy time.

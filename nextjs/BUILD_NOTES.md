@@ -183,7 +183,7 @@ a bargain through pride in the price, not shouting. Phone first at 390px, two co
 
 ## Open decisions and flags for Sebastian
 1. **Go-live yes/no.** The COO is asking him. Steps, timing and rollback: `GO_LIVE_RUNBOOK.md`.
-2. **Dad's admin access:** `ADMIN_EMAILS` is still only `sebastian@arquillasolutions.com`.
+2. **Dad's admin access (resolved Dec 10):** `ADMIN_EMAILS` = sebastian@arquillasolutions.com,jarceq@lentespuravida.com.
 3. **Photo rights** (EyeBuyDirect photos) are parked with ads. Privacy page is still a draft.
 
 ## Screenshots (Phase 2, one pass plus one retake after visible fixes)
