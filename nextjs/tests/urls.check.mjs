@@ -1,17 +1,19 @@
-// Every live URL must answer with real content. Run against a running server:
+// Every live URL must answer with real content (the 38 live URLs plus the pages from the SEO pass). Run against a running server:
 //   npm run build && npm run start   then   BASE=http://localhost:8787 npm run test:urls
 // Checks: the 38 sitemap URLs (copied from /workspace/out/lentes-prelaunch/live-sitemap-paths.txt) + /carrito,
 // /checkout, /pedido-recibido answer 200 with one h1, a title (<= 70 chars), a description (<= 165), a canonical,
 // OG tags with no dollar price; noindex where it must be; redirects; a real 404; the admin refuses without Access.
 const BASE = process.env.BASE ?? "http://localhost:8787";
 const SITEMAP = ["/","/lentes","/lentes/mujer","/lentes/hombre","/lentes/unisex","/lentes/bandon","/lentes/november","/lentes/versus","/lentes/milo","/lentes/drums","/lentes/apollo","/lentes/structure","/lentes/chistopol","/lentes/soul","/lentes/glider","/lentes/craig","/lentes/robbie","/lentes/central","/lentes/adept","/lentes/jerauld","/lentes/saint-lou","/lentes/sutherlin","/lentes/delaware","/lentes/danny","/lentes/moody","/lentes/district","/lentes/grace","/lentes/warren","/lentes/yolo","/lentes/potter","/lentes/brodie","/lentes/corvallis","/lentes/legendary","/como-funciona","/lentes-y-tratamientos","/sobre-nosotros","/envios-y-garantia","/privacidad"];
+// Added by the SEO/AEO pass (branch seo). /lentes/ninos was a 302 to /lentes before; now a real page.
+const NEW = ["/lentes/ninos","/guias","/guias/como-leer-su-receta","/guias/distancia-pupilar","/guias/precio-de-lentes-graduados-en-costa-rica","/guias/lentes-segun-su-cara","/guias/materiales","/lentes-y-tratamientos/luz-azul","/lentes-y-tratamientos/fotocromaticos","/lentes-y-tratamientos/antirreflejo","/lentes-y-tratamientos/alto-indice","/lentes-y-tratamientos/lentes-de-sol-graduados","/lentes-y-tratamientos/progresivos","/lentes/forma/rectangulares","/lentes/forma/cuadrados","/lentes/forma/redondos"];
 const NOINDEX = ["/carrito", "/checkout", "/pedido-recibido"];
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
 const get = (p, init) => fetch(BASE + p, { redirect: "manual", ...init });
 const meta = (html, re) => (html.match(re) || [])[1] ?? "";
 
-for (const p of [...SITEMAP, ...NOINDEX]) {
+for (const p of [...SITEMAP, ...NEW, ...NOINDEX]) {
   const res = await get(p);
   const html = await res.text();
   const title = meta(html, /<title>([^<]*)<\/title>/);
@@ -36,7 +38,7 @@ const expect = async (p, status, loc) => {
   ok(res.status === status && (!loc || at.endsWith(loc)), `${p} -> ${res.status} ${at} (want ${status} ${loc ?? ""})`);
   console.log(String(res.status), p.padEnd(26), at);
 };
-await expect("/lentes/ninos", 302, "/lentes");
+await expect("/lentes/ninos/", 308, "/lentes/ninos");
 await expect("/lentes/", 308, "/lentes");
 await expect("/lentes/bandon/", 308, "/lentes/bandon");
 await expect("/como-funciona/", 308, "/como-funciona");
@@ -53,7 +55,7 @@ const patch = await get("/api/admin/orders/1", { method: "PATCH", headers: { "Co
 ok(patch.status === 403, `PATCH admin must be 403, got ${patch.status}`);
 console.log(String(patch.status), "PATCH /api/admin/orders/1");
 const sm = await (await get("/sitemap.xml")).text();
-ok((sm.match(/<loc>/g) || []).length === SITEMAP.length, "sitemap has the 38 URLs");
-for (const p of SITEMAP) ok(sm.includes(`<loc>https://lentespuravida.com${p === "/" ? "/" : p}</loc>`), `sitemap lists ${p}`);
+ok((sm.match(/<loc>/g) || []).length === SITEMAP.length + NEW.length, `sitemap has the ${SITEMAP.length + NEW.length} URLs`);
+for (const p of [...SITEMAP, ...NEW]) ok(sm.includes(`<loc>https://lentespuravida.com${p === "/" ? "/" : p}</loc>`), `sitemap lists ${p}`);
 console.log(fail ? `\n${fail} FAILED` : "\nall URL checks passed");
 process.exit(fail ? 1 : 0);

@@ -270,3 +270,36 @@ Londrina (Brasil) shots are Latin American by location.
 horizontal overflow.
 
 - **2026-12-10 decision:** home rows renamed to "Favoritos" and "Mejores precios" (replacing "Los más vendidos" / "Ofertas de hoy", which had nothing backing them). Satisfaction guarantee stays out; only "Garantía de fábrica" shows.
+
+## SEO/AEO pass (branch `seo`, 2026-12-10)
+Plan, keyword map, competitors, risks, off-site checklist and decisions: `SEO_PLAN.md`. Local only; nothing pushed or deployed.
+- **New pages (16, all static, all in the sitemap):** `/lentes/ninos` (real page, the 302 in next.config is gone; a
+  buying guide with no fake frames and a "vienen pronto" notice), `/guias` + 5 guides, 6 lens-option pages under
+  `/lentes-y-tratamientos/`, 3 shape landings `/lentes/forma/{rectangulares,cuadrados,redondos}`.
+- **One content module:** `src/data/guides.ts` (GUIDES, SHAPES, CATEGORY_COPY, PAGE_LABELS, SEO_PAGES). Rendered by
+  `src/components/GuidePage.tsx`, `ShapePage.tsx`, `GuideBlocks.tsx` (`[texto](/ruta)` links via `Rich.tsx`). Route files
+  are 6-line wrappers with a static `metadata` (same vinext reason as the generated frame routes). Styles in
+  `src/styles/seo.css` (components layer, imported once in the layout; also gives the footer a 6th column).
+- **Changed in place:** category copy + FAQ under the grids (CatalogPage) and a Niños chip; `/lentes-y-tratamientos`
+  links every option to its page; `/envios-y-garantia` "Envío a todo Costa Rica" + shipping FAQ; footer "Guías" column
+  and "Lentes para niños"; home SEO text links; category titles ("Lentes graduados para ... en Costa Rica"); frame titles
+  "Lentes Bandon: rectangulares de plástico"; frame alt text "Lentes Bandon rectangulares de plástico, color negro, vista
+  frontal" (cards, gallery, zoom).
+- **Schema:** Organization gets a WhatsApp `contactPoint` (es); no `sameAs` (no verified profiles). Product gets
+  `priceValidUntil` (end of next year, at build). New: FAQPage on 4 catalog pages, 3 shape pages, envíos and every content
+  page; Article on content pages; HowTo on the receta and DP guides; CollectionPage + ItemList on shape pages and `/guias`.
+  No new aggregateRating anywhere (tested).
+- **hreflang:** `alternatesFor(path)` in `src/lib/seo.ts` gives canonical + es-CR + x-default on every indexable page.
+  React writes the attribute as `hrefLang`; HTML attributes are case-insensitive, so crawlers read `hreflang`.
+- **`/llms.txt`** in `public/`. Sitemap: 54 URLs (38 live + 16 new) with lastmod (content date for the new pages, build date for the rest).
+- **Tests:** `tests/seo.test.ts` (in `npm test`: copy-rule scan over app/, src/, llms.txt; route file per content page;
+  ninos not a redirect; llms.txt basics). `npm run test:seo` (`tests/seo.check.mjs`, needs a server): every sitemap URL
+  200, canonical, hreflang, og:locale, title/description length, every JSON-LD block parses and has its required
+  fields, FAQ questions visible on the page, answer paragraph 40 to 60 words, every internal link 200, robots, llms.txt.
+  `tests/urls.check.mjs` now also covers the 16 new URLs.
+- **Results (production build, local runtime on port 8797):** build pass (56 static routes), typecheck pass, `npm test`
+  70/70, `test:seo` pass (54 URLs, 55 internal links), `test:urls` pass. Lighthouse mobile: /lentes/mujer 93/100/100/100,
+  /lentes/ninos 96/100/100/100, /guias/distancia-pupilar 96/100/100/100 (perf/a11y/bp/seo). Full output:
+  `tests/seo-last-run.txt`. Phone screenshots (390): `/workspace/out/lentes-seo/shots/`.
+- Found on the way: the old local server kept port 8797 after a rebuild and the new one exited silently, so checks hit
+  stale pages. Check the start time of whatever holds the port before trusting a re-run.

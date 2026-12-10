@@ -1,0 +1,143 @@
+# SEO/AEO pass (branch seo), 2026-12-10T18:46Z, production build on the local Cloudflare runtime (port 8797)
+
+## Lighthouse mobile (lighthouse 12.8.2, --form-factor=mobile, connect.facebook.net blocked)
+/lentes/mujer performance=93 accessibility=100 best-practices=100 seo=100 LCP=3.2 s TBT=0 ms CLS=0 FCP=0.9 s
+/lentes/ninos performance=96 accessibility=100 best-practices=100 seo=100 LCP=2.7 s TBT=0 ms CLS=0 FCP=0.9 s
+/guias/distancia-pupilar performance=96 accessibility=100 best-practices=100 seo=100 LCP=2.7 s TBT=40 ms CLS=0 FCP=0.9 s
+
+## npm run test:seo (tests/seo.check.mjs)
+200 /                                                title=66 desc=154 CollectionPage,ItemList,FAQPage
+200 /lentes                                          title=68 desc=157 CollectionPage,ItemList,BreadcrumbList,FAQPage
+200 /lentes/mujer                                    title=60 desc=150 CollectionPage,ItemList,BreadcrumbList,FAQPage
+200 /lentes/hombre                                   title=61 desc=152 CollectionPage,ItemList,BreadcrumbList,FAQPage
+200 /lentes/unisex                                   title=56 desc=147 CollectionPage,ItemList,BreadcrumbList,FAQPage
+200 /lentes/bandon                                   title=59 desc=144 Product,BreadcrumbList
+200 /lentes/november                                 title=61 desc=146 Product,BreadcrumbList
+200 /lentes/versus                                   title=59 desc=144 Product,BreadcrumbList
+200 /lentes/milo                                     title=53 desc=138 Product,BreadcrumbList
+200 /lentes/drums                                    title=53 desc=138 Product,BreadcrumbList
+200 /lentes/apollo                                   title=59 desc=144 Product,BreadcrumbList
+200 /lentes/structure                                title=62 desc=147 Product,BreadcrumbList
+200 /lentes/chistopol                                title=59 desc=142 Product,BreadcrumbList
+200 /lentes/soul                                     title=53 desc=138 Product,BreadcrumbList
+200 /lentes/glider                                   title=59 desc=144 Product,BreadcrumbList
+200 /lentes/craig                                    title=55 desc=138 Product,BreadcrumbList
+200 /lentes/robbie                                   title=59 desc=142 Product,BreadcrumbList
+200 /lentes/central                                  title=56 desc=141 Product,BreadcrumbList
+200 /lentes/adept                                    title=58 desc=141 Product,BreadcrumbList
+200 /lentes/jerauld                                  title=57 desc=140 Product,BreadcrumbList
+200 /lentes/saint-lou                                title=58 desc=141 Product,BreadcrumbList
+200 /lentes/sutherlin                                title=62 desc=145 Product,BreadcrumbList
+200 /lentes/delaware                                 title=56 desc=141 Product,BreadcrumbList
+200 /lentes/danny                                    title=58 desc=143 Product,BreadcrumbList
+200 /lentes/moody                                    title=58 desc=143 Product,BreadcrumbList
+200 /lentes/district                                 title=61 desc=146 Product,BreadcrumbList
+200 /lentes/grace                                    title=54 desc=139 Product,BreadcrumbList
+200 /lentes/warren                                   title=55 desc=140 Product,BreadcrumbList
+200 /lentes/yolo                                     title=52 desc=135 Product,BreadcrumbList
+200 /lentes/potter                                   title=62 desc=145 Product,BreadcrumbList
+200 /lentes/brodie                                   title=56 desc=139 Product,BreadcrumbList
+200 /lentes/corvallis                                title=62 desc=145 Product,BreadcrumbList
+200 /lentes/legendary                                title=57 desc=140 Product,BreadcrumbList
+200 /como-funciona                                   title=60 desc=153 BreadcrumbList,FAQPage
+200 /lentes-y-tratamientos                           title=59 desc=149 BreadcrumbList,Article
+200 /sobre-nosotros                                  title=56 desc=149 BreadcrumbList,AboutPage
+200 /envios-y-garantia                               title=54 desc=140 BreadcrumbList,FAQPage
+200 /privacidad                                      title=41 desc=145 BreadcrumbList
+200 /guias                                           title=54 desc=149 BreadcrumbList,CollectionPage,ItemList
+200 /lentes-y-tratamientos/luz-azul                  title=62 desc=141 BreadcrumbList,Article,FAQPage
+200 /lentes-y-tratamientos/fotocromaticos            title=54 desc=146 BreadcrumbList,Article,FAQPage
+200 /lentes-y-tratamientos/antirreflejo              title=56 desc=143 BreadcrumbList,Article,FAQPage
+200 /lentes-y-tratamientos/alto-indice               title=52 desc=134 BreadcrumbList,Article,FAQPage
+200 /lentes-y-tratamientos/lentes-de-sol-graduados   title=56 desc=154 BreadcrumbList,Article,FAQPage
+200 /lentes-y-tratamientos/progresivos               title=51 desc=140 BreadcrumbList,Article,FAQPage
+200 /guias/como-leer-su-receta                       title=48 desc=141 BreadcrumbList,Article,HowTo,FAQPage
+200 /guias/distancia-pupilar                         title=58 desc=149 BreadcrumbList,Article,HowTo,FAQPage
+200 /guias/precio-de-lentes-graduados-en-costa-rica  title=59 desc=151 BreadcrumbList,Article,FAQPage
+200 /guias/lentes-segun-su-cara                      title=59 desc=131 BreadcrumbList,Article,FAQPage
+200 /guias/materiales                                title=57 desc=150 BreadcrumbList,Article,FAQPage
+200 /lentes/ninos                                    title=63 desc=144 BreadcrumbList,Article,FAQPage
+200 /lentes/forma/rectangulares                      title=49 desc=153 CollectionPage,ItemList,BreadcrumbList,FAQPage
+200 /lentes/forma/cuadrados                          title=45 desc=150 CollectionPage,ItemList,BreadcrumbList,FAQPage
+200 /lentes/forma/redondos                           title=44 desc=140 CollectionPage,ItemList,BreadcrumbList,FAQPage
+internal links checked: 55
+
+all SEO checks passed
+
+## npm run test:urls (tests/urls.check.mjs: 38 old URLs + 16 new)
+200 /                          h1=1 title=66 desc=154 
+200 /lentes                    h1=1 title=68 desc=157 
+200 /lentes/mujer              h1=1 title=60 desc=150 
+200 /lentes/hombre             h1=1 title=61 desc=152 
+200 /lentes/unisex             h1=1 title=56 desc=147 
+200 /lentes/bandon             h1=1 title=59 desc=144 
+200 /lentes/november           h1=1 title=61 desc=146 
+200 /lentes/versus             h1=1 title=59 desc=144 
+200 /lentes/milo               h1=1 title=53 desc=138 
+200 /lentes/drums              h1=1 title=53 desc=138 
+200 /lentes/apollo             h1=1 title=59 desc=144 
+200 /lentes/structure          h1=1 title=62 desc=147 
+200 /lentes/chistopol          h1=1 title=59 desc=142 
+200 /lentes/soul               h1=1 title=53 desc=138 
+200 /lentes/glider             h1=1 title=59 desc=144 
+200 /lentes/craig              h1=1 title=55 desc=138 
+200 /lentes/robbie             h1=1 title=59 desc=142 
+200 /lentes/central            h1=1 title=56 desc=141 
+200 /lentes/adept              h1=1 title=58 desc=141 
+200 /lentes/jerauld            h1=1 title=57 desc=140 
+200 /lentes/saint-lou          h1=1 title=58 desc=141 
+200 /lentes/sutherlin          h1=1 title=62 desc=145 
+200 /lentes/delaware           h1=1 title=56 desc=141 
+200 /lentes/danny              h1=1 title=58 desc=143 
+200 /lentes/moody              h1=1 title=58 desc=143 
+200 /lentes/district           h1=1 title=61 desc=146 
+200 /lentes/grace              h1=1 title=54 desc=139 
+200 /lentes/warren             h1=1 title=55 desc=140 
+200 /lentes/yolo               h1=1 title=52 desc=135 
+200 /lentes/potter             h1=1 title=62 desc=145 
+200 /lentes/brodie             h1=1 title=56 desc=139 
+200 /lentes/corvallis          h1=1 title=62 desc=145 
+200 /lentes/legendary          h1=1 title=57 desc=140 
+200 /como-funciona             h1=1 title=60 desc=153 
+200 /lentes-y-tratamientos     h1=1 title=59 desc=149 
+200 /sobre-nosotros            h1=1 title=56 desc=149 
+200 /envios-y-garantia         h1=1 title=54 desc=140 
+200 /privacidad                h1=1 title=41 desc=145 
+200 /lentes/ninos              h1=1 title=63 desc=144 
+200 /guias                     h1=1 title=54 desc=149 
+200 /guias/como-leer-su-receta h1=1 title=48 desc=141 
+200 /guias/distancia-pupilar   h1=1 title=58 desc=149 
+200 /guias/precio-de-lentes-graduados-en-costa-rica h1=1 title=59 desc=151 
+200 /guias/lentes-segun-su-cara h1=1 title=59 desc=131 
+200 /guias/materiales          h1=1 title=57 desc=150 
+200 /lentes-y-tratamientos/luz-azul h1=1 title=62 desc=141 
+200 /lentes-y-tratamientos/fotocromaticos h1=1 title=54 desc=146 
+200 /lentes-y-tratamientos/antirreflejo h1=1 title=56 desc=143 
+200 /lentes-y-tratamientos/alto-indice h1=1 title=52 desc=134 
+200 /lentes-y-tratamientos/lentes-de-sol-graduados h1=1 title=56 desc=154 
+200 /lentes-y-tratamientos/progresivos h1=1 title=51 desc=140 
+200 /lentes/forma/rectangulares h1=1 title=49 desc=153 
+200 /lentes/forma/cuadrados    h1=1 title=45 desc=150 
+200 /lentes/forma/redondos     h1=1 title=44 desc=140 
+200 /carrito                   h1=1 title=29 desc=84 noindex
+200 /checkout                  h1=1 title=35 desc=107 noindex
+200 /pedido-recibido           h1=0 title=34 desc=65 noindex
+308 /lentes/ninos/             /lentes/ninos
+308 /lentes/                   /lentes
+308 /lentes/bandon/            /lentes/bandon
+308 /como-funciona/            /como-funciona
+404 /no-existe
+404 /lentes/no-existe          
+403 /admin
+403 /admin/board.js
+403 /api/admin/orders
+403 /api/admin/meta
+403 /api/admin/orders/1
+403 /%61dmin
+403 /ADMIN
+403 /admin%2fboard.js
+403 /api/%61dmin/orders
+403 /Api/Admin/orders
+403 PATCH /api/admin/orders/1
+
+all URL checks passed

@@ -37,6 +37,7 @@
     "db:seed:local": "wrangler d1 execute lentes_orders --local --file scripts/seed-local.sql",
     "shots": "node scripts/shots.mjs",
     "test:urls": "node tests/urls.check.mjs",
+    "test:seo": "node tests/seo.check.mjs",
     "test:e2e": "node tests/e2e/order.e2e.mjs",
     "test:security": "node tests/security.check.mjs"
   }
