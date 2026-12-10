@@ -32,8 +32,8 @@ const BEST = FRAMES.filter((f) => f.featured);
 const DEALS = [...FRAMES.filter((f) => f.price === 30), ...FRAMES.filter((f) => f.price !== 30 && !f.featured)].slice(0, 12);
 const CARD_SIZES = "(min-width: 1240px) 220px, (min-width: 900px) 20vw, 44vw";
 const QUICK = [
-  { href: "#mas-vendidos", label: "Los más vendidos" },
-  { href: "#ofertas", label: "Ofertas de hoy" },
+  { href: "#mas-vendidos", label: "Favoritos" },
+  { href: "#ofertas", label: "Mejores precios" },
   { href: "/lentes?precio=30", label: "Lentes de $30" },
   { href: "/lentes?material=metal", label: "Metal" },
   { href: "/lentes-y-tratamientos", label: "Luz azul y progresivos" },
@@ -120,8 +120,8 @@ export default function Home() {
       </nav>
 
       {/* 4 + 5. Product rows */}
-      <ProductRow id="mas-vendidos" title="Los más vendidos" lead="Los modelos que más piden. $30 o $45 sin graduación." frames={BEST} more={{ href: "/lentes", label: `Ver los ${modelCount} modelos` }} />
-      <ProductRow id="ofertas" title="Ofertas de hoy" lead="El mismo estilo que en la óptica, hasta 60% menos." frames={DEALS} deal more={{ href: "/lentes?orden=precio-asc", label: "Ver de menor a mayor precio" }} />
+      <ProductRow id="mas-vendidos" title="Favoritos" lead="Nuestros modelos favoritos. $30 o $45 sin graduación." frames={BEST} more={{ href: "/lentes", label: `Ver los ${modelCount} modelos` }} />
+      <ProductRow id="ofertas" title="Mejores precios" lead="El mismo estilo que en la óptica, hasta 60% menos." frames={DEALS} deal more={{ href: "/lentes?orden=precio-asc", label: "Ver de menor a mayor precio" }} />
 
       {/* 6. Shop by shape and style */}
       <section className="shelf" aria-labelledby="h-shape">

@@ -256,3 +256,5 @@ Londrina (Brasil) shots are Latin American by location.
 (full page at 390 2x and 1440, plus `home-390-fold.png` / `home-1440-fold.png` first screens): home, catalog, product
 (/lentes/versus), cart (2 pairs), checkout (filled), confirmation (after a real LOCAL order). No page errors, no
 horizontal overflow.
+
+- **2026-12-10 decision:** home rows renamed to "Favoritos" and "Mejores precios" (replacing "Los más vendidos" / "Ofertas de hoy", which had nothing backing them). Satisfaction guarantee stays out; only "Garantía de fábrica" shows.
