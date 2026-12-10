@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored). Cloudflare Turnstile TEST secret: accepts any token, local only.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+RATE_SALT=local-dev-salt-not-secret
+# META_CAPI_TOKEN is never set locally.

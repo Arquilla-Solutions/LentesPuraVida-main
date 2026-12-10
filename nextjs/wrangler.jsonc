@@ -1,0 +1,36 @@
+{
+  // Lentes Pura Vida on vinext (Cloudflare Worker). LOCAL ONLY on this branch: never deploy from here.
+  // Today's production is the Pages project `lentespuravida` (Astro, ../wrangler.toml). Moving to this Worker
+  // means a new Worker plus a custom-domain cutover later; that is Sebastian's call (see BUILD_NOTES.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lentespuravida-next",
+  // workerd in node_modules is 2026-12-01; it refuses later compatibility dates.
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "vinext/server/fetch-handler",
+  "assets": {
+    "directory": "dist/client",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    // Frame photos and fonts are served straight from the asset store (with public/_headers),
+    // no Worker run. Everything else goes through the Worker (middleware, redirects, pages).
+    "run_worker_first": ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/frames/*", "!/fonts/*", "!/assets/*"]
+  },
+  // Same values as ../wrangler.toml. Empty Access values = every admin request is refused.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "arquillasolutions.cloudflareaccess.com",
+    "ACCESS_AUD": "e54d5df3e726ebbf0d62912cf7a6f75c10877318ac8651940016ae0b0fb7e217",
+    "ADMIN_EMAILS": "sebastian@arquillasolutions.com"
+  },
+  // Real database id kept for parity with ../wrangler.toml. Only ever used with --local here:
+  // `npm run db:migrate:local` writes to .wrangler/state, never to Cloudflare.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lentes_orders",
+      "database_id": "020170d5-21f5-4396-bedd-531c2c838035",
+      "migrations_dir": "../migrations"
+    }
+  ]
+}
