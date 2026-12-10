@@ -324,3 +324,13 @@ Time budget for the whole go-live: about 1.5 to 2 hours including checks (Steps 
 - Whether removing a Pages custom domain also deletes its CNAME automatically (Step 7.2 checks).
 - Whether the Resend key exists yet and has sending access (Step 0.5).
 - `ADMIN_EMAILS` includes dad (jarceq@lentespuravida.com), approved Dec 10. Pages var and Access policy already updated separately. RESEND_API_KEY to be created (sending-only) at deploy time.
+
+---
+
+## Go-live record (2026-12-10)
+- Worker `lentespuravida-next` live on `lentespuravida.com` and `www.lentespuravida.com` (custom domains via `routes` in `wrangler.jsonc`), version 949c3fba-47e7-4152-b754-e26044f0f96a.
+- Pages project `lentespuravida` kept as rollback, production deploy still 620d0e9f-9061-4145-8598-f2532611dc93; its custom domains were removed and the two web CNAMEs deleted (mail records untouched).
+- `ORDER_EMAIL_TO` = sebastian@lentespuravida.com, jarceq@lentespuravida.com, sebastian@arquillasolutions.com (the first address bounced and is on the Resend suppression list).
+- The workers.dev URL is off since the routes deploy (404). To use it again for a test, set `"workers_dev": true` and redeploy.
+- Zone HSTS (Cloudflare setting, max-age 1 year, no includeSubDomains) is what browsers see; the Worker's own header is overridden by it.
+- Plain http:// is redirected to https by the zone's Always Use HTTPS.
