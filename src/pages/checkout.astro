@@ -78,6 +78,14 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
                 </div>
                 <ul class="co-items co-items--step" data-co-items></ul>
               </div>
+              <!-- One add-on for the whole order, no price: added to every pair's extras at submit. -->
+              <label class="co-addon" data-addon-row>
+                <input type="checkbox" name="addon_antirreflejo" data-addon-ar />
+                <span>
+                  <strong>¿Le agregamos antirreflejo a todos sus pares?</strong>
+                  <small>Menos reflejos de noche, al manejar y en pantallas. Incluido en su cotización por WhatsApp.</small>
+                </span>
+              </label>
               <h3 class="co-sub co-sub--q" id="h-rx-q">¿Cómo nos da su receta?</h3>
               <p class="field-help rx-same" data-rx-same hidden>Esta receta es para todos los pares, salvo los que marque abajo.</p>
               <RxFields labelledby="h-rx-q" />
@@ -231,6 +239,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
     type Order, type RxEye, type RxTyped,
   } from "@/lib/cart";
   import { cartParams, orderWasSaved, track } from "@/lib/tracking";
+  import { withExtraForAll } from "@/lib/upsell";
 
   const { PROVINCES, waNumber, leadEndpoint, withAdd, tsKey } = (window as any).__lpvCheckout as {
     PROVINCES: Record<string, string[]>; waNumber: string; leadEndpoint: string; withAdd: string[]; tsKey: string;
@@ -262,9 +271,18 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
     try { return tsWidget != null ? String((window as any).turnstile.getResponse(tsWidget) || "") : ""; } catch { return ""; }
   };
 
+  // "¿Le agregamos antirreflejo a todos sus pares?": the cart itself is not changed; the pairs
+  // get antirreflejo in their extras for the summary, the WhatsApp message and the saved order.
+  // Hidden when every pair already has it.
+  const arBox = document.querySelector<HTMLInputElement>("[data-addon-ar]");
+  const arRow = document.querySelector<HTMLElement>("[data-addon-row]");
+  if (arRow) arRow.hidden = getItems().every((i) => i.extras.includes("antirreflejo"));
+  const withAddons = <T extends { extras: string[] }>(items: T[]) =>
+    arBox?.checked && !arRow?.hidden ? withExtraForAll(items, "antirreflejo") : items;
+
   // Order summary: phone fold, step 1, the review and the desktop side panel.
   const paintSummary = () => {
-    const items = getItems();
+    const items = withAddons(getItems());
     const n = countItems(items);
     document.querySelectorAll("[data-cart-n]").forEach((el) => (el.textContent = `(${n} ${n === 1 ? "par" : "pares"})`));
     document.querySelectorAll("[data-cart-subtotal]").forEach((el) => (el.textContent = money(frameSubtotal(items))));
@@ -273,6 +291,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
     });
   };
   paintSummary();
+  arBox?.addEventListener("change", paintSummary);
   { const start = getItems(); if (start.length) track("InitiateCheckout", cartParams(start)); }
 
   // Province -> canton.
@@ -711,7 +730,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
     // Enter in a field on steps 1 and 2 means "Siguiente".
     if (form.classList.contains("is-stepped") && step < 3) { goNext(); return; }
     if (sending) return;
-    const items = getItems();
+    const items = withAddons(getItems());
     if (!items.length) { location.href = "/carrito"; return; }
     // Re-check everything; jump to the first step with a problem.
     for (const n of [1, 2]) {

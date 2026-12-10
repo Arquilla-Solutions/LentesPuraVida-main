@@ -285,6 +285,16 @@
 /* Step 1: the pairs */
 .co-pairs { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 6px 16px 4px; }
 .co-pairs-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px; }
+.co-addon {
+  display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px 16px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-alt);
+}
+.co-addon[hidden] { display: none; }
+.co-addon input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); }
+.co-addon span { display: grid; gap: 2px; }
+.co-addon strong { font-size: 15px; }
+.co-addon small { font-size: 13px; color: var(--ink-muted); line-height: 1.4; }
+.co-addon:has(input:checked) { border-color: var(--brand); background: var(--brand-tint); }
 .co-items--step .co-item:last-child { border-bottom: 0; }
 
 /* Receta choices: big cards */
