@@ -59,7 +59,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang={SITE_LANG}>
       <head>
-        <link rel="preload" href="/fonts/fraunces-soft-latin-470-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>

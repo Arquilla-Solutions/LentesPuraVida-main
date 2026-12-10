@@ -1,18 +1,20 @@
-// Home: savings-led hero with frames -> trust -> categories -> favorites -> how it works -> lens options
-// -> why it costs less -> exam promo -> testimonials -> FAQ -> final call. One h1, one primary per screen.
+// Home, retail layout (EyeBuyDirect-like): rotating promo banners -> trust badges -> quick links -> best sellers
+// -> deals -> shop by shape -> by price -> categories -> promo tiles -> how it works -> reviews -> help + FAQ
+// -> SEO text. Banners and tiles come from src/data/merch.ts (one list, ready for real model photos).
 import Link from "next/link";
-import { Button } from "@/components/Button";
+import { preload } from "react-dom";
 import { Faq } from "@/components/Faq";
-import { FramePhoto } from "@/components/FramePhoto";
-import { ArrowIcon, CheckIcon, WaIcon } from "@/components/Icons";
+import { ArrowIcon, ChatIcon, HelpIcon, RxIcon, TruckIcon, WaIcon } from "@/components/Icons";
 import { JsonLd } from "@/components/JsonLd";
+import { MerchPhoto } from "@/components/MerchPhoto";
 import { ProductCard } from "@/components/ProductCard";
-import { Reveal } from "@/components/Reveal";
-import { Section, SectionHead } from "@/components/Section";
+import { Rail } from "@/components/Rail";
 import { TrustStrip } from "@/components/TrustStrip";
-import { HOME_FAQ, LENS_INCLUDED, LENS_OPTIONS, REVIEWS, STEPS, faqJsonLd } from "@/data/content";
-import { CATEGORIES, FRAMES, featuredFrames, mainShot, modelCount, pick } from "@/lib/catalog";
-import { EXAM_DISCOUNT, FREE_SHIP, REVIEWS_LABEL, SITE_URL, STORE_RATING, ratingText } from "@/lib/site";
+import { waProps } from "@/components/Button";
+import { BANNERS, PEOPLE, CATEGORY_TILES, PRICE_TILES, PROMO_TILES, SHAPE_TILES } from "@/data/merch";
+import { HOME_FAQ, REVIEWS, STEPS, faqJsonLd } from "@/data/content";
+import { FRAMES, categoryById, modelCount, type Frame } from "@/lib/catalog";
+import { REVIEWS_LABEL, SITE_URL, STORE_RATING, ratingText } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
 import { OG_BASE } from "@/lib/seo";
 
@@ -23,23 +25,43 @@ export const metadata = {
   openGraph: { ...OG_BASE, url: "/", title: "Lentes recetados hasta 60% menos que en la óptica", description: "Lentes recetados hechos en EE.UU., con envío a toda Costa Rica. Le cotizamos por WhatsApp." },
 };
 
-// Hero flat lay: frame-only shots, one per spot. The center one is the LCP image.
-const HERO_MAIN = pick("november", "tortoise");
-const HERO_REST = [
-  { ...pick("district", "matte-pink"), pos: "nw" },
-  { ...pick("warren", "matte-navy"), pos: "ne" },
-  { ...pick("milo", "mint"), pos: "sw" },
-  { ...pick("versus", "clear"), pos: "se" },
-];
 
-// Category tiles: two frames composed on a tone, no people.
-const TILES = [
-  { cat: CATEGORIES[0], tone: "rose", a: pick("district", "matte-pink"), b: pick("milo", "yellow") },
-  { cat: CATEGORIES[1], tone: "stone", a: pick("warren", "matte-navy"), b: pick("central", "black") },
-  { cat: CATEGORIES[2], tone: "sage", a: pick("delaware", "tortoise"), b: pick("versus", "matte-green") },
+// Best sellers: the frames the catalog data marks as popular. Deals: the $30 frames, then the $45 ones that
+// are not in the first row, framed by the existing óptica comparison (no invented discounts).
+const BEST = FRAMES.filter((f) => f.featured);
+const DEALS = [...FRAMES.filter((f) => f.price === 30), ...FRAMES.filter((f) => f.price !== 30 && !f.featured)].slice(0, 12);
+const CARD_SIZES = "(min-width: 1240px) 220px, (min-width: 900px) 20vw, 44vw";
+const QUICK = [
+  { href: "#mas-vendidos", label: "Los más vendidos" },
+  { href: "#ofertas", label: "Ofertas de hoy" },
+  { href: "/lentes?precio=30", label: "Lentes de $30" },
+  { href: "/lentes?material=metal", label: "Metal" },
+  { href: "/lentes-y-tratamientos", label: "Luz azul y progresivos" },
+  { href: "/como-funciona#receta", label: "No tengo receta" },
 ];
+const HELP = [
+  { href: "/como-funciona", label: "Cómo funciona", Icon: HelpIcon },
+  { href: "/como-funciona#receta", label: "Su receta", Icon: RxIcon },
+  { href: "/envios-y-garantia", label: "Envíos y garantía", Icon: TruckIcon },
+];
+const initials = (name: string) => name.replace(/^(Doña|Familia)\s+/, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-const featured = featuredFrames(8);
+function ProductRow({ id, title, lead, frames, deal, more }: { id: string; title: string; lead: string; frames: Frame[]; deal?: boolean; more: { href: string; label: string } }) {
+  return (
+    <section className="shelf" id={id} aria-labelledby={`h-${id}`}>
+      <div className="wrap">
+        <div className="shelf-head">
+          <h2 id={`h-${id}`}>{title}</h2>
+          <p className="muted">{lead}</p>
+        </div>
+        <Rail label={title} className="rail--cards">
+          {frames.map((f) => <ProductCard key={f.slug} frame={f} deal={deal} sizes={CARD_SIZES} />)}
+        </Rail>
+        <p className="shelf-more"><Link className="btn btn-secondary" href={more.href}>{more.label}</Link></p>
+      </div>
+    </section>
+  );
+}
 
 const homeJsonLd = [
   {
@@ -60,223 +82,197 @@ const homeJsonLd = [
   faqJsonLd(HOME_FAQ),
 ];
 
+const HERO_SIZES = "(min-width: 1240px) 680px, (min-width: 900px) 55vw, 100vw";
+
 export default function Home() {
+  // The first banner photo is the LCP image: preload the AVIF set at high priority.
+  const first = BANNERS[0].personPhoto;
+  if (first) preload(`/people/${first}-800.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: PEOPLE[first].widths.map((w) => `/people/${first}-${w}.avif ${w}w`).join(", "), imageSizes: HERO_SIZES });
   return (
     <>
-      {/* 1. Hero */}
-      <section className="hero" aria-labelledby="h-hero">
-        <div className="wrap hero-grid">
-          <div className="hero-stage" aria-hidden="false">
-            {HERO_REST.map((h) => (
-              <div key={h.frame.slug} className={`hero-frame hero-frame--${h.pos}`} aria-hidden="true">
-                <FramePhoto shot={mainShot(h.color)} alt="" sizes="(min-width: 1024px) 240px, 40vw" eager />
+      {/* 1. Rotating promo banners. The first slide holds the one h1 and the LCP image. */}
+      <section className="hero" aria-label="Destacados">
+        <div className="wrap hero-wrap">
+          <Rail label="Promociones" className="rail--hero" autoplay={6500} dots itemLabel="diapositiva">
+            {BANNERS.map((b, i) => (
+              <div key={b.title} className={`slide tone-${b.tone}`}>
+                <div className="slide-copy">
+                  {i === 0 ? <h1 className="slide-title">{b.title}</h1> : <p className="slide-title">{b.title}</p>}
+                  <p className="slide-text">{b.text}</p>
+                  <Link className="btn btn-accent" href={b.href}>{b.cta} <ArrowIcon size={18} /></Link>
+                </div>
+                <div className="slide-art">
+                  <MerchPhoto img={b} sizes={HERO_SIZES} eager={i === 0} priority={i === 0} />
+                  {b.tag && <span className="slide-tag" aria-hidden="true">{b.tag}</span>}
+                </div>
               </div>
             ))}
-            <div className="hero-frame hero-frame--main">
-              <FramePhoto shot={mainShot(HERO_MAIN.color)} alt="Lentes November color carey junto a otros modelos" sizes="(min-width: 1024px) 420px, 66vw" eager priority />
-            </div>
-            <p className="hero-price" aria-hidden="true">
-              <span>Desde</span> <strong className="num">$30</strong>
-            </p>
-          </div>
-          <div className="hero-copy">
-            <h1 id="h-hero">Lentes recetados hasta 60% menos que en la óptica.</h1>
-            <p className="lead">Hechos en EE.UU. con su receta exacta y enviados a su casa. Usted escoge el estilo y una persona le cotiza el total por WhatsApp.</p>
-            <div className="hero-actions">
-              <Button href="/lentes" block="phone">
-                Ver lentes <ArrowIcon size={18} />
-              </Button>
-              <Button wa={{ msg: MESSAGES.general, place: "home-hero" }} variant="tertiary">
-                <WaIcon size={18} /> o cotice por WhatsApp
-              </Button>
-            </div>
-            <p className="hero-note small muted">
-              Desde <strong className="text-ink">$30</strong> sin graduación. En una óptica, unos lentes así cuestan desde $80.
-            </p>
-          </div>
+          </Rail>
         </div>
       </section>
 
-      {/* 2. Trust */}
+      {/* 2. Trust badges */}
       <TrustStrip />
 
-      {/* 3. Shop by category */}
-      <Section labelledBy="h-cats">
-        <SectionHead id="h-cats" title="Busque por estilo" lead={`${modelCount} modelos de plástico y metal, en formas clásicas y modernas.`} />
-        <ul className="tiles">
-          {TILES.map((t, i) => (
-            <li key={t.cat.id}>
-              <Reveal delay={i * 0.08}>
-                <Link href={t.cat.path} className={`tile tile--${t.tone}`}>
-                  <div className="tile-art" aria-hidden="true">
-                    <div className="tile-a"><FramePhoto shot={mainShot(t.a.color)} alt="" sizes="(min-width: 900px) 300px, 70vw" /></div>
-                    <div className="tile-b"><FramePhoto shot={mainShot(t.b.color)} alt="" sizes="(min-width: 900px) 240px, 55vw" /></div>
-                  </div>
-                  <span className="tile-label">
-                    <span className="tile-name">{t.cat.label}</span>
-                    <span className="tile-go">Ver lentes <ArrowIcon size={18} /></span>
-                  </span>
+      {/* 3. Quick links */}
+      <nav className="quick wrap" aria-label="Accesos rápidos">
+        <ul>{QUICK.map((q) => <li key={q.href}><Link href={q.href}>{q.label}</Link></li>)}</ul>
+      </nav>
+
+      {/* 4 + 5. Product rows */}
+      <ProductRow id="mas-vendidos" title="Los más vendidos" lead="Los modelos que más piden. $30 o $45 sin graduación." frames={BEST} more={{ href: "/lentes", label: `Ver los ${modelCount} modelos` }} />
+      <ProductRow id="ofertas" title="Ofertas de hoy" lead="El mismo estilo que en la óptica, hasta 60% menos." frames={DEALS} deal more={{ href: "/lentes?orden=precio-asc", label: "Ver de menor a mayor precio" }} />
+
+      {/* 6. Shop by shape and style */}
+      <section className="shelf" aria-labelledby="h-shape">
+        <div className="wrap">
+          <div className="shelf-head"><h2 id="h-shape">Compre por forma</h2></div>
+          <ul className="shapes">
+            {SHAPE_TILES.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="shape">
+                  <span className="shape-img"><MerchPhoto img={t} sizes="(min-width: 900px) 170px, 30vw" /></span>
+                  <span className="shape-name">{t.label}</span>
                 </Link>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      {/* 4. Favorites */}
-      <Section tone="cream" id="catalogo" labelledBy="h-fav">
-        <SectionHead
-          id="h-fav"
-          align="row"
-          title="Modelos favoritos"
-          lead="$30 o $45 sin graduación. Los lentes graduados se cotizan según su receta."
-          action={<Button href="/lentes" variant="secondary" className="hide-phone">Ver los {modelCount} modelos</Button>}
-        />
-        <div className="card-grid">
-          {featured.map((f) => <ProductCard key={f.slug} frame={f} />)}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="mt-10 show-phone">
-          <Button href="/lentes" variant="secondary" block="always">Ver los {modelCount} modelos</Button>
-        </div>
-      </Section>
-
-      {/* 5. How it works */}
-      <Section id="como-funciona" labelledBy="h-how">
-        <SectionHead id="h-how" title="Así de fácil es pedir sus lentes" lead="Usted escoge aquí. Una persona le atiende por WhatsApp en cada paso." />
-        <ol className="steps">
-          {STEPS.map((s, i) => (
-            <li key={s.h}>
-              <Reveal delay={i * 0.1} className="step">
-                <span className="step-n num" aria-hidden="true">{i + 1}</span>
-                <h3>{s.h}</h3>
-                <p className="muted">{s.p}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-        <p className="steps-pay">
-          <span>Paga solo cuando ya tiene el precio total:</span> <strong>SINPE Móvil</strong> <span aria-hidden="true">·</span> <strong>Transferencia</strong>
-        </p>
-      </Section>
-
-      {/* 6. Lens options (no prices) */}
-      <Section tone="cream" labelledBy="h-lens">
-        <SectionHead
-          id="h-lens"
-          align="row"
-          title="Lentes para lo que usted hace"
-          lead="Todos vienen con anti-rayones y protección UV. Los extras son opcionales y se cotizan con su receta."
-          action={<Button href="/lentes-y-tratamientos" variant="tertiary">Ver para qué sirve cada uno <ArrowIcon size={18} /></Button>}
-        />
-        <Reveal className="lens-included">
-          {LENS_INCLUDED.map((l) => (
-            <p key={l.h}><CheckIcon className="text-brand" /> <strong>{l.h}</strong> <span className="muted">incluido</span></p>
-          ))}
-        </Reveal>
-        <ul className="lens-grid">
-          {LENS_OPTIONS.map((l, i) => (
-            <li key={l.h}>
-              <Reveal delay={(i % 3) * 0.06} className="lens-card">
-                {l.tag && <span className="lens-tag">{l.tag}</span>}
-                <h3>{l.h}</h3>
-                <p className="muted">{l.p}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      {/* 7. Why it costs less */}
-      <Section labelledBy="h-save">
-        <div className="save-grid">
-          <Reveal className="grid gap-5 content-start">
-            <h2 id="h-save">¿Por qué cuestan menos?</h2>
-            <p className="lead">Sus lentes se hacen en un laboratorio óptico certificado en Estados Unidos, con su receta exacta. Sin local, sin vendedores a comisión, sin marcas de moda. Ese ahorro es suyo.</p>
-            <ul className="perks">
-              <li><CheckIcon className="text-brand" /> <span><strong>Hecho en EE.UU.</strong> en un laboratorio óptico certificado.</span></li>
-              <li><CheckIcon className="text-brand" /> <span><strong>Envío gratis</strong> en pedidos de ${FREE_SHIP} o más.</span></li>
-              <li><CheckIcon className="text-brand" /> <span><strong>Garantía de fábrica</strong> si llegan con un defecto.</span></li>
-            </ul>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <figure className="compare">
-              <figcaption className="small muted">Precio sin graduación</figcaption>
-              <div className="bar bar--them">
-                <span className="bar-label">En una óptica local</span>
-                <span className="bar-track"><span className="bar-fill" style={{ left: "66.7%", right: "0%" }} /></span>
-                <strong className="bar-value num">$80 a $110+</strong>
-              </div>
-              <div className="bar bar--us">
-                <span className="bar-label">En Lentes Pura Vida</span>
-                <span className="bar-track"><span className="bar-fill" style={{ left: "25%", right: "62.5%" }} /></span>
-                <strong className="bar-value num">$30 a $45</strong>
-              </div>
-              <div className="bar-axis small" aria-hidden="true"><span>$0</span><span>$60</span><span>$120</span></div>
-              <p className="compare-save"><span className="badge badge--save">Hasta 60% menos</span></p>
-              <p className="small muted">El precio que ve es sin graduación. Los lentes graduados se cotizan según su receta, sin paquetes cerrados.</p>
-            </figure>
-          </Reveal>
-        </div>
-      </Section>
-
-      {/* 8. $10 exam promo */}
-      <section className="wrap" aria-labelledby="h-exam">
-        <Reveal className="exam">
-          <p className="exam-amount num" aria-hidden="true">${EXAM_DISCOUNT}</p>
-          <div className="grid gap-2">
-            <h2 id="h-exam" className="exam-title">¿Se hizo el examen de la vista?</h2>
-            <p className="muted">Mándenos el recibo del examen y le rebajamos hasta ${EXAM_DISCOUNT} de sus lentes.</p>
-          </div>
-          <Button wa={{ msg: MESSAGES.exam, place: "home-exam" }} variant="tertiary"><WaIcon size={18} /> Mandar el recibo</Button>
-        </Reveal>
       </section>
 
-      {/* 9. Testimonials */}
-      <Section labelledBy="h-voices">
-        <SectionHead
-          id="h-voices"
-          align="row"
-          title="Lo que dicen nuestros clientes"
-          action={
-            <p className="voices-score">
-              <span className="voices-num num">{ratingText(STORE_RATING.score)}</span>
-              <span className="grid">
-                <span className="text-gold" aria-hidden="true">★★★★★</span>
-                <span className="small muted">{REVIEWS_LABEL}</span>
-              </span>
-            </p>
-          }
-        />
-        <ul className="reviews">
-          {REVIEWS.map((r, i) => (
-            <li key={r.name}>
-              <Reveal delay={(i % 3) * 0.06} className="review">
-                <span className="text-gold small" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
-                <blockquote>“{r.quote}”</blockquote>
-                <p className="review-by"><strong>{r.name}</strong><span>{r.meta}</span></p>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      {/* 10. FAQ */}
-      <Section tone="cream" labelledBy="h-faq">
-        <div className="faq-grid">
-          <SectionHead id="h-faq" title="Preguntas frecuentes" lead="Lo que más nos preguntan antes de pedir." />
-          <Reveal><Faq items={HOME_FAQ} /></Reveal>
+      {/* 7. By price */}
+      <section className="shelf" aria-labelledby="h-price">
+        <div className="wrap">
+          <div className="shelf-head"><h2 id="h-price">Compre por precio</h2><p className="muted">Precio de los lentes sin graduación. Los lentes graduados se cotizan según su receta.</p></div>
+          <ul className="offers">
+            {PRICE_TILES.map((t) => (
+              <li key={t.href} className="offer">
+                <Link href={t.href} className={`offer-img tone-${t.tone}`} tabIndex={-1} aria-hidden="true">
+                  <MerchPhoto img={t} alt="" sizes="(min-width: 900px) 360px, 80vw" />
+                  <span className="offer-big">{t.big}</span>
+                </Link>
+                <h3>{t.title}</h3>
+                <p className="muted">{t.text}</p>
+                <Link className="btn btn-secondary" href={t.href}>{t.cta}</Link>
+              </li>
+            ))}
+          </ul>
         </div>
-      </Section>
+      </section>
 
-      {/* 11. Final call: the one dark band */}
-      <section className="band" aria-labelledby="h-band">
-        <div className="wrap band-inner">
-          <h2 id="h-band">Escoja sus lentes. Nosotros le cotizamos el resto.</h2>
-          <p>{modelCount} modelos, hasta 60% menos que en la óptica. Sin compromiso: una persona le manda el precio total por WhatsApp.</p>
-          <div className="band-actions">
-            <Button href="/lentes" variant="primary-light">Ver lentes <ArrowIcon size={18} /></Button>
-            <Button wa={{ msg: MESSAGES.general, place: "home-band" }} variant="tertiary-light">O escríbanos por WhatsApp</Button>
+      {/* 8. Categories */}
+      <section className="shelf" aria-labelledby="h-cats">
+        <div className="wrap">
+          <div className="shelf-head"><h2 id="h-cats">Lentes para cada quien</h2></div>
+          <ul className="cats">
+            {CATEGORY_TILES.map((t) => {
+              const c = categoryById(t.id)!;
+              return (
+                <li key={t.id}>
+                  <Link href={c.path} className={`cat-tile tone-${t.tone}`}>
+                    <span className="cat-tile-img"><MerchPhoto img={t} alt="" sizes="(min-width: 900px) 380px, 80vw" /></span>
+                    <span className="cat-tile-copy">
+                      <span className="cat-tile-name">{c.label}</span>
+                      <span className="cat-tile-text">{t.text}</span>
+                      <span className="cat-tile-go">Ver lentes <ArrowIcon size={18} /></span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* 9. Promo tiles: $10 exam, free shipping over $300 */}
+      <section className="wrap promos" aria-label="Promociones">
+        {PROMO_TILES.map((p) => (
+          <div key={p.title} className={`promo tone-${p.tone}`}>
+            <div className="promo-copy">
+              <p className="promo-kicker">{p.kicker}</p>
+              <h2 className="promo-title">{p.title}</h2>
+              <p>{p.text}</p>
+              {p.wa ? (
+                <a className="btn btn-accent" {...waProps({ msg: MESSAGES[p.wa], place: "home-promo" })}><WaIcon size={18} className="wa-on-dark" /> {p.cta}</a>
+              ) : (
+                <Link className="btn btn-accent" href={p.href!}>{p.cta} <ArrowIcon size={18} /></Link>
+              )}
+            </div>
+            <div className="promo-art"><MerchPhoto img={p} alt="" sizes="(min-width: 900px) 300px, 40vw" /></div>
           </div>
+        ))}
+      </section>
+
+      {/* 10. How it works, compact */}
+      <section className="shelf" id="como-funciona" aria-labelledby="h-how">
+        <div className="wrap">
+          <div className="shelf-head"><h2 id="h-how">Así de fácil es pedir sus lentes</h2><p className="muted">Usted escoge aquí. Una persona le atiende por WhatsApp en cada paso.</p></div>
+          <ol className="how">
+            {STEPS.map((s, i) => (
+              <li key={s.h}>
+                <span className="how-n num" aria-hidden="true">{i + 1}</span>
+                <div><h3>{s.h}</h3><p className="muted">{s.p}</p></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 11. Reviews */}
+      <section className="shelf shelf--tint" aria-labelledby="h-voices">
+        <div className="wrap">
+          <div className="shelf-head">
+            <h2 id="h-voices">Lo que dicen nuestros clientes</h2>
+            <p className="voices-score">
+              <strong className="num">{ratingText(STORE_RATING.score)}</strong>
+              <span className="stars" aria-hidden="true">★★★★★</span>
+              <span className="muted">{REVIEWS_LABEL}</span>
+            </p>
+          </div>
+          <Rail label="Opiniones de clientes" className="rail--reviews">
+            {REVIEWS.map((r) => (
+              <figure key={r.name} className="review">
+                <figcaption className="review-by">
+                  <span className="review-avatar" aria-hidden="true">{initials(r.name)}</span>
+                  <span><strong>{r.name}</strong><span>{r.meta}</span></span>
+                </figcaption>
+                <span className="stars" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+                <blockquote>{r.quote}</blockquote>
+              </figure>
+            ))}
+          </Rail>
+        </div>
+      </section>
+
+      {/* 12. Help strip + FAQ */}
+      <section className="shelf" aria-labelledby="h-help">
+        <div className="wrap">
+          <div className="shelf-head"><h2 id="h-help">¿Preguntas sobre sus lentes?</h2><p className="muted">Le explicamos cómo pedir, qué hacer con su receta y cómo llegan a su casa.</p></div>
+          <ul className="help">
+            {HELP.map(({ href, label, Icon }) => (
+              <li key={href}><Link href={href}><span className="help-icon"><Icon size={30} /></span>{label}</Link></li>
+            ))}
+            <li><a {...waProps({ msg: MESSAGES.general, place: "home-help" })}><span className="help-icon"><ChatIcon size={30} /></span>Escríbanos por WhatsApp</a></li>
+          </ul>
+          <div className="faq-wrap" id="preguntas">
+            <h3 id="h-faq" className="faq-h">Preguntas frecuentes</h3>
+            <Faq items={HOME_FAQ} />
+          </div>
+        </div>
+      </section>
+
+      {/* 13. SEO text */}
+      <section className="seo-text" aria-labelledby="h-seo">
+        <div className="wrap">
+          <h2 id="h-seo">Lentes recetados en línea, fácil y sin vueltas</h2>
+          <p>
+            En Lentes Pura Vida usted escoge sus lentes desde el celular, entre {modelCount} modelos de plástico y metal para{" "}
+            <Link href="/lentes/mujer">mujer</Link>, <Link href="/lentes/hombre">hombre</Link> y <Link href="/lentes/unisex">unisex</Link>.
+            Cada par se hace en un laboratorio óptico certificado en Estados Unidos con su receta exacta: visión sencilla, lectura o
+            progresivos, con <Link href="/lentes-y-tratamientos">extras</Link> como antirreflejo, filtro de luz azul o fotocromáticos.
+            Una persona le cotiza el total por WhatsApp, usted paga por SINPE Móvil o transferencia y se los enviamos a cualquiera de
+            las 7 provincias. Llegan en 2 a 3 semanas y le avisamos cuando estén en camino. <Link href="/como-funciona">Vea cómo funciona</Link>.
+          </p>
         </div>
       </section>
 

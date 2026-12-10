@@ -7,10 +7,12 @@ the real D1, and no real email is sent. The Astro site in the parent folder is u
 
 ## What exists
 - **Every page of the store** (Spanish, usted, copy rules applied):
-  - `/`: savings hero, trust strip, categories, favorites, how it works, lens options, price comparison, $10 exam promo,
-    the 7 testimonials, FAQ, and the closing band.
-  - `/lentes` plus `/lentes/mujer`, `/lentes/hombre`, `/lentes/unisex`: category chips, filters (shape, material, color family)
-    with counts, sort, URL state (`?forma=&material=&color=&orden=`). Desktop has a side column, phone a bottom sheet.
+  - `/` (retail redesign, 2026-12-10, see "Design direction"): rotating promo banners, trust badges, quick links,
+    "Los más vendidos" and "Ofertas de hoy" rows, shop by shape, by price, category tiles, the $10 exam and free
+    shipping promo tiles, how it works, the 7 testimonials, help strip + FAQ, and an SEO text block.
+  - `/lentes` plus `/lentes/mujer`, `/lentes/hombre`, `/lentes/unisex`: category chips, filters (shape, material, color family,
+    frame price) with counts, sort, URL state (`?forma=&material=&color=&precio=&orden=`). `precio` (30 / 45) is a pure UI
+    filter added for the home price tiles, same pattern as the others. Desktop has a side column, phone a bottom sheet.
     `/lentes/ninos` answers 302 to `/lentes`.
   - `/lentes/<frame>` (28, same slugs as today):
     - angle gallery (front, side, top) with swipe, thumbnails and tap-to-zoom
@@ -98,13 +100,13 @@ All commands from `nextjs/`.
 - After a rebuild, clear `.wrangler/state/v3/cache` while the server is stopped, or the local runtime can serve the old
   prerendered pages.
 
-## Results (2026-12-10, production build on the local Cloudflare runtime)
+## Results (2026-12-10, re-run after the retail redesign; production build on the local Cloudflare runtime)
 
 | Check | Result |
 |---|---|
 | `npm run build` | pass (41 routes prerendered) |
 | `npm run typecheck` | pass |
-| `npm test` | 65/65 pass: access 18, validate, guards, capi, tracking, admin-assets, email (Resend with a mocked fetch: payload, headers, both recipients, no-email case, missing key, error status and a throwing fetch) |
+| `npm test` | 66/66 pass: access 18, validate, guards, capi, tracking, admin-assets, email (Resend with a mocked fetch: payload, headers, both recipients, no-email case, missing key, error status and a throwing fetch) |
 | `npm run test:urls` | pass (`tests/urls-last-run.txt`): 38 sitemap URLs + /carrito, /checkout, /pedido-recibido answer 200 with one h1, title at most 70 chars, description at most 165, canonical, JSON-LD, no dollar price in og:description, noindex only where wanted; /lentes/ninos 302; trailing slash 308; unknown paths a real 404; admin pages and APIs 403 without Access (path tricks included); sitemap = the 38 URLs |
 | `npm run test:e2e` | pass (`tests/e2e/last-run.txt`) |
 | Forbidden words (armazón, armazones, montura, optómetra, tarjeta, rastreable/rastreo, long dashes, "10 a 14") | clean in src, app, admin, scripts |
@@ -132,9 +134,12 @@ Lighthouse mobile (lighthouse 12.8.2, `--form-factor=mobile`, connect.facebook.n
 
 | Page | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
 |---|---|---|---|---|---|---|---|
-| / | 91 | 100 | 100 | 100 | 3.4 s | 80 ms | 0 |
-| /lentes | 91 | 100 | 100 | 100 | 3.3 s | 120 ms | 0 |
-| /lentes/versus | 93 | 100 | 100 | 100 | 3.2 s | 20 ms | 0 |
+| / | 94 | 100 | 100 | 100 | 3.0 s | 140 ms | 0 |
+| /lentes | 92 | 100 | 100 | 100 | 3.3 s | 90 ms | 0 |
+| /lentes/versus | 94 | 100 | 100 | 100 | 3.1 s | 0 ms | 0 |
+
+(Before the redesign: 91 / 91 / 93 performance. The home LCP is now the first banner photo: AVIF preloaded with
+fetchpriority high through `react-dom` `preload()`, the other slides lazy, fixed slide sizes so CLS stays 0.)
 
 Client JavaScript is about 195 KB gzip across all routes (React 19 + the vinext router are most of it). Motion is gone.
 LCP (about 3.3 s on the simulated slow 4G) is the main thing left to gain from; the hero/gallery image is already
@@ -162,10 +167,66 @@ eager with fetchpriority high.
   (513 files, 3.9 MB), and `app/lentes/(generated)/` (31 route files).
 - No supplier rating or review count anywhere (the rating only picks the "favorites").
 
-## Design direction
-Light, warm and editorial: white and cream pages, navy ink and navy buttons, the logo green as the one accent, gold only
-for stars. Fraunces Soft headings, Figtree text, self-hosted. The frames are the hero, on warm panels. It should feel like
-a bargain through pride in the price, not shouting. Phone first at 390px, two columns from 900 to 1024px.
+## Design direction (retail redesign, 2026-12-10; replaces "light editorial")
+Sebastian: the old design "just looks like AI"; he wants it crisp and simple like EyeBuyDirect's home: a dense real
+eyewear store with people photos and many small trust assets.
+- **Palette (from scratch):** mostly white; ONE brand color = the logo green `#06633C` (kept so the logo never clashes;
+  EyeBuyDirect's own banner green is close); ONE warm accent = amber `#F5A524` for buttons, the cart count and badges,
+  always with near-black text (`#15171A`) for contrast; cool light gray `#F4F5F6` for photo panels. No cream, beige or
+  olive. Footer and promo bar on the brand green (`#044A2C` / `#06633C`).
+- **Type:** one sans for everything (Figtree, self-hosted woff2), 800 for headings and prices. Fraunces is no longer
+  loaded (the file stays in `public/fonts`, unused).
+- **Layout:** promo bar ($300 free shipping, $10 exam), sticky header (logo, claim, WhatsApp number, help, cart), a
+  category row (one line on desktop, swipeable on phones). Home sections listed above. Product rows show about 2.2 cards on
+  a phone and 5 to 6 on desktop. Buttons 6px radius, cards 10px.
+- **Carousels:** `src/components/Rail.tsx`, native scroll-snap (swipe), arrows on desktop, dots, auto-advance only on
+  the home banners (6.5 s), paused on hover, focus, touch and hidden tabs, with a pause button; never auto-advances with
+  prefers-reduced-motion. No motion library.
+- **Trust assets:** one line-icon set (24px grid, 1.6 stroke, brand green) in `Icons.tsx`. Under the banners
+  (`TrustStrip`): 4,9 de 5 / Más de 1.000 opiniones, Hecho en EE.UU., Receta revisada / Laboratorio óptico certificado,
+  Entrega en 2 a 3 semanas, Pago por SINPE Móvil o transferencia, Soporte por WhatsApp. Next to Agregar al carrito and in
+  the cart page and drawer (`TrustList`): SINPE/transferencia, 2 a 3 semanas, WhatsApp, **Garantía de fábrica** (worded as
+  /envios-y-garantia backs it: defects replaced at no cost). No satisfaction guarantee: nothing on the site or in CONTEXT
+  backs one (open decision below).
+- **Merch config in ONE list: `src/data/merch.ts`.** `BANNERS`, `CATEGORY_TILES`, `SHAPE_TILES`, `PRICE_TILES`,
+  `PROMO_TILES`. Each entry names a frame + color (frame-only photo) and may set `personPhoto` (a key of `PEOPLE`) +
+  `focus` (CSS object-position). Banners and promo tiles use people photos; product, shape, price and category images
+  stay frame-only. To use your own model photos later: add them to `scripts/build-people.mjs` (or drop
+  `public/people/<key>-<width>.avif|webp`), list them in `PEOPLE`, point `personPhoto` at them. Never the supplier's
+  "on man" / "on woman" files.
+- **"Los más vendidos"** = the frames the catalog data marks as popular (supplier popularity, `featured`).
+  **"Ofertas de hoy"** = the $30 frames plus $45 frames not in the first row, with the existing óptica comparison
+  ("En óptica ~~$80+~~", badge "Ahorre $50 / $65" = comparePrice minus price, the same numbers as "Usted ahorra" on the
+  product page). No invented discounts, no 2do par.
+
+### People photos (site imagery only; Pexels License: free for commercial use, no attribution required)
+Processed by `scripts/build-people.mjs` (sharp crop per slot, AVIF q50 + WebP q72 at the srcset widths) into
+`public/people/` (580 KB total for all sizes; a phone loads one 480 or 800 px file per photo).
+
+| File (public/people/) | Used in | Source page | Photographer | License |
+|---|---|---|---|---|
+| mujer-rizos-{480,800,1200} | Banner 1 (h1, LCP) | https://www.pexels.com/photo/photo-of-woman-wearing-eyeglasses-3762804/ | Andrea Piacquadio | Pexels License |
+| hombre-barba-{480,800,1200} | Banner 2 | https://www.pexels.com/photo/confident-man-smiling-in-casual-attire-38536479/ | Karl Forterre | Pexels License |
+| senor-sonrie-{480,800,1200} | Banner 3 | https://www.pexels.com/photo/portrait-of-an-elderly-man-smiling-6667746/ | Kampus Production | Pexels License |
+| mujer-lentes-{400,700} | $10 exam promo tile | https://www.pexels.com/photo/portrait-of-woman-wearing-glasses-19652516/ | Angel Rondon | Pexels License |
+| joven-sonrie-{400,700} | Free shipping promo tile | https://www.pexels.com/photo/man-wearing-black-framed-eyeglasses-2829793/ | Ibraim Leonardo | Pexels License |
+
+All five wear clear prescription-style glasses (no sunglasses), no visible brand logos, no AI images. Unsplash's search
+API was blocked from the box, so all are Pexels. Ethnicity is not verified by any caption; the Yaracuy (Venezuela) and
+Londrina (Brasil) shots are Latin American by location.
+
+### Visual review loops (real Playwright screenshots of home, product, cart at 390 and 1440, read as images)
+1. Loop 1: hero arrow sat on top of the banner copy; trust labels uneven (one ran to 3 lines); the cream "sun" tint read
+   as beige; category and price tiles too tall and empty; the shipping tile photo split a face on phones; breadcrumb
+   baseline off; the drawer footer squeezed the cart lines. Fixed all (arrows outside the slide, two-line trust labels,
+   tints reduced to cool gray, shorter tiles, crumbs aligned, trust list moved into the drawer body).
+2. Loop 2: banner, trust row and palette clean; catalog and drawer fine. Left: the shipping tile still cropped the face
+   on phones, price tiles still tall on desktop. Fixed (focus point, 2:1 tiles).
+3. Loop 3: the narrow phone slot could not show that face at any focus; the price-tile rule lost to a later rule; an
+   inline link inflated line spacing on the product page. Fixed (promo tiles stack photo-on-top on phones, rule order,
+   inline tertiary link).
+4. Loop 4 (home only): promo photos show full faces on phones, price tiles proportioned. Final set: one retake after
+   removing an underline the new in-text link rule put on the promo bar.
 
 ## Decisions made by Sebastian (2026-12-10)
 - "2do par 20% menos" dropped: nothing customer-facing, `offer.ts` dormant.
@@ -185,13 +246,13 @@ a bargain through pride in the price, not shouting. Phone first at 390px, two co
 1. **Go-live yes/no.** The COO is asking him. Steps, timing and rollback: `GO_LIVE_RUNBOOK.md`.
 2. **Dad's admin access (resolved Dec 10):** `ADMIN_EMAILS` = sebastian@arquillasolutions.com,jarceq@lentespuravida.com.
 3. **Photo rights** (EyeBuyDirect photos) are parked with ads. Privacy page is still a draft.
+4. **Satisfaction guarantee:** left out (only "Garantía de fábrica" is backed). Add one only if he defines it.
+5. **"Los más vendidos" / "Ofertas de hoy"** titles were in his brief; the first is supplier popularity, the second has no
+   time-limited deal behind it (only the óptica comparison). Rename if he prefers ("Favoritos", "Mejores precios").
+6. **Stock people photos** (Pexels, table above) stand in until he has his own model photos; one list in `merch.ts`.
 
-## Screenshots (Phase 2, one pass plus one retake after visible fixes)
-`/workspace/out/lentes-nextjs/shots/` (copied to `/workspace/lentes-artifacts/nextjs-shots/`), full page at 390 (2x) and 1440:
-home, catalog, product (/lentes/versus), cart (2 pairs), checkout (filled), confirmation (after a real local order).
-Files: `<page>-390.png`, `<page>-1440.png`. Fixed after the first look:
-- the duplicate order list on the phone checkout
-- product breadcrumb (Unisex) and section spacing
-- the sticky bar state
-- "28 modelos" wrapping
-- the 7th review alone on its row
+## Screenshots (retail redesign, final set 2026-12-10)
+`/workspace/out/lentes-nextjs/shots/` (copied to `/workspace/lentes-artifacts/nextjs-shots/`), from `npm run shots`
+(full page at 390 2x and 1440, plus `home-390-fold.png` / `home-1440-fold.png` first screens): home, catalog, product
+(/lentes/versus), cart (2 pairs), checkout (filled), confirmation (after a real LOCAL order). No page errors, no
+horizontal overflow.

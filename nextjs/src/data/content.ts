@@ -3,14 +3,22 @@
 import { CR_PROVINCES, EXAM_DISCOUNT, FREE_SHIP, REVIEWS_LABEL, STORE_RATING, ratingText } from "@/lib/site";
 export { REVIEWS, type Review } from "./reviews";
 
-/** Trust strip: plain text, no icons. */
-export const TRUST_ITEMS: string[] = [
-  `${ratingText(STORE_RATING.score)} de 5 en opiniones`,
-  REVIEWS_LABEL,
-  "Hecho en EE.UU.",
-  "Laboratorio óptico certificado",
-  "Envío a todo el país",
-  `Envío gratis desde $${FREE_SHIP}`,
+export type TrustIcon = "star" | "award" | "lab" | "truck" | "wallet" | "chat" | "shield";
+/** Trust badges under the hero: a line icon, a bold line and a short second line each. */
+export const TRUST_ITEMS: { icon: TrustIcon; text: string; sub: string }[] = [
+  { icon: "star", text: `${ratingText(STORE_RATING.score)} de 5 en opiniones`, sub: REVIEWS_LABEL },
+  { icon: "award", text: "Hecho en EE.UU.", sub: "Con su receta exacta" },
+  { icon: "lab", text: "Receta revisada", sub: "Laboratorio óptico certificado" },
+  { icon: "truck", text: "Entrega en 2 a 3 semanas", sub: "A las 7 provincias" },
+  { icon: "wallet", text: "Pago por SINPE Móvil", sub: "o transferencia" },
+  { icon: "chat", text: "Soporte por WhatsApp", sub: "Le atiende una persona" },
+];
+/** Same icons next to the buy button and in the cart. "Garantía de fábrica" is what /envios-y-garantia backs. */
+export const TRUST_BUY: { icon: TrustIcon; text: string; sub: string }[] = [
+  { icon: "wallet", text: "Pago por SINPE Móvil o transferencia", sub: "Solo cuando ya tiene el precio total." },
+  { icon: "truck", text: "Entrega en 2 a 3 semanas", sub: "A las 7 provincias. Le avisamos cuando esté en camino." },
+  { icon: "chat", text: "Soporte por WhatsApp", sub: "Le atiende una persona, antes y después del pedido." },
+  { icon: "shield", text: "Garantía de fábrica", sub: "Si llegan con un defecto, se los reemplazamos sin costo." },
 ];
 
 export interface Step { h: string; p: string }

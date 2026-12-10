@@ -15,10 +15,11 @@ export function CatalogPage({ cat }: { cat?: Category }) {
   const list = cat ? framesIn(cat.id) : FRAMES;
   const data = filterData(list);
   const uniq = (vals: string[]) => [...new Set(vals)].map((v) => ({ id: slug(v), label: v }));
-  const groups: Record<"forma" | "material" | "color", Option[]> = {
+  const groups: Record<"forma" | "material" | "color" | "precio", Option[]> = {
     forma: uniq(["Rectangulares", "Redondos", "Cuadrados"].filter((s) => data.some((f) => f.shape === s))),
     material: uniq(["Plástico", "Metal"].filter((m) => data.some((f) => f.material === m))),
     color: COLOR_FAMILIES.filter((c) => data.some((f) => f.families.includes(c.id))).map((c) => ({ id: c.id, label: c.label, sw: c.sw })),
+    precio: [...new Set(data.map((f) => f.price))].sort((a, b) => a - b).map((p) => ({ id: String(p), label: `$${p} sin graduación` })),
   };
   const cards = Object.fromEntries(list.map((f, i) => [f.slug, <ProductCard key={f.slug} frame={f} eager={i < 2} />]));
   const path = cat?.path ?? "/lentes";

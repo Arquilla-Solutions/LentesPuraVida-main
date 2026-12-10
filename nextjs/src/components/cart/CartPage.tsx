@@ -8,6 +8,7 @@ import { CheckIcon, WaIcon } from "../Icons";
 import { CartList } from "./CartList";
 import { CartSummary } from "./CartSummary";
 import { SecondPair } from "./SecondPair";
+import { TrustList } from "../TrustStrip";
 
 export function CartPage() {
   const items = useCart();
@@ -34,8 +35,8 @@ export function CartPage() {
         <Link href="/checkout" className="btn btn-primary btn-block btn-lg">Continuar con el pedido</Link>
         <ul className="checks">
           <li><CheckIcon className="text-brand" /> No se cobra nada ahora</li>
-          <li><CheckIcon className="text-brand" /> Paga por SINPE Móvil o transferencia, cuando esté de acuerdo</li>
         </ul>
+        <TrustList compact />
         <a className="btn-tertiary" {...waProps({ msg: MESSAGES.general, place: "cart" })}><WaIcon size={18} /> ¿Dudas? Escríbanos</a>
       </aside>
     </div>

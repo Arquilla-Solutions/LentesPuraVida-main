@@ -7,6 +7,7 @@ import { FREE_SHIP, SITE_URL, absoluteUrl } from "@/lib/site";
 import { JsonLd } from "../JsonLd";
 import { CheckIcon } from "../Icons";
 import { ProductCard } from "../ProductCard";
+import { TrustList } from "../TrustStrip";
 import { ProductHero, type HeroFrame } from "./ProductHero";
 
 const VIEWS = [{ view: "front", label: "de frente" }, { view: "side", label: "de lado" }, { view: "top", label: "en ángulo" }] as const;
@@ -79,13 +80,7 @@ export function ProductPage({ frame }: { frame: Frame }) {
               <ol>{crumbs.slice(1, -1).map((c) => <li key={c.path}><Link href={c.path}>{c.name}</Link></li>)}<li><span aria-current="page">{frame.name}</span></li></ol>
             </nav>
           }
-          ship={
-            <ul className="pdp-promise">
-              <li><CheckIcon className="text-brand" /> <span><strong>Envío a las 7 provincias.</strong> Llega en {DELIVERY}. Le avisamos cuando esté en camino.</span></li>
-              <li><CheckIcon className="text-brand" /> <span>{FIT[0]}</span></li>
-              <li><CheckIcon className="text-brand" /> <span>Paga por SINPE Móvil o transferencia, solo cuando ya tiene el precio total.</span></li>
-            </ul>
-          }
+          ship={<TrustList />}
         />
       </div>
 

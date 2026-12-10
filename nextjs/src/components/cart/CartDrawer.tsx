@@ -8,6 +8,7 @@ import { CloseIcon } from "../Icons";
 import { CartList } from "./CartList";
 import { CartSummary } from "./CartSummary";
 import { SecondPair } from "./SecondPair";
+import { TrustList } from "../TrustStrip";
 
 export function CartDrawer() {
   const items = useCart();
@@ -53,6 +54,7 @@ export function CartDrawer() {
             <div className="drawer-body">
               <CartList onNavigate={close} />
               <SecondPair onNavigate={close} />
+              <TrustList compact />
             </div>
             <div className="drawer-foot">
               <CartSummary />

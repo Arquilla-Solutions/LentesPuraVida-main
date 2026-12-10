@@ -1,12 +1,14 @@
 "use client";
-// Catalog filters: shape, material and color family (OR inside a group, AND across groups), sort, counts,
-// and URL state (?forma=&material=&color=&orden=). Cards are rendered on the server and passed in, so the
+// Catalog filters: shape, material, color family and frame price (OR inside a group, AND across groups), sort,
+// counts, and URL state (?forma=&material=&color=&precio=&orden=). Cards are rendered on the server and passed in, so the
 // browser only gets the slim filter data. Desktop: filters in a side column. Phone: a bottom sheet.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FilterFrame } from "@/lib/catalog";
 import { CloseIcon } from "../Icons";
 
-type Group = "forma" | "material" | "color";
+type Group = "forma" | "material" | "color" | "precio";
+const GROUPS: Group[] = ["forma", "material", "color", "precio"];
+const LEGEND: Record<Group, string> = { forma: "Forma", material: "Material", color: "Color", precio: "Precio" };
 type State = Record<Group, string[]> & { orden: string };
 export interface Option { id: string; label: string; sw?: string }
 
@@ -16,16 +18,17 @@ const SORTS = [
   { id: "precio-desc", label: "Precio: mayor a menor" },
   { id: "nombre", label: "Nombre (A a Z)" },
 ];
-const EMPTY: State = { forma: [], material: [], color: [], orden: "destacados" };
+const EMPTY: State = { forma: [], material: [], color: [], precio: [], orden: "destacados" };
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-const valueOf = (f: FilterFrame, g: Group): string[] => (g === "forma" ? [slug(f.shape)] : g === "material" ? [slug(f.material)] : f.families);
+const valueOf = (f: FilterFrame, g: Group): string[] =>
+  g === "forma" ? [slug(f.shape)] : g === "material" ? [slug(f.material)] : g === "precio" ? [String(f.price)] : f.families;
 
 function readUrl(groups: Record<Group, Option[]>): State {
   const q = new URLSearchParams(location.search);
   const pick = (g: Group) => (q.get(g) ?? "").split(",").filter((v) => groups[g].some((o) => o.id === v));
   const orden = q.get("orden") ?? "";
-  return { forma: pick("forma"), material: pick("material"), color: pick("color"), orden: SORTS.some((s) => s.id === orden) ? orden : "destacados" };
+  return { forma: pick("forma"), material: pick("material"), color: pick("color"), precio: pick("precio"), orden: SORTS.some((s) => s.id === orden) ? orden : "destacados" };
 }
 
 export function CatalogBrowser({ frames, cards, groups }: { frames: FilterFrame[]; cards: Record<string, ReactNode>; groups: Record<Group, Option[]> }) {
@@ -51,14 +54,14 @@ export function CatalogBrowser({ frames, cards, groups }: { frames: FilterFrame[
   const update = (next: State) => {
     setSt(next);
     const u = new URL(location.href);
-    for (const g of ["forma", "material", "color"] as Group[]) next[g].length ? u.searchParams.set(g, next[g].join(",")) : u.searchParams.delete(g);
+    for (const g of GROUPS) next[g].length ? u.searchParams.set(g, next[g].join(",")) : u.searchParams.delete(g);
     next.orden !== "destacados" ? u.searchParams.set("orden", next.orden) : u.searchParams.delete("orden");
     history.replaceState(history.state, "", u.pathname + u.search);
   };
   const toggle = (g: Group, id: string) => update({ ...st, [g]: st[g].includes(id) ? st[g].filter((x) => x !== id) : [...st[g], id] });
 
   const matches = (f: FilterFrame, skip?: Group) =>
-    (["forma", "material", "color"] as Group[]).every((g) => g === skip || !st[g].length || valueOf(f, g).some((v) => st[g].includes(v)));
+    GROUPS.every((g) => g === skip || !st[g].length || valueOf(f, g).some((v) => st[g].includes(v)));
 
   const shown = useMemo(() => {
     const list = frames.filter((f) => matches(f));
@@ -72,13 +75,13 @@ export function CatalogBrowser({ frames, cards, groups }: { frames: FilterFrame[
 
   // Count per option = frames that would show if that option were added (the other groups as they are).
   const count = (g: Group, id: string) => frames.filter((f) => matches(f, g) && valueOf(f, g).includes(id)).length;
-  const active = st.forma.length + st.material.length + st.color.length;
+  const active = GROUPS.reduce((n, g) => n + st[g].length, 0);
 
   const filters = (
     <div className="flt">
-      {(["forma", "material", "color"] as Group[]).map((g) => (
+      {GROUPS.map((g) => (
         <fieldset key={g} className="flt-group">
-          <legend className="flt-legend">{g === "forma" ? "Forma" : g === "material" ? "Material" : "Color"}</legend>
+          <legend className="flt-legend">{LEGEND[g]}</legend>
           <div className="flt-opts">
             {groups[g].map((o) => {
               const n = count(g, o.id);

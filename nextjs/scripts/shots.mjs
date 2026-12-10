@@ -1,4 +1,4 @@
-// Milestone screenshots (headless Chrome), full page at 390 (2x) and 1440: home, catalog, product, cart with
+// Milestone screenshots (headless Chrome), full page at 390 (2x) and 1440 (plus the home first screen): home, catalog, product, cart with
 // 2 pairs, checkout filled, and the confirmation after a real LOCAL order. Needs a running local server:
 //   npm run build && npm run start   then   BASE=http://localhost:8787 npm run shots
 // Meta and wa.me are blocked in the browser; each run places 2 orders in the LOCAL database only.
@@ -49,6 +49,11 @@ for (const s of SIZES) {
   page.on("console", (m) => m.type() === "error" && !/facebook|ERR_FAILED|Turnstile|challenges/i.test(m.text()) && problems.push(`[${s.name}] console: ${m.text()}`));
 
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  // First screen as a shopper sees it (no scroll), then the full page.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, `home-${s.name}-fold.png`) });
+  files.push(`home-${s.name}-fold.png`);
   await shoot(page, s, "home");
   await page.goto(`${BASE}/lentes`, { waitUntil: "networkidle" });
   await shoot(page, s, "catalog");

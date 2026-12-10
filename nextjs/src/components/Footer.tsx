@@ -1,19 +1,32 @@
-// Footer: brand line, link columns, contact, payment methods (SINPE Móvil, transferencia), legal row.
+// Retail footer on the brand green: brand + WhatsApp + rating, link columns (Comprar, Ayuda, La tienda,
+// Contacto), payment methods as text badges (SINPE Móvil, transferencia), and the trust line.
 import Link from "next/link";
 import { CATEGORIES, modelCount } from "@/lib/catalog";
-import { STORE_RATING, WHATSAPP_DISPLAY, ratingText } from "@/lib/site";
+import { REVIEWS_LABEL, STORE_RATING, WHATSAPP_DISPLAY, ratingText } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
 import { waProps } from "./Button";
-import { WaIcon } from "./Icons";
+import { AwardIcon, LabIcon, WaIcon } from "./Icons";
 
 const COLS = [
   {
-    title: "Lentes",
-    links: [...CATEGORIES.map((c) => ({ href: c.path, label: c.label })), { href: "/lentes", label: `Todos los modelos (${modelCount})` }, { href: "/lentes-y-tratamientos", label: "Tipos de lentes y extras" }],
+    title: "Comprar",
+    links: [
+      ...CATEGORIES.map((c) => ({ href: c.path, label: `Lentes para ${c.label.toLowerCase()}`.replace("para unisex", "unisex") })),
+      { href: "/lentes", label: `Todos los lentes (${modelCount})` },
+      { href: "/lentes?precio=30", label: "Lentes de $30" },
+      { href: "/lentes?precio=45", label: "Lentes de $45" },
+      { href: "/lentes-y-tratamientos", label: "Tipos de lentes y extras" },
+    ],
   },
   {
     title: "Ayuda",
-    links: [{ href: "/como-funciona", label: "Cómo funciona" }, { href: "/envios-y-garantia", label: "Envíos y garantía" }, { href: "/carrito", label: "Su carrito" }],
+    links: [
+      { href: "/como-funciona", label: "Cómo funciona" },
+      { href: "/como-funciona#receta", label: "No tengo receta" },
+      { href: "/como-funciona#preguntas", label: "Preguntas frecuentes" },
+      { href: "/envios-y-garantia", label: "Envíos y garantía" },
+      { href: "/carrito", label: "Su carrito" },
+    ],
   },
   {
     title: "La tienda",
@@ -26,13 +39,10 @@ export function Footer() {
     <footer className="site-footer" id="contacto">
       <div className="wrap">
         <div className="footer-grid">
-          <div className="grid gap-4 content-start">
-            <img src="/logo.svg" alt="Lentes Pura Vida" width={163} height={44} loading="lazy" />
-            <p className="muted max-w-sm">Lentes recetados hechos en EE.UU. por un laboratorio óptico certificado, con envío a las 7 provincias de Costa Rica.</p>
-            <p><span className="text-gold" aria-hidden="true">★★★★★</span> <strong>{ratingText(STORE_RATING.score)} de 5</strong> en opiniones de clientes</p>
-            <a className="btn btn-secondary btn-sm justify-self-start" {...waProps({ msg: MESSAGES.general, place: "footer" })}>
-              <WaIcon size={18} /> {WHATSAPP_DISPLAY}
-            </a>
+          <div className="footer-brand">
+            <img src="/logo-white.svg" alt="Lentes Pura Vida" width={163} height={44} loading="lazy" />
+            <p>Lentes recetados hechos en EE.UU. por un laboratorio óptico certificado, con envío a las 7 provincias de Costa Rica.</p>
+            <p className="footer-rating"><span className="stars" aria-hidden="true">★★★★★</span> <strong>{ratingText(STORE_RATING.score)} de 5</strong> · {REVIEWS_LABEL}</p>
           </div>
           {COLS.map((col) => (
             <div key={col.title}>
@@ -42,10 +52,23 @@ export function Footer() {
               </ul>
             </div>
           ))}
+          <div>
+            <h2>Contacto</h2>
+            <p className="footer-small">Le atiende una persona, por WhatsApp.</p>
+            <a className="btn btn-accent btn-sm footer-wa" {...waProps({ msg: MESSAGES.general, place: "footer" })}>
+              <WaIcon size={18} className="wa-on-dark" /> {WHATSAPP_DISPLAY}
+            </a>
+            <h2 className="mt-6">Formas de pago</h2>
+            <p className="pay-badges"><span>SINPE Móvil</span><span>Transferencia</span></p>
+            <p className="footer-small">Paga cuando ya tiene el precio total.</p>
+          </div>
+        </div>
+        <div className="footer-trust">
+          <span><AwardIcon size={22} /> Hecho en EE.UU.</span>
+          <span><LabIcon size={22} /> Laboratorio óptico certificado</span>
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Lentes Pura Vida · Costa Rica</span>
-          <span>Pago por SINPE Móvil o transferencia, cuando ya tiene el precio total</span>
           <span>Precios y disponibilidad sujetos a cambio</span>
         </div>
       </div>
