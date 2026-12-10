@@ -141,3 +141,5 @@ all SEO checks passed
 403 PATCH /api/admin/orders/1
 
 all URL checks passed
+
+# Rebased onto nextjs f6f7fd2 (security sweep), 2026-12-10 PM: typecheck clean, npm test 81/81, build ok, test:seo and test:urls pass on port 8797 (54 sitemap URLs, llms.txt 200, security headers intact).
