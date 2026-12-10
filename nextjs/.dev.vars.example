@@ -2,3 +2,6 @@
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 RATE_SALT=local-dev-salt-not-secret
 # META_CAPI_TOKEN is never set locally.
+# Resend order emails (Phase 2). Leave RESEND_API_KEY empty locally: the fail-soft path only logs.
+# Never put a real key here; never send real emails from the box.
+RESEND_API_KEY=

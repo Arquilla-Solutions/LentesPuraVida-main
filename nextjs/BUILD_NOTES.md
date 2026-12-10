@@ -1,6 +1,6 @@
 # Lentes Pura Vida on Next.js (vinext, Cloudflare Workers): build notes
 
-Model: see report.
+Model: claude-opus-5-5 (Claude Code 2.1.296, `--model claude-opus-5-5 --effort high`; confirmed in the session init and a test call).
 Branch `nextjs`, folder `nextjs/`. Phase 1 finished 2026-12-10. Local only: nothing is deployed, pushed or written to the real D1.
 The Astro site in the parent folder is untouched and still the live reference.
 
@@ -123,13 +123,23 @@ its frame price. It can come back later only with his yes.
 6. **Full /api/order port:** `../functions/api/order.ts` + `_lib/validate.ts`, `guards.ts`, `capi.ts`, with an identical contract (same body, same answers),
    same-origin and JSON checks, the 16 KB cap, the D1 rate limit, Turnstile with hostname and action, catalog price recompute on the server, and Meta CAPI in `waitUntil`.
    No discount fields (the offer is dropped). Any D1 change is an additive migration in `../migrations` (shared with the Astro site).
+6b. **Order email via Resend (Sebastian, 2026-12-10; NOT Zoho, nothing from Zoho exists in the old code to port).**
+   In /api/order, only after the D1 save succeeds, inside `ctx.waitUntil` next to CAPI: `fetch("https://api.resend.com/emails")`
+   (no SDK), `Authorization: Bearer RESEND_API_KEY`, from `ORDER_EMAIL_FROM`. One email to the customer if the form collects an
+   email (today's form has no email field: add an optional one at checkout, additive to the contract), plus an internal copy
+   to `ORDER_EMAIL_TO`. Copy in Spanish under the copy rules: order ID, frame, color, lens options, frame price per pair, and
+   "le cotizamos el total por WhatsApp". FAIL SOFT: missing key/vars or a Resend error only logs; the order still saves, the
+   201 {ok, ref} answer is unchanged, confirmation and WhatsApp still work. Tests: unit test with mocked fetch (payload,
+   headers, error path) and a local run with NO key proving the fail-soft path. Never send real emails from the box.
+   Config: secret `RESEND_API_KEY` (.dev.vars, `wrangler secret put` at cutover), vars `ORDER_EMAIL_FROM`, `ORDER_EMAIL_TO`
+   (placeholders in wrangler.jsonc and .dev.vars.example). Resend account and DNS are handled separately.
 7. **Confirmation:** /pedido-recibido with the order ID, next steps (`NEXT_STEPS` without the tracking promise) and the WhatsApp button with the prefilled message.
 8. **Admin board port:** /admin and /api/admin/* (list, detail, PATCH stages and fields), plain JS, no innerHTML with data, a strict CSP,
    and board files served only through the guarded route (never from `public/`). Re-run the path-trick checks after the port.
 9. **All 38 URLs + redirects:** keep the same slugs. Recheck against `/workspace/out/lentes-prelaunch/live-sitemap-paths.txt` and `live-pages.txt`; noindex on carrito, checkout and pedido-recibido.
 10. **SEO per page:** titles of about 60 characters, descriptions of about 155, canonical, OG without fixed prices, JSON-LD per page type, and the full content pages ported from Astro.
 11. **Performance:** Lighthouse 90+ on a phone for home, catalog and a product page (consider CSS-only Reveal, LCP image preload, a smaller hero).
-12. **E2E on local D1:** Playwright test orders with 1, 2 and 3 pairs (mixed $30/$45, a per-pair receta, all three receta modes). Check rows, items and events in D1 and on the board.
+12. **E2E on local D1:** Playwright test orders with 1 pair and a normal multi-pair order (mixed $30/$45, a per-pair receta, all three receta modes). Check rows, items and events in D1 and on the board.
 13. **Screenshots** at milestones only: 390 and 1440 for home, catalog, product, cart, checkout and confirmation.
 
 ## Screenshots (Phase 1)
