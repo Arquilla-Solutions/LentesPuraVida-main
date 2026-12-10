@@ -1,17 +1,27 @@
 import { Button } from "@/components/Button";
+import { Faq } from "@/components/Faq";
+import { JsonLd } from "@/components/JsonLd";
 import { CheckIcon } from "@/components/Icons";
 import { PageHead } from "@/components/PageHead";
 import { Reveal } from "@/components/Reveal";
-import { DELIVERY, FIT } from "@/data/content";
+import { DELIVERY, FIT, faqJsonLd, type FaqItem } from "@/data/content";
 import { CR_PROVINCES, FREE_SHIP } from "@/lib/site";
-import { OG_BASE } from "@/lib/seo";
+import { OG_BASE, alternatesFor } from "@/lib/seo";
 
 export const metadata = {
   title: { absolute: "Envíos a todo Costa Rica y garantía | Lentes Pura Vida" },
-  description: `Enviamos lentes recetados a las 7 provincias de Costa Rica en ${DELIVERY}. Garantía de fábrica y pago por SINPE Móvil o transferencia, después de la cotización.`,
-  alternates: { canonical: "/envios-y-garantia" },
+  description: `Envío de lentes recetados a todo Costa Rica, las 7 provincias, en ${DELIVERY}. Garantía de fábrica y pago por SINPE Móvil o transferencia.`,
+  alternates: alternatesFor("/envios-y-garantia"),
   openGraph: { ...OG_BASE, url: "/envios-y-garantia", title: "Envíos y garantía", description: "Envío a las 7 provincias de Costa Rica y garantía de fábrica." },
 };
+
+const SHIP_FAQ: FaqItem[] = [
+  { id: "todo-el-pais", q: "¿Envían lentes a todo Costa Rica?", a: `Sí. Enviamos a las 7 provincias: ${CR_PROVINCES.slice(0, -1).join(", ")} y ${CR_PROVINCES[CR_PROVINCES.length - 1]}. Igual a la ciudad que a la playa o la montaña, a su casa, oficina o sucursal de Correos de Costa Rica.` },
+  { id: "cuanto-tarda", q: "¿Cuánto tardan en llegar los lentes?", a: `${DELIVERY[0].toUpperCase()}${DELIVERY.slice(1)}, contadas desde que hacemos el pedido al laboratorio. Le avisamos cuando esté en camino.` },
+  { id: "costo", q: "¿Cuánto cuesta el envío?", a: `El envío va incluido en el precio total que le cotizamos por WhatsApp. En pedidos de $${FREE_SHIP} o más, el envío es gratis.` },
+  { id: "donde-va", q: "¿Cómo sé cuándo llegan mis lentes?", a: "Le escribimos por WhatsApp, en el mismo chat del pedido, cuando sus lentes estén en camino. Si tiene una duda en cualquier momento, escríbanos ahí." },
+  { id: "defecto", q: "¿Qué pasa si llegan con un defecto?", a: "Tienen garantía de fábrica: si llegan con un defecto de fabricación, se los reemplazamos sin costo. Escríbanos por WhatsApp con una foto del problema." },
+];
 
 const TIMELINE = [
   { h: "Confirmamos su pedido", p: FIT[0] },
@@ -41,8 +51,8 @@ export default function Page() {
       <section className="section section--cream" aria-labelledby="h-reach">
         <div className="wrap split">
           <div className="grid gap-4 content-start">
-            <h2 id="h-reach">Llegamos a las 7 provincias</h2>
-            <p className="lead">A su casa, oficina o sucursal de Correos de Costa Rica.</p>
+            <h2 id="h-reach">Envío a todo Costa Rica: llegamos a las 7 provincias</h2>
+            <p className="lead">A su casa, oficina o sucursal de Correos de Costa Rica, en {DELIVERY}. Igual a Escazú que a Liberia, San Carlos, Pérez Zeledón o Limón.</p>
             <ul className="provinces">{CR_PROVINCES.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>
           <Reveal className="free-card">
@@ -79,6 +89,15 @@ export default function Page() {
           </div>
         </div>
       </section>
+      <section className="section" aria-labelledby="preguntas">
+        <div className="wrap faq-grid">
+          <div className="grid gap-3 content-start">
+            <h2 id="preguntas">Preguntas sobre envíos</h2>
+            <p className="lead">Lo que más nos preguntan antes de pedir.</p>
+          </div>
+          <Faq items={SHIP_FAQ} openFirst={false} />
+        </div>
+      </section>
       <section className="band" aria-labelledby="h-band">
         <div className="wrap band-inner">
           <h2 id="h-band">Escoja sus lentes, nosotros se los llevamos</h2>
@@ -89,6 +108,7 @@ export default function Page() {
           </div>
         </div>
       </section>
+      <JsonLd data={faqJsonLd(SHIP_FAQ)} />
     </>
   );
 }

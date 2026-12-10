@@ -1,9 +1,15 @@
-// /lentes and /lentes/mujer|hombre|unisex: heading, category chips, filters + sort + grid, JSON-LD.
+// /lentes and /lentes/mujer|hombre|unisex: heading, category chips, filters + sort + grid, then the category copy
+// and FAQ (src/data/guides.ts CATEGORY_COPY) below the grid, retail style. JSON-LD: CollectionPage + ItemList,
+// BreadcrumbList, FAQPage.
 import Link from "next/link";
 import { CATEGORIES, COLOR_FAMILIES, FRAMES, breadcrumbJsonLd, filterData, framesIn, type Category } from "@/lib/catalog";
+import { faqJsonLd } from "@/data/content";
+import { CATEGORY_COPY } from "@/data/guides";
 import { SITE_URL } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
 import { Button } from "../Button";
+import { Faq } from "../Faq";
+import { GuideBlock, RelatedLinks } from "../GuideBlocks";
 import { JsonLd } from "../JsonLd";
 import { ProductCard } from "../ProductCard";
 import { WaIcon } from "../Icons";
@@ -23,6 +29,7 @@ export function CatalogPage({ cat }: { cat?: Category }) {
   };
   const cards = Object.fromEntries(list.map((f, i) => [f.slug, <ProductCard key={f.slug} frame={f} eager={i < 2} />]));
   const path = cat?.path ?? "/lentes";
+  const copy = CATEGORY_COPY[cat?.id ?? "all"];
   const crumbs = [{ name: "Inicio", path: "/" }, { name: "Lentes", path: "/lentes" }, ...(cat ? [{ name: cat.label, path: cat.path }] : [])];
   const jsonLd = [
     {
@@ -39,6 +46,7 @@ export function CatalogPage({ cat }: { cat?: Category }) {
       },
     },
     breadcrumbJsonLd(SITE_URL, crumbs),
+    faqJsonLd(copy.faq),
   ];
   return (
     <div className="wrap page">
@@ -52,12 +60,24 @@ export function CatalogPage({ cat }: { cat?: Category }) {
       <nav className="chips" aria-label="Categorías">
         <Link href="/lentes" className="chip" aria-current={!cat ? "page" : undefined}>Todos</Link>
         {CATEGORIES.map((c) => <Link key={c.id} href={c.path} className="chip" aria-current={cat?.id === c.id ? "page" : undefined}>{c.label}</Link>)}
+        <Link href="/lentes/ninos" className="chip">Niños</Link>
       </nav>
       <CatalogBrowser frames={data} cards={cards} groups={groups} />
       <div className="cat-help">
         <p><strong>¿No sabe cuáles le quedan?</strong> <span className="muted">Mándenos el número que viene por dentro de la patilla de sus lentes actuales y le ayudamos a escoger.</span></p>
         <Button wa={{ msg: MESSAGES.help, place: "catalog-help" }} variant="tertiary"><WaIcon size={18} /> Pedir ayuda por WhatsApp</Button>
       </div>
+      <section className="cat-copy" aria-labelledby="h-cat-copy">
+        <h2 id="h-cat-copy" className="h2-sm">{copy.h2}</h2>
+        <div className="cat-copy-grid">
+          <div className="guide-body">{copy.sections.map((s) => <GuideBlock key={s.id} s={s} level={3} />)}</div>
+          <div>
+            <h3 id="preguntas" className="mb-4">Preguntas frecuentes</h3>
+            <Faq items={copy.faq} openFirst={false} />
+          </div>
+        </div>
+        <RelatedLinks paths={copy.related} title="Le puede servir" />
+      </section>
       <JsonLd data={jsonLd} />
     </div>
   );

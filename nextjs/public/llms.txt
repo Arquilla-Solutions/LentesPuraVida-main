@@ -1,0 +1,49 @@
+# Lentes Pura Vida
+
+> Tienda en línea de lentes recetados para Costa Rica. Online store for prescription eyeglasses in Costa Rica: customers pick a model on the site, send their prescription, a person quotes the full price on WhatsApp, they pay by SINPE Móvil or bank transfer, and the glasses arrive in 2 to 3 weeks.
+
+## Qué vendemos
+- Lentes recetados (graduados) para mujer, hombre y unisex, de plástico, metal o mixtos. Formas rectangulares, cuadradas y redondas.
+- Cada modelo cuesta $30 o $45 sin graduación. Los lentes graduados se cotizan según la receta: visión sencilla, lectura, bifocales o progresivos.
+- Extras opcionales: antirreflejo, filtro de luz azul, fotocromáticos, polarizados (lentes de sol graduados) y alto índice. Todos los lentes traen anti-rayones y protección UV.
+- Los lentes se hacen en un laboratorio óptico certificado en Estados Unidos.
+- Modelos para niños: todavía no hay; vienen pronto. Hay una guía para elegir lentes de niños.
+
+## Cómo se pide
+1. Escoger modelo, color y tipo de lente en el sitio y agregarlo al carrito.
+2. Escribir la receta al confirmar el pedido o mandarla en foto por WhatsApp. Se necesita una receta de un examen de la vista reciente; la tienda no hace exámenes.
+3. Una persona cotiza el total por WhatsApp (lentes, extras y envío).
+4. Pago por SINPE Móvil o transferencia bancaria, solo cuando el cliente está de acuerdo. No se aceptan otros medios de pago.
+
+## Envío y garantía
+- Envío a las 7 provincias de Costa Rica: San José, Alajuela, Cartago, Heredia, Guanacaste, Puntarenas y Limón.
+- Entrega en 2 a 3 semanas. Le avisamos por WhatsApp cuando esté en camino.
+- Envío gratis en pedidos de $300 o más. Descuento de hasta $10 si el cliente manda el recibo de su examen de la vista.
+- Garantía de fábrica: si los lentes llegan con un defecto de fabricación, se reemplazan sin costo.
+
+## Contacto
+- WhatsApp: +506 7003 0553 (https://wa.me/50670030553). Atiende una persona, en español.
+- Sitio: https://lentespuravida.com
+
+## Páginas principales
+- [Todos los lentes](https://lentespuravida.com/lentes)
+- [Lentes para mujer](https://lentespuravida.com/lentes/mujer)
+- [Lentes para hombre](https://lentespuravida.com/lentes/hombre)
+- [Lentes unisex](https://lentespuravida.com/lentes/unisex)
+- [Lentes para niños: cómo elegirlos](https://lentespuravida.com/lentes/ninos)
+- [Cómo funciona](https://lentespuravida.com/como-funciona)
+- [Envíos y garantía](https://lentespuravida.com/envios-y-garantia)
+- [Tipos de lentes y tratamientos](https://lentespuravida.com/lentes-y-tratamientos)
+
+## Guías
+- [Cómo leer su receta de lentes](https://lentespuravida.com/guias/como-leer-su-receta)
+- [Distancia pupilar: cómo medirla en casa](https://lentespuravida.com/guias/distancia-pupilar)
+- [Precio de lentes graduados en Costa Rica](https://lentespuravida.com/guias/precio-de-lentes-graduados-en-costa-rica)
+- [Qué lentes le quedan según su cara](https://lentespuravida.com/guias/lentes-segun-su-cara)
+- [Materiales de lentes](https://lentespuravida.com/guias/materiales)
+- [Filtro de luz azul](https://lentespuravida.com/lentes-y-tratamientos/luz-azul)
+- [Fotocromáticos](https://lentespuravida.com/lentes-y-tratamientos/fotocromaticos)
+- [Antirreflejo](https://lentespuravida.com/lentes-y-tratamientos/antirreflejo)
+- [Alto índice](https://lentespuravida.com/lentes-y-tratamientos/alto-indice)
+- [Lentes de sol graduados](https://lentespuravida.com/lentes-y-tratamientos/lentes-de-sol-graduados)
+- [Progresivos y bifocales](https://lentespuravida.com/lentes-y-tratamientos/progresivos)

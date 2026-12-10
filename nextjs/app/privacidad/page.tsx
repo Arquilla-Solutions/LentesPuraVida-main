@@ -1,12 +1,12 @@
 // DRAFT for Sebastian to read before going live (Costa Rica Ley 8968 treats health data, such as a receta, as sensitive).
 import { Button } from "@/components/Button";
 import { PageHead } from "@/components/PageHead";
-import { OG_BASE } from "@/lib/seo";
+import { OG_BASE, alternatesFor } from "@/lib/seo";
 
 export const metadata = {
   title: { absolute: "Política de privacidad | Lentes Pura Vida" },
   description: "Qué datos pedimos para cotizar y enviar sus lentes recetados, para qué los usamos, con quién los compartimos y cómo puede pedir que los borremos.",
-  alternates: { canonical: "/privacidad" },
+  alternates: alternatesFor("/privacidad"),
   openGraph: { ...OG_BASE, url: "/privacidad", title: "Política de privacidad", description: "Cómo cuidamos sus datos y su receta." },
 };
 

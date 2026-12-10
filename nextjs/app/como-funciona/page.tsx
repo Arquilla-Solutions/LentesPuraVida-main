@@ -6,13 +6,13 @@ import { PageHead } from "@/components/PageHead";
 import { Reveal } from "@/components/Reveal";
 import { ALL_FAQ, STEPS_FULL, faqJsonLd } from "@/data/content";
 import { EXAM_DISCOUNT } from "@/lib/site";
-import { OG_BASE } from "@/lib/seo";
+import { OG_BASE, alternatesFor } from "@/lib/seo";
 import { MESSAGES } from "@/lib/whatsapp";
 
 export const metadata = {
   title: { absolute: "Cómo pedir lentes recetados en Costa Rica | Lentes Pura Vida" },
   description: "Escoja sus lentes, escriba su receta o mándela por WhatsApp y una persona le cotiza el total. Pago por SINPE Móvil o transferencia. Envío a todo el país.",
-  alternates: { canonical: "/como-funciona" },
+  alternates: alternatesFor("/como-funciona"),
   openGraph: { ...OG_BASE, url: "/como-funciona", title: "Cómo pedir sus lentes", description: "Cuatro pasos, sin cuentas ni contraseñas. Una persona le atiende por WhatsApp." },
 };
 

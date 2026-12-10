@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "@/styles/seo.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { SiteRuntime } from "@/components/SiteRuntime";
 import { OG_BASE } from "@/lib/seo";
-import { BRAND_LOGO, CR_PROVINCES, SITE_LANG, SITE_NAME, SITE_URL, STORE_RATING, WHATSAPP_DISPLAY } from "@/lib/site";
+import { BRAND_LOGO, CR_PROVINCES, SITE_LANG, SITE_NAME, SITE_URL, STORE_RATING, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -33,10 +34,19 @@ const ORG = {
   image: `${SITE_URL}/og-image.png`,
   logo: BRAND_LOGO,
   telephone: WHATSAPP_DISPLAY,
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "customer service",
+    telephone: WHATSAPP_DISPLAY,
+    url: `https://wa.me/${WHATSAPP_NUMBER}`,
+    areaServed: "CR",
+    availableLanguage: ["es"],
+  },
   priceRange: "$$",
   currenciesAccepted: "USD, CRC",
   paymentAccepted: "SINPE Móvil, Transferencia bancaria",
   knowsLanguage: ["es-CR", "es"],
+  // sameAs left out on purpose: no verified social profiles yet (decision in SEO_PLAN.md).
   address: { "@type": "PostalAddress", addressCountry: "CR" },
   areaServed: [
     { "@type": "Country", name: "Costa Rica" },

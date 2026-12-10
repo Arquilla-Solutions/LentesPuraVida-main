@@ -7,13 +7,13 @@ import { Reveal } from "@/components/Reveal";
 import { DELIVERY, FIT } from "@/data/content";
 import { mainShot, modelCount, pick } from "@/lib/catalog";
 import { SITE_URL } from "@/lib/site";
-import { OG_BASE } from "@/lib/seo";
+import { OG_BASE, alternatesFor } from "@/lib/seo";
 import { MESSAGES } from "@/lib/whatsapp";
 
 export const metadata = {
   title: { absolute: "Sobre nosotros: lentes a precio justo | Lentes Pura Vida" },
   description: "Somos un negocio familiar que trae a Costa Rica lentes recetados hechos en EE.UU. a un precio justo. Conozca cómo trabajamos y por qué cuestan menos.",
-  alternates: { canonical: "/sobre-nosotros" },
+  alternates: alternatesFor("/sobre-nosotros"),
   openGraph: { ...OG_BASE, url: "/sobre-nosotros", title: "Sobre Lentes Pura Vida", description: "Ver bien no debería ser un lujo." },
 };
 

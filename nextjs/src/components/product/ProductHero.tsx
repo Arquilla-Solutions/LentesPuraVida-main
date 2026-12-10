@@ -10,7 +10,7 @@ import { CloseIcon, WaIcon } from "../Icons";
 import { LensPicker } from "../cart/LensPicker";
 import { waProps } from "../Button";
 
-export interface HeroColor { name: string; slug: string; sw: string; shots: { view: string; label: string; shot: Shot }[] }
+export interface HeroColor { name: string; slug: string; sw: string; shots: { view: string; label: string; alt: string; shot: Shot }[] }
 export interface HeroFrame { slug: string; name: string; price: number; comparePrice: number; kicker: string; colors: HeroColor[]; cartColors: CartColor[] }
 
 const idle = (cb: () => void) => ("requestIdleCallback" in window ? (window as any).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2000));
@@ -88,7 +88,7 @@ export function ProductHero({ frame, crumbs, ship }: { frame: HeroFrame; crumbs:
           <div className="pdp-track" ref={track_} onScroll={onScroll} aria-label={`Fotos de los lentes ${frame.name}`}>
             {shots.map((s, i) => (
               <button key={`${color.slug}-${s.view}`} type="button" className="pdp-shot" aria-label={`Ampliar foto: ${s.label}`} onClick={() => setZoom(i)}>
-                <FramePhoto shot={s.shot} alt={`Lentes ${frame.name} color ${color.name.toLowerCase()}, ${s.label}`} sizes="(min-width: 1024px) 620px, 100vw" eager={i === 0} priority={i === 0 && ci === 0} />
+                <FramePhoto shot={s.shot} alt={s.alt} sizes="(min-width: 1024px) 620px, 100vw" eager={i === 0} priority={i === 0 && ci === 0} />
               </button>
             ))}
           </div>
@@ -177,7 +177,7 @@ function Zoom({ shots, start, name, onClose }: { shots: HeroColor["shots"]; star
           setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
           setBig((b) => !b);
         }}>
-        <img src={s.shot.webp ?? s.shot.avif} alt={`Lentes ${name}, ${s.label}`} width={s.shot.w} height={s.shot.h} style={{ transformOrigin: origin }} />
+        <img src={s.shot.webp ?? s.shot.avif} alt={s.alt} width={s.shot.w} height={s.shot.h} style={{ transformOrigin: origin }} />
       </button>
       <div className="zoom-nav" role="group" aria-label="Ángulos">
         {shots.map((x, n) => (

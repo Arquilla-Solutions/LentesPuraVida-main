@@ -1,0 +1,48 @@
+/* SEO/AEO content pages (branch seo): guides, lens-option pages, the Niños page, shape landings and the copy under
+   the category grids. Same tokens as app/globals.css; in the components layer so Tailwind utilities still win. */
+@layer components {
+  .answer { max-width: 48rem; margin: 0; padding: 16px 18px; border-left: 4px solid var(--color-brand); background: var(--color-brand-tint); border-radius: 0 var(--radius-m) var(--radius-m) 0; font-size: 1.0625rem; line-height: 1.6; }
+  .notice { display: grid; gap: 12px; justify-items: start; max-width: 48rem; padding: 16px 18px; border: 1px solid var(--color-line); border-radius: var(--radius-m); background: var(--color-cream); }
+  .notice p { margin: 0; font-weight: 600; }
+
+  .guide { display: grid; gap: 28px; padding-block: 28px var(--section-y); }
+  @media (min-width: 1024px) { .guide { grid-template-columns: minmax(0, 1fr) 280px; gap: 56px; align-items: start; } .guide-side { position: sticky; top: 92px; } }
+  .guide-side { display: grid; gap: 12px; padding: 20px; border-radius: var(--radius-m); background: var(--color-cream); align-content: start; }
+  .guide-side .legal-toc a { text-decoration: none; }
+  .guide-side .legal-toc a:hover { text-decoration: underline; }
+  .guide-body { display: grid; gap: 32px; max-width: 70ch; min-width: 0; }
+  .guide-sec { display: grid; gap: 12px; scroll-margin-top: 96px; }
+  .guide-sec h2 { font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem); }
+  .guide-sec p, .guide-sec li { color: var(--color-ink-soft); line-height: 1.65; }
+  .guide-sec ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; list-style: disc; }
+  .guide-sec ul li::marker { color: var(--color-brand); }
+  .guide-sec a, .answer a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .guide-table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-m); }
+  .guide-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+  .guide-table th, .guide-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-line); }
+  .guide-table thead th { background: var(--color-cream); font-weight: 700; }
+  .guide-table tbody tr:last-child th, .guide-table tbody tr:last-child td { border-bottom: 0; }
+  .guide-table tbody th { font-weight: 700; min-width: 6.5rem; }
+  .guide-table td { color: var(--color-ink-soft); }
+
+  .related { display: grid; gap: 16px; }
+  .related-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  @media (min-width: 700px) { .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .related-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .related-card { position: relative; height: 100%; display: grid; gap: 4px; align-content: start; padding: 16px 40px 16px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-m); background: #fff; text-decoration: none; }
+  .related-card:hover { border-color: var(--color-brand); }
+  .related-card:hover strong { color: var(--color-brand); }
+  .related-go { position: absolute; right: 14px; top: 18px; color: var(--color-brand); }
+
+  .cat-copy { margin-top: var(--section-y); padding-top: 32px; border-top: 1px solid var(--color-line); display: grid; gap: 32px; }
+  .cat-copy-grid { display: grid; gap: 32px; }
+  @media (min-width: 900px) { .cat-copy-grid { grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: start; } }
+  .hub-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  @media (min-width: 700px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+}
+
+/* Footer gets a sixth column (Guías). */
+@layer components {
+  @media (min-width: 900px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr 0.8fr 1.1fr; gap: 28px; } }
+}

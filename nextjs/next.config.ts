@@ -7,12 +7,7 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   // Frame photos ship as our own AVIF/WebP variants (scripts/build-catalog.mjs); no optimizer.
   images: { unoptimized: true },
-  async redirects() {
-    return [
-      // Niños has no visible frames yet (Bound has no photos). Same 302 as ../public/_redirects.
-      { source: "/lentes/ninos", destination: "/lentes", statusCode: 302 },
-    ];
-  },
+  // /lentes/ninos is a real page since the SEO pass (app/lentes/ninos): a buying guide, no fake frames.
   async headers() {
     return [
       // Security headers (CSP, HSTS, ...) are NOT here: vinext drops config headers on prerendered pages.

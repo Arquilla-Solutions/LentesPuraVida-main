@@ -1,19 +1,34 @@
+import Link from "next/link";
 import { Button } from "@/components/Button";
+import { RelatedLinks } from "@/components/GuideBlocks";
 import { CheckIcon, PlusIcon, WaIcon } from "@/components/Icons";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHead } from "@/components/PageHead";
 import { Reveal } from "@/components/Reveal";
 import { LENS_INCLUDED } from "@/data/content";
+import { LENS_PAGES } from "@/data/guides";
 import { SITE_URL } from "@/lib/site";
-import { OG_BASE } from "@/lib/seo";
+import { OG_BASE, alternatesFor } from "@/lib/seo";
 import { MESSAGES } from "@/lib/whatsapp";
 
 export const metadata = {
-  title: { absolute: "Tipos de lentes y tratamientos | Lentes Pura Vida" },
-  description: "Monofocales, bifocales, progresivos, antirreflejo, filtro de luz azul, fotocromáticos y alto índice, explicados en palabras sencillas para escoger sin pagar de más.",
-  alternates: { canonical: "/lentes-y-tratamientos" },
+  title: { absolute: "Tipos de lentes graduados y tratamientos | Lentes Pura Vida" },
+  description: "Visión sencilla, bifocales, progresivos, antirreflejo, luz azul, fotocromáticos, polarizados y alto índice, explicados para escoger sin pagar de más.",
+  alternates: alternatesFor("/lentes-y-tratamientos"),
   openGraph: { ...OG_BASE, type: "article" as const, url: "/lentes-y-tratamientos", title: "Tipos de lentes, explicados sin enredos", description: "Para que escoja lo que de verdad necesita." },
 };
+
+// Each option links to its own page when there is one (src/data/guides.ts).
+const PAGE: Record<string, [string, string]> = {
+  Bifocales: ["/lentes-y-tratamientos/progresivos", "Bifocales y progresivos"],
+  Progresivos: ["/lentes-y-tratamientos/progresivos", "Cómo funcionan los progresivos"],
+  "Lentes delgados (alto índice)": ["/lentes-y-tratamientos/alto-indice", "Cuándo conviene el alto índice"],
+  Antirreflejo: ["/lentes-y-tratamientos/antirreflejo", "Para qué sirve el antirreflejo"],
+  "Filtro de luz azul": ["/lentes-y-tratamientos/luz-azul", "Lentes con filtro de luz azul"],
+  Fotocromáticos: ["/lentes-y-tratamientos/fotocromaticos", "Lentes fotocromáticos"],
+  Polarizados: ["/lentes-y-tratamientos/lentes-de-sol-graduados", "Lentes de sol graduados"],
+};
+const more = (h: string) => (PAGE[h] ? <Link className="btn-tertiary" href={PAGE[h][0]}>{PAGE[h][1]}</Link> : null);
 
 const LENSES = [
   { h: "Monofocales (visión sencilla)", p: "Una sola graduación en todo el lente, para lejos o para leer. Los más comunes y los más económicos." },
@@ -36,7 +51,7 @@ export default function Page() {
         <div className="wrap">
           <div className="section-head"><h2 id="h-types">Según su receta</h2><p className="lead">El tipo de lente depende de para qué necesita ver mejor: de lejos, de cerca o las dos cosas.</p></div>
           <ul className="lens-grid lens-grid--2">
-            {LENSES.map((l, i) => <li key={l.h}><Reveal delay={(i % 2) * 0.06} className="lens-card"><h3>{l.h}</h3><p className="muted">{l.p}</p></Reveal></li>)}
+            {LENSES.map((l, i) => <li key={l.h}><Reveal delay={(i % 2) * 0.06} className="lens-card"><h3>{l.h}</h3><p className="muted">{l.p}</p>{more(l.h)}</Reveal></li>)}
           </ul>
         </div>
       </section>
@@ -50,11 +65,14 @@ export default function Page() {
             </div>
             <div className="treat-col">
               <h3 className="treat-title"><PlusIcon /> Opcionales, se cotizan aparte</h3>
-              <dl>{OPTIONAL.map((l) => <div key={l.h}><dt>{l.h}</dt><dd>{l.p}</dd></div>)}</dl>
+              <dl>{OPTIONAL.map((l) => <div key={l.h}><dt>{l.h}</dt><dd>{l.p} {more(l.h)}</dd></div>)}</dl>
             </div>
           </div>
         </div>
       </section>
+      <div className="wrap section">
+        <RelatedLinks paths={[...LENS_PAGES.map((g) => g.path), "/guias/como-leer-su-receta", "/guias/precio-de-lentes-graduados-en-costa-rica"]} title="Cada opción, explicada a fondo" />
+      </div>
       <section className="section" aria-labelledby="h-help">
         <div className="wrap split">
           <div className="grid gap-4 content-start">
@@ -67,7 +85,7 @@ export default function Page() {
           </div>
         </div>
       </section>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: "Tipos de lentes y tratamientos, explicados en palabras sencillas", inLanguage: "es-CR", url: `${SITE_URL}/lentes-y-tratamientos`, publisher: { "@id": `${SITE_URL}/#business` }, isPartOf: { "@id": `${SITE_URL}/#website` } }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: "Tipos de lentes y tratamientos, explicados en palabras sencillas", inLanguage: "es-CR", url: `${SITE_URL}/lentes-y-tratamientos`, datePublished: "2026-11-20", dateModified: "2026-12-10", image: `${SITE_URL}/og-image.png`, author: { "@id": `${SITE_URL}/#business` }, publisher: { "@id": `${SITE_URL}/#business` }, isPartOf: { "@id": `${SITE_URL}/#website` } }} />
     </>
   );
 }

@@ -16,12 +16,12 @@ import { HOME_FAQ, REVIEWS, STEPS, faqJsonLd } from "@/data/content";
 import { FRAMES, categoryById, modelCount, type Frame } from "@/lib/catalog";
 import { REVIEWS_LABEL, SITE_URL, STORE_RATING, ratingText } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
-import { OG_BASE } from "@/lib/seo";
+import { OG_BASE, alternatesFor } from "@/lib/seo";
 
 export const metadata = {
   title: { absolute: "Lentes recetados en Costa Rica, hasta 60% menos | Lentes Pura Vida" },
-  description: "Lentes recetados con envío a toda Costa Rica, hasta 60% menos que en la óptica. Escoja el modelo, mándenos su receta y una persona le cotiza el total por WhatsApp.",
-  alternates: { canonical: "/" },
+  description: "Lentes recetados con envío a toda Costa Rica, hasta 60% menos que en la óptica. Escoja el modelo, mándenos su receta y le cotizamos el total por WhatsApp.",
+  alternates: alternatesFor("/"),
   openGraph: { ...OG_BASE, url: "/", title: "Lentes recetados hasta 60% menos que en la óptica", description: "Lentes recetados hechos en EE.UU., con envío a toda Costa Rica. Le cotizamos por WhatsApp." },
 };
 
@@ -272,6 +272,16 @@ export default function Home() {
             progresivos, con <Link href="/lentes-y-tratamientos">extras</Link> como antirreflejo, filtro de luz azul o fotocromáticos.
             Una persona le cotiza el total por WhatsApp, usted paga por SINPE Móvil o transferencia y se los enviamos a cualquiera de
             las 7 provincias. Llegan en 2 a 3 semanas y le avisamos cuando estén en camino. <Link href="/como-funciona">Vea cómo funciona</Link>.
+          </p>
+          <p className="mt-3">
+            ¿Primera vez comprando lentes en línea? Vea <Link href="/guias/como-leer-su-receta">cómo leer su receta</Link>,{" "}
+            <Link href="/guias/distancia-pupilar">cómo medir su distancia pupilar</Link> y{" "}
+            <Link href="/guias/lentes-segun-su-cara">qué lentes le quedan según su cara</Link>. Compare lentes{" "}
+            <Link href="/lentes/forma/rectangulares">rectangulares</Link>, <Link href="/lentes/forma/cuadrados">cuadrados</Link> y{" "}
+            <Link href="/lentes/forma/redondos">redondos</Link>, conozca los <Link href="/lentes-y-tratamientos/progresivos">progresivos</Link>,
+            los <Link href="/lentes-y-tratamientos/fotocromaticos">fotocromáticos</Link> y los{" "}
+            <Link href="/lentes-y-tratamientos/lentes-de-sol-graduados">lentes de sol graduados</Link>, y lea cómo elegir{" "}
+            <Link href="/lentes/ninos">lentes para niños</Link>. Todo en <Link href="/guias">nuestras guías</Link>.
           </p>
         </div>
       </section>

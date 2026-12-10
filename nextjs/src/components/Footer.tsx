@@ -1,4 +1,4 @@
-// Retail footer on the brand green: brand + WhatsApp + rating, link columns (Comprar, Ayuda, La tienda,
+// Retail footer on the brand green: brand + WhatsApp + rating, link columns (Comprar, Guías, Ayuda, La tienda,
 // Contacto), payment methods as text badges (SINPE Móvil, transferencia), and the trust line.
 import Link from "next/link";
 import { CATEGORIES, modelCount } from "@/lib/catalog";
@@ -12,10 +12,23 @@ const COLS = [
     title: "Comprar",
     links: [
       ...CATEGORIES.map((c) => ({ href: c.path, label: `Lentes para ${c.label.toLowerCase()}`.replace("para unisex", "unisex") })),
+      { href: "/lentes/ninos", label: "Lentes para niños" },
       { href: "/lentes", label: `Todos los lentes (${modelCount})` },
       { href: "/lentes?precio=30", label: "Lentes de $30" },
       { href: "/lentes?precio=45", label: "Lentes de $45" },
       { href: "/lentes-y-tratamientos", label: "Tipos de lentes y extras" },
+    ],
+  },
+  {
+    title: "Guías",
+    links: [
+      { href: "/guias/como-leer-su-receta", label: "Cómo leer su receta" },
+      { href: "/guias/distancia-pupilar", label: "Distancia pupilar" },
+      { href: "/guias/lentes-segun-su-cara", label: "Lentes según su cara" },
+      { href: "/guias/precio-de-lentes-graduados-en-costa-rica", label: "Precio de lentes graduados" },
+      { href: "/lentes-y-tratamientos/luz-azul", label: "Filtro de luz azul" },
+      { href: "/lentes-y-tratamientos/progresivos", label: "Lentes progresivos" },
+      { href: "/guias", label: "Todas las guías" },
     ],
   },
   {

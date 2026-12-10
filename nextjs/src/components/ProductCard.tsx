@@ -2,7 +2,7 @@
 // line, color dots, and the óptica comparison. `deal` adds the "Ahorre $X" badge from the same comparison data
 // (never an invented discount).
 import Link from "next/link";
-import { altShot, mainShot, type Frame } from "@/lib/catalog";
+import { altShot, frameAlt, mainShot, type Frame } from "@/lib/catalog";
 import { FramePhoto } from "./FramePhoto";
 
 const SIZES = "(min-width: 1240px) 240px, (min-width: 900px) 22vw, 46vw";
@@ -19,12 +19,12 @@ export function ProductCard({ frame, eager, deal, sizes = SIZES }: { frame: Fram
         <div className="card-track">
           {front && (
             <div className="card-shot">
-              <FramePhoto shot={front} alt={`Lentes ${frame.name} color ${first.name.toLowerCase()}, de frente`} sizes={sizes} eager={eager} />
+              <FramePhoto shot={front} alt={frameAlt(frame, first, "vista frontal")} sizes={sizes} eager={eager} />
             </div>
           )}
           {side && (
             <div className="card-shot">
-              <FramePhoto shot={side} alt={`Lentes ${frame.name} de lado`} sizes={sizes} />
+              <FramePhoto shot={side} alt={frameAlt(frame, first, "vista de lado")} sizes={sizes} />
             </div>
           )}
         </div>

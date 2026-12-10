@@ -33,24 +33,24 @@ export interface Category { id: Exclude<CategoryId, "ninos">; label: string; pat
 export const CATEGORIES: Category[] = [
   {
     id: "mujer", label: "Mujer", path: "/lentes/mujer",
-    title: "Lentes recetados para mujer en Costa Rica | Lentes Pura Vida",
+    title: "Lentes graduados para mujer en Costa Rica | Lentes Pura Vida",
     h1: "Lentes recetados para mujer",
     intro: "Lentes de plástico y metal en formas clásicas y modernas. Escoja los que le gusten y le cotizamos los lentes graduados según su receta.",
-    description: "Lentes recetados para mujer, hasta 60% menos que en la óptica, con envío a toda Costa Rica. Escoja el modelo y le cotizamos los lentes según su receta.",
+    description: "Lentes graduados para mujer: redondos, cuadrados y rectangulares, hasta 60% menos que en la óptica. Envío a toda Costa Rica y cotización por WhatsApp.",
   },
   {
     id: "hombre", label: "Hombre", path: "/lentes/hombre",
-    title: "Lentes recetados para hombre en Costa Rica | Lentes Pura Vida",
+    title: "Lentes graduados para hombre en Costa Rica | Lentes Pura Vida",
     h1: "Lentes recetados para hombre",
     intro: "Lentes sobrios y livianos para usar todos los días. Escoja los que le gusten y le cotizamos los lentes graduados según su receta.",
-    description: "Lentes recetados para hombre, hasta 60% menos que en la óptica, con envío a toda Costa Rica. Escoja el modelo y le cotizamos los lentes según su receta.",
+    description: "Lentes graduados para hombre, de plástico y metal, hasta 60% menos que en la óptica. Envío a toda Costa Rica; le cotizamos según su receta por WhatsApp.",
   },
   {
     id: "unisex", label: "Unisex", path: "/lentes/unisex",
-    title: "Lentes recetados unisex en Costa Rica | Lentes Pura Vida",
+    title: "Lentes graduados unisex en Costa Rica | Lentes Pura Vida",
     h1: "Lentes recetados unisex",
     intro: "Modelos que se ven bien en cualquier cara. Escoja el suyo y le cotizamos los lentes según su receta.",
-    description: "Lentes recetados unisex, hasta 60% menos que en la óptica, con envío a toda Costa Rica. Escoja el modelo y le cotizamos los lentes según su receta.",
+    description: "Lentes graduados unisex que se ven bien en cualquier cara, hasta 60% menos que en la óptica. Envío a toda Costa Rica; le cotizamos según su receta.",
   },
 ];
 
@@ -106,3 +106,14 @@ export const breadcrumbJsonLd = (site: string, crumbs: { name: string; path: str
   "@type": "BreadcrumbList",
   itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: `${site}${c.path}` })),
 });
+
+// ---------- SEO helpers: shape words and descriptive alt text ----------
+
+const SHAPE_PLURAL: Record<string, string> = { Rectangular: "rectangulares", Cuadrado: "cuadrados", Redondo: "redondos", Ovalado: "ovalados" };
+/** "Rectangular" -> "rectangulares" (as in "lentes rectangulares"). */
+export const shapePlural = (shape: string) => SHAPE_PLURAL[shape] ?? shape.toLowerCase();
+const MATERIAL_WORDS: Record<string, string> = { "Plástico": "plástico", "Metal": "metal", "Mixto (plástico y metal)": "plástico y metal" };
+export const materialWords = (material: string) => MATERIAL_WORDS[material] ?? material.toLowerCase();
+/** Alt text for a frame photo, e.g. "Lentes Bandon rectangulares de plástico, color negro, vista frontal". */
+export const frameAlt = (f: Frame, c: FrameColor, view: string) =>
+  `Lentes ${f.name} ${shapePlural(f.shape)} de ${materialWords(f.material)}, color ${c.name.toLowerCase()}, ${view}`;
