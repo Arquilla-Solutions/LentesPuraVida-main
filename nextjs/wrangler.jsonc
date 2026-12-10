@@ -1,12 +1,16 @@
 {
-  // Lentes Pura Vida on vinext (Cloudflare Worker). LOCAL ONLY on this branch: never deploy from here.
-  // Today's production is the Pages project `lentespuravida` (Astro, ../wrangler.toml). Moving to this Worker
-  // means a new Worker plus a custom-domain cutover later; that is Sebastian's call (see BUILD_NOTES.md).
+  // Lentes Pura Vida on vinext (Cloudflare Worker `lentespuravida-next`). Deploy: see GO_LIVE_RUNBOOK.md (build, delete dist/server/.dev.vars, wrangler deploy --config dist/server/wrangler.json).
+  // The old Astro Pages project `lentespuravida` is kept only as the rollback (GO_LIVE_RUNBOOK.md Step 9).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lentespuravida-next",
   // workerd in node_modules is 2026-12-01; it refuses later compatibility dates.
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Live since the go-live cutover: the Worker owns the apex and www (they were on Pages project `lentespuravida`, the rollback).
+  "routes": [
+    { "pattern": "lentespuravida.com", "custom_domain": true },
+    { "pattern": "www.lentespuravida.com", "custom_domain": true }
+  ],
   // worker.ts = vinext's handler plus the security headers (src/lib/security-headers.ts).
   "main": "./worker.ts",
   "assets": {
