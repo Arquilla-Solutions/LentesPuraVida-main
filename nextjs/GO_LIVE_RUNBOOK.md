@@ -57,7 +57,7 @@ npm ci
 npm run build && npm run typecheck && npm test
 BASE=http://localhost:8811 npm run test:urls   # after `npm run start` in another shell, optional
 ```
-Verify: build passes, 66/66 tests pass. Write down `git rev-parse --short HEAD`.
+Verify: build passes, 77/77 tests pass. Write down `git rev-parse --short HEAD`.
 
 0.2 Backup of the real D1 **[read only on Cloudflare, writes a file on the box]**:
 ```bash
@@ -189,6 +189,12 @@ BASE=$W node tests/urls.check.mjs
 ```
 Expect "all URL checks passed" (38 sitemap URLs + /carrito, /checkout, /pedido-recibido = 200; /lentes/ninos 302;
 trailing slash 308; unknown 404). Canonicals and sitemap point to `https://lentespuravida.com` (by design).
+Security headers and CSP **[read only; the browser aborts every Meta beacon and every /api/order call]**:
+```bash
+BASE=$W node tests/security.check.mjs
+```
+Expect "all security checks passed" (HSTS, CSP, X-Frame-Options on pages, API, admin and static files; no CSP
+violations with the Pixel and Turnstile). See `SECURITY_SWEEP.md`.
 
 6.2 One real test order through the browser on `$W/checkout`: 1 pair, name "PRUEBA BORRAR", your own email in the
 optional email field, receta "la mando por WhatsApp". Note the order ID on the confirmation page (LPV-XXXXX).
@@ -271,6 +277,8 @@ curl -s https://lentespuravida.com/robots.txt
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://www.lentespuravida.com/   # 200 (www serves the site, canonical to apex, as today)
 ```
 - All 38 URLs 200, sitemap 38 URLs, robots same rules as before.
+- Headers: `curl -sI https://lentespuravida.com/ | grep -iE "strict-transport|content-security|x-frame"` shows all three.
+  HSTS is `max-age=31536000; includeSubDomains` without preload (preload is a separate decision, see SECURITY_SWEEP.md).
 - Admin: `https://lentespuravida.com/admin` goes to the Access login, then the board loads and lists orders.
 - One real test order on `https://lentespuravida.com/checkout` (name "PRUEBA BORRAR"): confirmation with order ID,
   WhatsApp prefill, `capi lead ok` in `wrangler tail`, both emails arrive. Then delete it with the Step 6.7 SQL.

@@ -37,3 +37,11 @@ test("siteverify down or saying no fails", async () => {
   const down = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
   assert.equal(await turnstileOk(REAL, "tok", "", "lentespuravida.com", down), false);
 });
+
+// Security sweep 2026-12-10: siteverify that never answers fails closed after the timeout.
+test("siteverify that hangs fails closed after the timeout", async () => {
+  const hang = ((_u: string, init: RequestInit) => new Promise((_, rej) => init.signal!.addEventListener("abort", () => rej(init.signal!.reason)))) as unknown as typeof fetch;
+  const t0 = Date.now();
+  assert.equal(await turnstileOk(REAL, "tok", "1.2.3.4", "lentespuravida.com", hang, 50), false);
+  assert.ok(Date.now() - t0 < 2000);
+});

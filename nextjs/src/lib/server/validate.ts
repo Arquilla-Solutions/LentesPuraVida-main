@@ -6,7 +6,7 @@ import { PRICE_LIST } from "../../data/price-list.generated.ts";
 
 const findBySlug = (slug: string) => {
   const p = Object.hasOwn(PRICE_LIST, slug) ? PRICE_LIST[slug] : undefined;
-  return p ? { slug, name: p.name, framePrice: p.price } : undefined;
+  return p ? { slug, name: p.name, framePrice: p.price, colors: p.colors.map((c) => c.normalize("NFC")) } : undefined;
 };
 
 export const STATUSES = ["no_pagado", "pagado", "pedido_ebd", "en_camino", "llego", "entregado", "cancelado"] as const;
@@ -137,6 +137,7 @@ function item(v: unknown, n: number): CleanItem {
   const product = findBySlug(i.slug as string) ?? bad(`${where}.slug unknown`);
   const color = text(i.color, `${where}.color`, 40, 1);
   if (!COLOR.test(color)) bad(`${where}.color characters`);
+  if (!product.colors.includes(color)) bad(`${where}.color unknown`);
   if (typeof i.lens !== "string" || !LENS_IDS.includes(i.lens)) bad(`${where}.lens`);
   if (!Array.isArray(i.extras) || i.extras.length > EXTRA_IDS.length) bad(`${where}.extras`);
   const extras = i.extras as unknown[];

@@ -43,7 +43,7 @@ let cache: { url: string; keys: Jwk[]; at: number } | null = null;
 let lastFetch = 0; // last time the certs were asked for, success or not
 const REFETCH_GAP = 30_000; // forged tokens with made-up key ids cannot make us fetch more often than this
 const defaultFetcher: KeyFetcher = async (url) => {
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(`certs ${res.status}`);
   const body = (await res.json()) as { keys?: Jwk[] };
   return Array.isArray(body.keys) ? body.keys : [];

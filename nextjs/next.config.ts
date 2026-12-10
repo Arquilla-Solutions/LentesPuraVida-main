@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Security headers (CSP, HSTS, ...) are NOT here: vinext drops config headers on prerendered pages.
+      // worker.ts stamps them on every Worker response instead (src/lib/security-headers.ts).
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }, { key: "Cache-Control", value: "no-store" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }, { key: "Cache-Control", value: "no-store" }] },
     ];

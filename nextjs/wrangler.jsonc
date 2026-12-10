@@ -7,7 +7,8 @@
   // workerd in node_modules is 2026-12-01; it refuses later compatibility dates.
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "vinext/server/fetch-handler",
+  // worker.ts = vinext's handler plus the security headers (src/lib/security-headers.ts).
+  "main": "./worker.ts",
   "assets": {
     "directory": "dist/client",
     "html_handling": "none",

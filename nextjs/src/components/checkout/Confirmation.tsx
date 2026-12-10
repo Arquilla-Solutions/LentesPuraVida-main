@@ -7,6 +7,7 @@ import { LAST_ORDER, describeExtras, describeLens, frameSubtotal, money, thumbOf
 import { NEXT_STEPS } from "@/data/content";
 import { MESSAGES, waHref } from "@/lib/whatsapp";
 import { WaIcon } from "../Icons";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 
 type Saved = { order: Order; message: string; waUrl: string; saved?: boolean };
 
@@ -30,7 +31,9 @@ export function Confirmation() {
       </div>
     );
   }
-  const { order, waUrl } = last;
+  const { order } = last;
+  // The saved link comes from localStorage: only ever a wa.me link to our number.
+  const waUrl = typeof last.waUrl === "string" && last.waUrl.startsWith(`https://wa.me/${WHATSAPP_NUMBER}?`) ? last.waUrl : waHref(MESSAGES.general);
   const first = order.name.split(/\s+/)[0];
   const copy = async () => {
     try { await navigator.clipboard.writeText(order.code); setCopied(true); setTimeout(() => setCopied(false), 2200); } catch {}

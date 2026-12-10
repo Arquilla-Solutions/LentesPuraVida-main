@@ -92,6 +92,7 @@ All commands from `nextjs/`.
 | Typecheck | `npm run typecheck` |
 | URL / SEO / admin-refusal check | server running, then `BASE=http://localhost:8787 npm run test:urls` |
 | E2E orders | server running with its log in a file, then `BASE=http://localhost:8787 START_LOG=<log> npm run test:e2e` |
+| Security headers + CSP in a browser | server running, then `BASE=http://localhost:8787 npm run test:security` |
 | Screenshots | server running, then `BASE=http://localhost:8787 npm run shots` |
 
 - No deploy script on purpose.
@@ -106,7 +107,7 @@ All commands from `nextjs/`.
 |---|---|
 | `npm run build` | pass (41 routes prerendered) |
 | `npm run typecheck` | pass |
-| `npm test` | 66/66 pass: access 18, validate, guards, capi, tracking, admin-assets, email (Resend with a mocked fetch: payload, headers, both recipients, no-email case, missing key, error status and a throwing fetch) |
+| `npm test` | 77/77 pass after the security sweep (66 before): access 18, validate, guards, capi, tracking, admin-assets, email (Resend with a mocked fetch: payload, headers, both recipients, no-email case, missing key, error status and a throwing fetch) |
 | `npm run test:urls` | pass (`tests/urls-last-run.txt`): 38 sitemap URLs + /carrito, /checkout, /pedido-recibido answer 200 with one h1, title at most 70 chars, description at most 165, canonical, JSON-LD, no dollar price in og:description, noindex only where wanted; /lentes/ninos 302; trailing slash 308; unknown paths a real 404; admin pages and APIs 403 without Access (path tricks included); sitemap = the 38 URLs |
 | `npm run test:e2e` | pass (`tests/e2e/last-run.txt`) |
 | Forbidden words (armazón, armazones, montura, optómetra, tarjeta, rastreable/rastreo, long dashes, "10 a 14") | clean in src, app, admin, scripts |
@@ -145,7 +146,18 @@ Client JavaScript is about 195 KB gzip across all routes (React 19 + the vinext 
 LCP (about 3.3 s on the simulated slow 4G) is the main thing left to gain from; the hero/gallery image is already
 eager with fetchpriority high.
 
+## Security sweep (2026-12-10)
+Full report: `SECURITY_SWEEP.md`. No HIGH. Fixed: security headers on every answer (CSP, HSTS 1 year +
+includeSubDomains without preload, X-Frame-Options, Referrer-Policy, Permissions-Policy, nosniff) via the new Worker
+entry `worker.ts` + `src/lib/security-headers.ts` + `public/_headers`; order colors must be one of the frame's colors
+(price list now carries colors); 5 s timeouts on Turnstile siteverify and the Access certs fetch; the confirmation
+link accepts only our wa.me link. Unit tests 77/77, `npm run test:security` added. Accepted with reasons: CSP
+'unsafe-inline' (vinext prerender inline RSC scripts), npm audit fflate via @vercel/og (not bundled).
+
 ## vinext findings (Phase 1 table still holds; new in Phase 2)
+- **Config headers are dropped on prerendered pages (vinext 1.4.8):** `next.config.ts` `headers()` never reached
+  prerendered or staged answers. Security headers therefore live in `worker.ts` (wraps vinext's handler), not in
+  next.config. `wrangler.jsonc` `main` points at `./worker.ts`.
 - **Streaming metadata:** vinext streams `generateMetadata` into `<body>` whenever the User-Agent is empty or not a
   "limited bot", and its prerender sends no User-Agent. So prerendered `/lentes/[slug]` pages had `<title>`, description and
   canonical in `<body>`, which Lighthouse flagged and Google ignores for canonical.

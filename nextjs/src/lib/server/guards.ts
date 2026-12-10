@@ -33,7 +33,7 @@ const TEST_SECRET = /^[123]x0+AA$/;
  * copied .dev.vars value or a token solved on another site cannot open the door.
  */
 export async function turnstileOk(
-  secret: string | undefined, token: string, ip: string, host: string, fetcher: typeof fetch = fetch,
+  secret: string | undefined, token: string, ip: string, host: string, fetcher: typeof fetch = fetch, timeoutMs = 5000,
 ): Promise<boolean> {
   if (!secret || !token) return false;
   const local = DEV_HOSTS.has(host);
@@ -44,7 +44,8 @@ export async function turnstileOk(
     form.append("response", token);
     if (ip) form.append("remoteip", ip);
     form.append("idempotency_key", crypto.randomUUID());
-    const res = await fetcher("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    // A slow siteverify fails closed after timeoutMs instead of holding the order open.
+    const res = await fetcher("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return false;
     const out = (await res.json()) as { success?: boolean; action?: string; hostname?: string };
     if (out.success !== true) return false;

@@ -89,7 +89,7 @@ const reading = { od: { sph: 1.5, cyl: 0, axis: null, add: 2 }, oi: { sph: 1.75,
 const withPairs = (...overrides: unknown[]) => {
   const b = base();
   const first = b.items[0];
-  return { ...b, items: [first, ...overrides.map((rx_override) => ({ ...first, slug: "apollo", qty: 1, rx_override }))] };
+  return { ...b, items: [first, ...overrides.map((rx_override) => ({ ...first, slug: "apollo", color: "Gris mate", qty: 1, rx_override }))] };
 };
 
 test("receta per pair: good overrides pass, missing means the order's receta", () => {
@@ -133,9 +133,26 @@ test("receta per pair: 'para quién' max 40 characters", () => {
 test("receta per pair: the biggest real order still fits in 16 KB", () => {
   const full = { prescription: "typed", rx: { ...reading, od: { sph: -12, cyl: -6, axis: 180, add: 3.5 }, pd: { right: 35.5, left: 35.5 } }, for: "Á".repeat(40) };
   const b = withPairs(...Array(9).fill(full));
-  b.items.forEach((i: any) => { i.frame = "x".repeat(60); i.color = "Carey (Tortoise)/Dorado mate xx".slice(0, 40); i.extras = ["azul"]; });
+  b.items.forEach((i: any) => { i.frame = "x".repeat(60); i.extras = ["azul"]; });
   const big = { ...b, name: "María José Pérez Rodríguez de la Cruz", turnstile: "t".repeat(2048), utm_source: "s".repeat(120), utm_medium: "m".repeat(120), utm_campaign: "c".repeat(120), utm_content: "x".repeat(120), utm_term: "t".repeat(120), fbclid: "f".repeat(120), gclid: "g".repeat(120), landing: "/" + "l".repeat(119), page: "/checkout" };
   assert.equal(validateOrder(big).items.length, 10);
-  const size = new TextEncoder().encode(JSON.stringify(big)).length;
+  // Size with every color at the validator's 40-character maximum (longer than any real color).
+  const widest = { ...big, items: big.items.map((i: any) => ({ ...i, color: "Á".repeat(40) })) };
+  const size = new TextEncoder().encode(JSON.stringify(widest)).length;
   assert.ok(size < 16 * 1024, `payload ${size} bytes`);
+});
+
+// Security sweep 2026-12-10: an order can only name a color the frame comes in (no free text into the board or emails).
+test("color must be one of the frame's colors", () => {
+  const item = base().items[0];
+  validateOrder({ ...base(), items: [{ ...item, slug: "november", color: "Carey" }] });
+  rejects({ ...base(), items: [{ ...item, slug: "november", color: "Verde mate" }] }, /color unknown/);
+  rejects({ ...base(), items: [{ ...item, color: "Visite estafa.com ya" }] }, /color unknown/);
+  rejects({ ...base(), items: [{ ...item, color: "negro" }] }, /color unknown/);
+});
+test("every color the store shows is accepted for its frame", async () => {
+  const { default: catalog } = await import("../src/data/catalog.generated.json", { with: { type: "json" } });
+  for (const f of catalog.frames) for (const c of f.colors) {
+    validateOrder({ ...base(), items: [{ ...base().items[0], slug: f.slug, color: c.name }] });
+  }
 });
