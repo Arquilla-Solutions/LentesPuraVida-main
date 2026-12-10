@@ -435,7 +435,7 @@ export function summaryRows(items: CartItem[]): HTMLElement[] {
   });
 }
 
-/** Free shipping progress from the frame subtotal. Lenses also count toward the real total,
+/** Free shipping progress from the frame subtotal (bar off for now, see SHIP_BAR in lib/config.ts). Lenses also count toward the real total,
  *  so under the line the copy says the subtotal is without the prescription lenses, which also count. */
 export function shipProgress(subtotal: number) {
   const left = Math.max(0, FREE_SHIP - subtotal);

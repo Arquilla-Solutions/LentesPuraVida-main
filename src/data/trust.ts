@@ -28,5 +28,5 @@ export const FIT = [
 export const SHIP_NOTICE = "Le avisamos cuando esté en camino.";
 
 // Free shipping on orders of this total or more (FAQ "envío gratis en pedidos de $300 o más").
-// The cart bar measures frames only, and says lenses also count toward the total.
+// The cart bar is off (SHIP_BAR in lib/config.ts): the cart only knows frame prices, not this total.
 export const FREE_SHIP = 300;
