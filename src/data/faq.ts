@@ -41,7 +41,7 @@ export const FAQ: Record<string, FaqItem> = {
   fabrica: {
     id: "fabrica",
     q: "¿Quién fabrica los lentes?",
-    a: "Un laboratorio óptico certificado en Estados Unidos, con optómetras de licencia profesional. Cada par se hace con su receta exacta y pasa controles de calidad antes del envío.",
+    a: "Un laboratorio óptico certificado en Estados Unidos. Cada par se hace con su receta exacta y pasa controles de calidad antes del envío.",
   },
   foto: {
     id: "foto",
