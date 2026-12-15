@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { MENU_MORE, type MenuItem } from "@/lib/menu";
 import { WHATSAPP_DISPLAY } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
+import { usePresence } from "@/lib/use-presence";
 import { waProps } from "./Button";
 import { ChevronIcon, CloseIcon, MenuIcon, WaIcon } from "./Icons";
 
@@ -34,13 +35,14 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
   }, [open]);
 
   const close = () => setOpen(false);
+  const fx = usePresence(open);
   return (
     <>
       <button ref={toggleRef} type="button" className="icon-btn menu-toggle" aria-label="Abrir menú" aria-expanded={open} onClick={() => setOpen(true)}>
         <MenuIcon />
       </button>
-      {open && (
-        <div className="menu-sheet" role="dialog" aria-modal="true" aria-label="Menú">
+      {fx.mounted && (
+        <div className="menu-sheet" role="dialog" aria-modal="true" aria-label="Menú" data-closing={fx.closing || undefined}>
           <div className="menu-scrim" onClick={close} />
           <div className="menu-panel">
             <div className="menu-head">

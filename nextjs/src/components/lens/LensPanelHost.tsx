@@ -3,6 +3,7 @@
 // without a lens choice never download it. Focus goes back to the button that opened it.
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { LENS_EVENT, type LensTarget } from "@/lib/lens-panel";
+import { usePresence } from "@/lib/use-presence";
 
 const LensPanel = lazy(() => import("./LensPanel"));
 
@@ -19,10 +20,14 @@ export function LensPanelHost() {
     window.addEventListener(LENS_EVENT, on);
     return () => window.removeEventListener(LENS_EVENT, on);
   }, []);
-  if (!target) return null;
+  // The last target stays rendered for the close animation.
+  const last = useRef<LensTarget | null>(null);
+  if (target) last.current = target;
+  const fx = usePresence(target !== null);
+  if (!fx.mounted || !last.current) return null;
   const close = () => {
     setTarget(null);
     (back.current as HTMLElement | null)?.focus?.({ preventScroll: true });
   };
-  return <Suspense fallback={null}><LensPanel key={n} target={target} onClose={close} /></Suspense>;
+  return <Suspense fallback={null}><LensPanel key={n} target={last.current} onClose={close} closing={fx.closing} /></Suspense>;
 }

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CHANGE, DRAWER, countItems, useCart } from "@/lib/cart";
+import { usePresence } from "@/lib/use-presence";
 import { CloseIcon } from "../Icons";
 import { CartList, OtherPair } from "./CartList";
 import { CartSummary } from "./CartSummary";
@@ -36,11 +37,12 @@ export function CartDrawer() {
     };
   }, [open]);
 
-  if (!open) return null;
+  const fx = usePresence(open);
+  if (!fx.mounted) return null;
   const n = countItems(items);
   const close = () => setOpen(false);
   return (
-    <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" data-closing={fx.closing || undefined}>
       <div className="menu-scrim" onClick={close} />
       <div className="drawer-panel" ref={panel} tabIndex={-1}>
         <div className="drawer-head">

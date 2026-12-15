@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { initPixel, track } from "@/lib/tracking";
 
+const REVEAL = "[data-reveal], .card-grid > *, .rail--cards .rail-item, .rail--reviews .rail-item, .shapes > li, .offers > li, .cats > li, .promos > *, .how > li, .steps > li, .lens-grid > li, .hub-grid > li, .related-grid > li, .treat-grid > *, .pdp-more > div";
 const KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
 const ABC = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const makeRef = () => {
@@ -69,17 +70,25 @@ export function SiteRuntime() {
   }, [pathname]);
 
   // Every page: reveal on scroll.
+  // Sections ([data-reveal]) plus the cards and tiles in grids. Only elements below the first screen get .rv
+  // (hidden until they scroll in), so nothing on screen blinks and later-rendered cards are never hidden.
+  // Items in a row are staggered 50ms by their position in the row.
   useEffect(() => {
-    const root = document.documentElement;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
     }, { rootMargin: "0px 0px -6% 0px" });
-    document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)").forEach((el) => {
-      if (el.getBoundingClientRect().top < innerHeight) el.classList.add("is-in");
-      else io.observe(el);
+    document.querySelectorAll<HTMLElement>(REVEAL).forEach((el) => {
+      if (el.classList.contains("rv") || el.parentElement?.closest(".rv") || el.getBoundingClientRect().top < innerHeight) return;
+      if (!el.hasAttribute("data-reveal")) {
+        const top = el.offsetTop;
+        let i = 0;
+        for (let s = el.previousElementSibling as HTMLElement | null; s && s.offsetTop === top; s = s.previousElementSibling as HTMLElement | null) i++;
+        el.style.setProperty("--d", `${Math.min(i, 5) * 50}ms`);
+      }
+      el.classList.add("rv");
+      io.observe(el);
     });
-    root.classList.add("reveal");
     return () => io.disconnect();
   }, [pathname]);
 

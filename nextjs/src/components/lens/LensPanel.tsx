@@ -40,7 +40,7 @@ function Option({ label, hint, on, onPick, off }: { label: string; hint: string;
   );
 }
 
-export default function LensPanel({ target, onClose }: { target: LensTarget; onClose: () => void }) {
+export default function LensPanel({ target, onClose, closing }: { target: LensTarget; onClose: () => void; closing?: boolean }) {
   const editing = !!target.itemId;
   const [lens, setLens] = useState(target.lens ?? "");
   const [tint, setTint] = useState(tintOf(target.extras ?? []));
@@ -68,6 +68,9 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
   const steps = noRx ? ["uso", "color", "resumen"] : ["uso", "receta", "color", "grosor", "resumen"];
   const stepN = steps.indexOf(STEP_OF[view]) + 1;
   const thumb = target.colors.find((c) => c.n === target.color)?.t ?? target.colors[0]?.t ?? "";
+  // Slide direction for the step animation, decided once per view change (back = a lower step number).
+  const moved = useRef({ view, n: stepN, dir: "fwd" });
+  if (moved.current.view !== view) moved.current = { view, n: stepN, dir: stepN < moved.current.n ? "back" : "fwd" };
 
   // Lock the page, Esc closes, focus the panel on open.
   useEffect(() => {
@@ -172,7 +175,7 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
   ];
 
   return (
-    <div className="lx" role="dialog" aria-modal="true" aria-labelledby="lx-title">
+    <div className="lx" role="dialog" aria-modal="true" aria-labelledby="lx-title" data-closing={closing || undefined}>
       <div className="lx-scrim" onClick={onClose} />
       <div className="lx-panel">
         <div className="lx-top">
@@ -189,6 +192,7 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
             {thumb && <img src={thumb} alt="" width={120} height={60} />}
             <p><strong>Lentes {target.name}</strong><span>{target.color} · {money(target.price)} sin graduación</span></p>
           </div>
+          <div className="lx-step" key={view} data-dir={moved.current.dir}>
           <h2 id="lx-title" className="lx-title" ref={title} tabIndex={-1}>{TITLES[view]}</h2>
 
           {view === "uso" && (
@@ -268,6 +272,7 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
               <p className="lx-price">Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar.</p>
             </>
           )}
+          </div>
         </div>
 
         {(view === "rx-typed" || view === "rx-photo" || view === "grosor" || view === "resumen") && (

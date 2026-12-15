@@ -4,6 +4,7 @@
 // browser only gets the slim filter data. Desktop: filters in a side column. Phone: a bottom sheet.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FilterFrame } from "@/lib/catalog";
+import { usePresence } from "@/lib/use-presence";
 import { CloseIcon } from "../Icons";
 
 type Group = "forma" | "material" | "color" | "precio";
@@ -35,6 +36,7 @@ export function CatalogBrowser({ frames, cards, groups }: { frames: FilterFrame[
   const [st, setSt] = useState<State>(EMPTY);
   const [sheet, setSheet] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const sheetFx = usePresence(sheet);
 
   useEffect(() => {
     setSt(readUrl(groups));
@@ -128,8 +130,8 @@ export function CatalogBrowser({ frames, cards, groups }: { frames: FilterFrame[
           </div>
         )}
       </div>
-      {sheet && (
-        <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      {sheetFx.mounted && (
+        <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-closing={sheetFx.closing || undefined}>
           <div className="menu-scrim" onClick={() => setSheet(false)} />
           <div className="sheet-panel" ref={sheetRef} tabIndex={-1}>
             <div className="drawer-head">
