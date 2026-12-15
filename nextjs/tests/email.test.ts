@@ -51,7 +51,7 @@ test("two emails: customer + internal, right payload and headers", async () => {
   assert.match(customer.subject, /LPV-AB2CD/);
   for (const t of [customer.text, customer.html]) {
     assert.match(t, /LPV-AB2CD/);
-    assert.match(t, /Lentes November, color Carey\. Progresivos · Filtro de luz azul · Más delgado · Antirreflejo\. Receta: OD: Esf -1\.25 Cil -0\.50 Eje 90 Adic \+2\.00 · OI: Esf -1\.00 Adic \+2\.00 · DP: 63\. Sin graduación: \$45/);
+    assert.match(t, /Lentes November, color Carey\. Progresivos · Filtro de luz azul · Más delgado · Antirreflejo\. Receta: OD: Esf -1\.25 Cil -0\.50 Eje 90 Adic \+2\.00 · OI: Esf -1\.00 Adic \+2\.00 · DP: 63\. Índice recomendado 1\.50\. Sin graduación: \$45/);
     assert.match(t, /Lentes Bandon, color Negro\. Visión sencilla · Transparente · Estándar\. Receta: Foto por WhatsApp\. Sin graduación: \$60 \(2 pares, \$30 c\/u\)/);
     assert.match(t, /WhatsApp/);
     assert.match(t, /2 a 3 semanas/);

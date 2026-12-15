@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addItem, describeRx, getItems, money, updateItem, type PairRx } from "@/lib/cart";
 import type { LensTarget } from "@/lib/lens-panel";
-import { LENSES, LENSES_WITH_ADD, THICKNESS, TINTS, extraLabel, lensExtras, lensLabel, otherExtras, thickLabel, thickOf, tintLabel, tintOf, type RxMode } from "@/lib/store";
+import { LENSES, LENSES_WITH_ADD, THICKNESS, TINTS, extraLabel, lensExtras, lensIndexFor, thickAllowed, lensLabel, otherExtras, thickLabel, thickOf, tintLabel, tintOf, type RxMode } from "@/lib/store";
 import { prunePhotos, savePhoto, getPhoto } from "@/lib/rx-photo";
 import { track } from "@/lib/tracking";
 import { MESSAGES } from "@/lib/whatsapp";
@@ -31,10 +31,10 @@ const RX_METHODS: { id: Exclude<RxMode, "none">; label: string; hint: string }[]
   { id: "whatsapp", label: "Enviarla después por WhatsApp", hint: "Siga con el pedido y nos la manda en el chat." },
 ];
 
-function Option({ label, hint, on, onPick }: { label: string; hint: string; on: boolean; onPick: () => void }) {
+function Option({ label, hint, on, onPick, off }: { label: string; hint: string; on: boolean; onPick: () => void; off?: string }) {
   return (
-    <button type="button" className={`lx-opt${on ? " is-on" : ""}`} aria-pressed={on} onClick={onPick}>
-      <span className="lx-opt-text"><span className="lx-opt-name">{label}</span><span className="lx-opt-hint">{hint}</span></span>
+    <button type="button" className={`lx-opt${on ? " is-on" : ""}`} aria-pressed={on} onClick={onPick} disabled={!!off}>
+      <span className="lx-opt-text"><span className="lx-opt-name">{label}</span><span className="lx-opt-hint">{off || hint}</span></span>
       <span className="lx-opt-mark" aria-hidden="true">{on ? <CheckIcon size={18} /> : <ChevronIcon size={18} />}</span>
     </button>
   );
@@ -60,6 +60,11 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
   const noRx = lens === "sinreceta";
   const kept = otherExtras(target.extras ?? []).filter((e) => e !== "antirreflejo");
   const needAdd = LENSES_WITH_ADD.includes(lens);
+  // A typed receta decides the thinnest lens (EyeBuyDirect's index rule, lensIndexFor in lib/store). The pick is
+  // raised to it without overwriting what the customer chose, so a weaker receta later brings their choice back.
+  const minThick = !noRx && mode === "typed" && !rxErrors(rx, needAdd).length ? lensIndexFor(readRx(rx, needAdd)).min : "estandar";
+  const forced = minThick !== "estandar";
+  const thickNow = thickAllowed(minThick, thick) ? thick : minThick;
   const steps = noRx ? ["uso", "color", "resumen"] : ["uso", "receta", "color", "grosor", "resumen"];
   const stepN = steps.indexOf(STEP_OF[view]) + 1;
   const thumb = target.colors.find((c) => c.n === target.color)?.t ?? target.colors[0]?.t ?? "";
@@ -145,7 +150,7 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
     return { prescription: m, rx: m === "typed" ? readRx(rx, needAdd) : null, for: target.rx?.for ?? "" };
   };
   const finish = async () => {
-    const extras = lensExtras(tint, noRx ? "estandar" : thick, [...kept, ...(ar && !noRx ? ["antirreflejo"] : [])]);
+    const extras = lensExtras(tint, noRx ? "estandar" : thickNow, [...kept, ...(ar && !noRx ? ["antirreflejo"] : [])]);
     const r = pairRx();
     let id = target.itemId ?? "";
     if (id) updateItem(id, { lens, extras, rx: r });
@@ -163,7 +168,7 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
     { v: "uso", k: "Uso", val: lens === "nose" ? "No estoy seguro" : lensLabel(lens) },
     ...(noRx ? [] : [{ v: "receta" as View, k: "Receta", val: rxSummary() }]),
     { v: "color", k: "Color del lente", val: tintLabel(tint) },
-    ...(noRx ? [] : [{ v: "grosor" as View, k: "Grosor", val: `${thickLabel(thick)}${ar ? " · con antirreflejo" : ""}` }]),
+    ...(noRx ? [] : [{ v: "grosor" as View, k: "Grosor", val: `${thickLabel(thickNow)}${ar ? " · con antirreflejo" : ""}` }]),
   ];
 
   return (
@@ -232,9 +237,13 @@ export default function LensPanel({ target, onClose }: { target: LensTarget; onC
           {view === "grosor" && (
             <>
               <div className="lx-opts">
-                {THICKNESS.map((t) => <Option key={t.id} label={t.label} hint={t.hint} on={thick === t.id} onPick={() => setThick(t.id)} />)}
+                {THICKNESS.map((t) => (
+                  <Option key={t.id} label={t.label} hint={t.hint} on={thickNow === t.id} onPick={() => setThick(t.id)}
+                    off={thickAllowed(minThick, t.id) ? undefined : "No disponible para su receta"} />
+                ))}
               </div>
-              <p className="lx-note">Las recetas fuertes pueden necesitar un lente más delgado. Se lo confirmamos por WhatsApp.</p>
+              {forced && <p className="lx-price">Por su receta le recomendamos lentes más delgados.</p>}
+              {mode !== "typed" && <p className="lx-note">Las recetas fuertes pueden necesitar un lente más delgado. Se lo confirmamos por WhatsApp.</p>}
               <label className="lx-check">
                 <input type="checkbox" checked={ar} onChange={(e) => setAr(e.currentTarget.checked)} />
                 <span><strong>Agregar antirreflejo</strong><small>Opcional. Menos reflejos de noche, al manejar y en pantallas.</small></span>

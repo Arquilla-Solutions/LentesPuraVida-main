@@ -13,15 +13,15 @@ Spec: EyeBuyDirect's flow in `/workspace/research/ebd-flow/`. Screenshots of the
 2. **Lens panel** (`src/components/lens/`), like EyeBuyDirect's: right panel 480px with the page dimmed on desktop,
    full screen on phones. Frame thumbnail + name + color + frame price on top, "Paso x de 5" with a bar, Atrás, Cerrar.
    - Uso: Visión sencilla, Lectura, Progresivos, Sin receta, No estoy seguro (big cards, tap = next).
-   - Receta (skipped for Sin receta): Escribirla ahora (OD/OI table with Esfera, Cilindro, Eje from the existing
-     EyeBuyDirect ranges; ADD row only for Progresivos and Lectura; DP with "Tengo 2 números de DP"), Subir foto de
+   - Receta (skipped for Sin receta): Escribirla ahora (OD/OI table with Esfera, Cilindro, Eje in EyeBuyDirect's
+     wizard ranges, see the addendum below; ADD row only for Progresivos and Lectura; DP with "Tengo 2 números de DP"), Subir foto de
      la receta, or Enviarla después por WhatsApp. Validation: eje required with cilindro (eje disabled without it),
      ADD required for progresivos/lectura, both DP numbers when "2 números", an all-zero receta refused; a soft
      warning (not blocking) when one eye is + and the other −, or the eyes differ by 3 or more.
    - Color del lente: Transparente, Filtro de luz azul, Fotocromáticos, Sol / tinte.
-   - Grosor (skipped for Sin receta): Estándar, Más delgado, Ultra delgado, the one note ("Las recetas fuertes pueden
-     necesitar un lente más delgado. Se lo confirmamos por WhatsApp."), and an optional "Agregar antirreflejo"
-     checkbox (see open question 1).
+   - Grosor (skipped for Sin receta): Estándar, Más delgado, Ultra delgado, driven by a typed receta (addendum
+     below); for a photo or "después" receta the one note ("Las recetas fuertes pueden necesitar un lente más
+     delgado. Se lo confirmamos por WhatsApp."). Plus an optional "Agregar antirreflejo" checkbox (open question 1).
    - Resumen: every choice as a row; tapping a row jumps to that step and comes back to the summary. The one price
      line: "Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar." Then Agregar al carrito
      (or Guardar cambios when editing). No lens price anywhere.
@@ -92,7 +92,7 @@ Removed: `src/components/cart/{LensPicker,SecondPair}.tsx`, `src/components/chec
 |---|---|
 | `npm run build` | pass |
 | `npm run typecheck` | pass |
-| `npm test` | 86/86 pass (was 77; new: lens panel choices, one color/one thickness, photo mode, sin receta, district/address, email per-pair lines) |
+| `npm test` | 92/92 pass after the addendum (86 before it, 77 on `nextjs`; new: lens panel choices, one color/one thickness, photo mode, sin receta, district/address, email per-pair lines) |
 | `npm run test:urls` | pass |
 | `npm run test:seo` | pass |
 | `scripts/flow-shots.mjs` (390 + 1440) | no page errors, no horizontal overflow; 2 LOCAL orders saved (201): LPV-M93S4, LPV-2CPPM |
@@ -105,6 +105,35 @@ the address in their columns. Server log: `order email skipped ... reason=no RES
 `npm run start` makes local requests look like lentespuravida.com and the Turnstile TEST secret is (correctly)
 refused: every local order answers 403 "turnstile". Start it with
 `npm run start -- --port 8797 --local-upstream localhost:8797` and browse `http://localhost:8797`.
+
+## Addendum (2026-12-15, same day): EyeBuyDirect ranges and the thickness rule
+
+- **Ranges** (form and server validator, one list `RX` in `src/lib/store.ts`): Esfera -16.00 to +12.00 by 0.25 (0
+  shows as "0.00 / Plano"), Cilindro -6.00 to +6.00 by 0.25, Eje 0 to 180 (required when cilindro is not 0), Adición
+  +0.75 to +8.00 by 0.25, DP 46 to 80, and with "Tengo 2 números" 23 to 40 per eye by 0.5. Before: Esfera down to
+  -20, Eje from 1, Adición to +3.50, DP 50 to 79, half DP 25 to 40.
+- **Thickness rule**, one pure function `lensIndexFor()` in `src/lib/store.ts` (tests: `tests/lens-index.test.ts`, edge
+  values 2.25, 2.50, 4.00, 4.25, 6.75, 7.00, 9.00, 9.25, CYL ±4.00 and ±4.25). Strength = the larger of |SPH| and
+  |SPH+CYL| over both eyes. Index: up to 2.25 → 1.50, 2.50 to 4.00 → 1.59, 4.25 to 6.75 → 1.60, 7.00 to 9.00 → 1.67,
+  9.25 and up or |CYL| over 4.00 → 1.74. Thinnest allowed option: 1.50/1.59 Estándar, 1.60/1.67 Más delgado, 1.74
+  Ultra delgado.
+- **Panel:** with a typed receta, options thinner than allowed are greyed out ("No disponible para su receta") and the
+  pick is raised to the thinnest allowed one (the customer's own pick is kept underneath, so a weaker receta after an
+  edit brings it back). Only when something is forced: "Por su receta le recomendamos lentes más delgados." Photo or
+  "después": nothing forced, Estándar default, the existing WhatsApp note. No prices.
+- **Server:** the validator re-checks the rule (a too-thin pick for a typed receta is refused, 400 "extras thickness
+  too thin for receta"), and stores the computed index in the pair's `rx_override_json` as `lens_index` (computed on
+  the server; the browser cannot send it). Email: "Receta: ... Índice recomendado 1.67". Board: "Receta · Índice
+  recomendado 1.67" on the pair. Old cart lines snap to the allowed thickness on read.
+- Verified: local order LPV-8NW55 stored `"lens_index":"1.50"` on the typed pair, none on the photo pair.
+
+## Screenshots (`/workspace/research/lpv-new-flow/`, 390 and 1440 unless noted)
+
+01 product · 02 product full page · 03 uso · 04 receta (método) · 05 receta escrita · 06 color · 07 grosor (receta
+suave, nada forzado) · 08 resumen · 09 receta foto · 10 cart drawer, 2 pares · 11 Editar lentes desde el carrito ·
+12 /carrito, 2 pares · 13 checkout contacto · 14 entrega · 15 confirmar · 16 confirmación (pedido local real) ·
+17 menú Todos los lentes (1440) · 18 menú Tipos de lentes (1440) · 19 menú del teléfono abierto (390) ·
+20 grosor con receta fuerte (SPH -6.50: Estándar no disponible, Más delgado escogido, la línea de recomendación).
 
 ## Left open
 

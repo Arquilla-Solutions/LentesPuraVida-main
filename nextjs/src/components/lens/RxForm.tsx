@@ -84,7 +84,7 @@ export function RxForm({ value, onChange, needAdd, errors }: { value: RxState; o
           <div key={eye.id} className="rxf-row">
             <span className="rxf-eye"><strong>{eye.short}</strong><small>{eye.name}</small></span>
             <select aria-label={`Esfera, ojo ${eye.name}`} value={value[eye.id].sph} onChange={(e) => setEye(eye.id, { sph: e.currentTarget.value })}>
-              {RX.sph.map((v) => <option key={v} value={String(v)}>{signed(v)}</option>)}
+              {RX.sph.map((v) => <option key={v} value={String(v)}>{v === 0 ? "0.00 / Plano" : signed(v)}</option>)}
             </select>
             <select aria-label={`Cilindro, ojo ${eye.name}`} value={value[eye.id].cyl} onChange={(e) => setEye(eye.id, { cyl: e.currentTarget.value })}>
               {RX.cyl.map((v) => <option key={v} value={String(v)}>{signed(v)}</option>)}

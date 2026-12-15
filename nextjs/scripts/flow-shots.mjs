@@ -40,7 +40,7 @@ for (const s of SIZES) {
   const ORDER = ["product", "product_full", "lens_1_uso", "lens_2_receta", "lens_3_receta-escrita", "lens_4_color", "lens_5_grosor",
     "lens_6_resumen", "lens_7_receta-foto", "cart_drawer_2-pares", "lens_8_editar-desde-carrito", "cart_page_2-pares",
     "checkout_1_contacto", "checkout_2_entrega", "checkout_3_confirmar", "confirmacion", "menu_todos-los-lentes",
-    "menu_tipos-de-lentes", "menu_open_todos"];
+    "menu_tipos-de-lentes", "menu_open_todos", "lens_9_grosor-receta-fuerte"];
   const shot = async (what, full = false) => {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(350);
@@ -152,6 +152,18 @@ for (const s of SIZES) {
   await page.waitForURL(/\/pedido-recibido/, { timeout: 30000 });
   await page.locator("[data-ref]").waitFor();
   await shot("confirmacion", true);
+
+  // Strong receta (SPH -6.50): Grosor preselects Más delgado, Estándar greyed out, one plain line. Not added to the cart.
+  await page.goto(`${BASE}/lentes/november`, { waitUntil: "networkidle" });
+  await page.locator(".buy .btn-primary").click();
+  await panel.waitFor();
+  await pick("Visión sencilla");
+  await pick("Escribirla ahora");
+  await panel.getByLabel("Esfera, ojo derecho").selectOption("-6.5");
+  await panel.getByLabel("Esfera, ojo izquierdo").selectOption("-6");
+  await panel.getByRole("button", { name: "Guardar receta y seguir" }).click();
+  await pick("Transparente");
+  await shot("lens_9_grosor-receta-fuerte");
   await ctx.close();
 }
 await browser.close();

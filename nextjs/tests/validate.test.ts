@@ -110,7 +110,7 @@ test("receta per pair: good overrides pass, missing means the order's receta", (
     { prescription: "none" },
   ));
   assert.equal(o.items[0].rx_override, null);
-  assert.deepEqual(o.items[1].rx_override, { prescription: "typed", rx: reading, for: "Mamá" });
+  assert.deepEqual(o.items[1].rx_override, { prescription: "typed", rx: reading, for: "Mamá", lens_index: "1.50" });
   assert.deepEqual(o.items[2].rx_override, { prescription: "whatsapp", rx: null, for: "" });
   assert.deepEqual(o.items[3].rx_override, { prescription: "none", rx: null, for: "" });
   assert.equal(validateOrder(withPairs(null)).items[1].rx_override, null);
@@ -144,7 +144,7 @@ test("receta per pair: 'para quién' max 40 characters", () => {
 test("receta per pair: the biggest real order still fits in 16 KB", () => {
   const full = { prescription: "typed", rx: { ...reading, od: { sph: -12, cyl: -6, axis: 180, add: 3.5 }, pd: { right: 35.5, left: 35.5 } }, for: "Á".repeat(40) };
   const b = withPairs(...Array(9).fill(full));
-  b.items.forEach((i: any) => { i.frame = "x".repeat(60); i.extras = ["azul"]; });
+  b.items.forEach((i: any) => { i.frame = "x".repeat(60); i.extras = ["azul", "ultradelgado"]; });
   const big = { ...b, name: "María José Pérez Rodríguez de la Cruz", turnstile: "t".repeat(2048), utm_source: "s".repeat(120), utm_medium: "m".repeat(120), utm_campaign: "c".repeat(120), utm_content: "x".repeat(120), utm_term: "t".repeat(120), fbclid: "f".repeat(120), gclid: "g".repeat(120), landing: "/" + "l".repeat(119), page: "/checkout" };
   assert.equal(validateOrder(big).items.length, 10);
   // Size with every color at the validator's 40-character maximum (longer than any real color).
@@ -206,4 +206,41 @@ test("district and address are optional, cleaned and capped", () => {
   rejects({ ...base(), district: "x".repeat(81) }, /district length/);
   rejects({ ...base(), address_line: "x".repeat(301) }, /address_line length/);
   rejects({ ...base(), address_line: "<script>" }, /address_line characters/);
+});
+
+// ---------- EyeBuyDirect ranges and the thickness rule (2026-12-15 addendum) ----------
+const typedPair = (rx: unknown, extras: string[] = []) => ({ ...base(), items: [{ ...base().items[0], lens: "sencilla", extras, rx_override: { prescription: "typed", rx } }] });
+const rxOf = (sph: number, cyl = 0, more: Record<string, unknown> = {}) => ({ od: { sph, cyl, axis: cyl ? 90 : null, add: null }, oi: { sph: 0, cyl: 0, axis: null, add: null }, pd: { single: 63 }, ...more });
+
+test("receta ranges: SPH -16 to +12, CYL ±6, eje 0 to 180, ADD to +8, DP 46 to 80, half DP 23 to 40", () => {
+  validateOrder(typedPair(rxOf(12), ["ultradelgado"]));
+  validateOrder(typedPair(rxOf(-16), ["ultradelgado"]));
+  rejects(typedPair(rxOf(-16.25), ["ultradelgado"]), /sph/);
+  rejects(typedPair(rxOf(12.25), ["ultradelgado"]), /sph/);
+  rejects(typedPair(rxOf(0, -6.25), ["ultradelgado"]), /cyl/);
+  const ax0 = rxOf(-1, -0.5); (ax0.od as any).axis = 0; validateOrder(typedPair(ax0));
+  const ax181 = rxOf(-1, -0.5); (ax181.od as any).axis = 181; rejects(typedPair(ax181), /axis/);
+  const add8 = rxOf(1); (add8.od as any).add = 8; validateOrder(typedPair(add8));
+  const add825 = rxOf(1); (add825.od as any).add = 8.25; rejects(typedPair(add825), /add/);
+  validateOrder(typedPair(rxOf(-1, 0, { pd: { single: 46 } })));
+  validateOrder(typedPair(rxOf(-1, 0, { pd: { single: 80 } })));
+  rejects(typedPair(rxOf(-1, 0, { pd: { single: 45 } })), /pd/);
+  rejects(typedPair(rxOf(-1, 0, { pd: { single: 81 } })), /pd/);
+  validateOrder(typedPair(rxOf(-1, 0, { pd: { right: 23, left: 40 } })));
+  rejects(typedPair(rxOf(-1, 0, { pd: { right: 22.5, left: 30 } })), /pd/);
+});
+test("thickness must match the receta's lens index, and the index is stored", () => {
+  assert.equal(validateOrder(typedPair(rxOf(-4))).items[0].rx_override?.lens_index, "1.59");
+  rejects(typedPair(rxOf(-4.25)), /too thin/);
+  assert.equal(validateOrder(typedPair(rxOf(-4.25), ["delgado"])).items[0].rx_override?.lens_index, "1.60");
+  validateOrder(typedPair(rxOf(-9), ["altoindice"])); // older "alto índice" counts as más delgado
+  assert.equal(validateOrder(typedPair(rxOf(-9), ["ultradelgado"])).items[0].rx_override?.lens_index, "1.67");
+  rejects(typedPair(rxOf(-9.25), ["delgado"]), /too thin/);
+  rejects(typedPair(rxOf(0, -4.25), ["delgado"]), /too thin/);
+  assert.equal(validateOrder(typedPair(rxOf(0, -4.25), ["ultradelgado"])).items[0].rx_override?.lens_index, "1.74");
+  // Photo or later: nothing forced, no index.
+  const photo = validateOrder({ ...base(), items: [{ ...base().items[0], extras: [], rx_override: { prescription: "photo" } }] });
+  assert.equal(photo.items[0].rx_override?.lens_index, undefined);
+  // The browser cannot send its own index.
+  rejects({ ...base(), items: [{ ...base().items[0], rx_override: { prescription: "typed", rx: rxOf(-1), lens_index: "1.50" } }] }, /unknown/);
 });

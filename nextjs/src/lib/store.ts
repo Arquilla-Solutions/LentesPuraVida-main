@@ -82,16 +82,38 @@ const steps = (from: number, to: number, step: number) => {
   return out;
 };
 export const signed = (v: number) => (v === 0 ? "0.00" : `${v > 0 ? "+" : "-"}${Math.abs(v).toFixed(2)}`);
+// EyeBuyDirect's wizard limits (2026-12-15 research). Same lists in the form and in the server validator.
 export const RX = {
-  sph: steps(-20, 12, 0.25).reverse(), // +12.00 at the top, like the supplier's form
+  sph: steps(-16, 12, 0.25).reverse(), // +12.00 at the top, like the supplier's form
   cyl: steps(-6, 6, 0.25).reverse(),
-  axis: steps(1, 180, 1),
-  add: steps(0.75, 3.5, 0.25),
-  pd: steps(50, 79, 1),
-  pdHalf: steps(25, 40, 0.5),
+  axis: steps(0, 180, 1),
+  add: steps(0.75, 8, 0.25),
+  pd: steps(46, 80, 1),
+  pdHalf: steps(23, 40, 0.5), // "Tengo 2 números": one eye each, half of the single range
 };
 /** Lens types that need the "Adición" value. */
 export const LENSES_WITH_ADD = ["progresivos", "lectura"];
+
+/** Lens index EyeBuyDirect forces for a receta, and the thinnest of our options that index allows. */
+export type LensIndex = "1.50" | "1.59" | "1.60" | "1.67" | "1.74";
+const MIN_THICK: Record<LensIndex, "estandar" | "delgado" | "ultradelgado"> = {
+  "1.50": "estandar", "1.59": "estandar", "1.60": "delgado", "1.67": "delgado", "1.74": "ultradelgado",
+};
+const THICK_ORDER = ["estandar", "delgado", "ultradelgado"];
+/**
+ * Strength = the larger of |SPH| and |SPH + CYL| over both eyes. Up to 2.25: 1.50; 2.50 to 4.00: 1.59;
+ * 4.25 to 6.75: 1.60; 7.00 to 9.00: 1.67; 9.25 and up, or |CYL| over 4.00 in either eye: 1.74.
+ */
+export function lensIndexFor(rx: Pick<RxTyped, "od" | "oi">): { strength: number; index: LensIndex; min: "estandar" | "delgado" | "ultradelgado" } {
+  const eyes = [rx.od, rx.oi];
+  const strength = Math.max(...eyes.map((e) => Math.max(Math.abs(e.sph), Math.abs(e.sph + e.cyl))));
+  const s = Math.round(strength * 100) / 100;
+  const index: LensIndex = s >= 9.25 || eyes.some((e) => Math.abs(e.cyl) > 4) ? "1.74"
+    : s >= 7 ? "1.67" : s >= 4.25 ? "1.60" : s >= 2.5 ? "1.59" : "1.50";
+  return { strength: s, index, min: MIN_THICK[index] };
+}
+/** Thickness options a receta allows (everything from the thinnest required up). */
+export const thickAllowed = (min: string, id: string) => THICK_ORDER.indexOf(id) >= THICK_ORDER.indexOf(min);
 
 /** How a pair's receta arrives. "photo" = the customer chose to send a photo (it travels by WhatsApp). */
 export type RxMode = "typed" | "photo" | "whatsapp" | "none";

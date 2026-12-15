@@ -347,7 +347,8 @@
       const r = i.rx_override;
       if (!r) return h("p", { class: "pair-rx pair-rx--main", text: "Receta del pedido" });
       return h("div", { class: "pair-rx" },
-        h("p", { class: "pair-rx-head" }, h("b", { text: allOwn ? "Receta" : "Su propia receta" }), r.for ? h("span", { text: ` · Para: ${r.for}` }) : null),
+        h("p", { class: "pair-rx-head" }, h("b", { text: allOwn ? "Receta" : "Su propia receta" }), r.for ? h("span", { text: ` · Para: ${r.for}` }) : null,
+          r.lens_index ? h("span", { text: ` · Índice recomendado ${r.lens_index}` }) : null),
         rxBlock(r.prescription, r.rx, `Par ${n + 1}`, i.lens),
       );
     };

@@ -20,7 +20,10 @@ const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 export function pairRxText(i: CleanOrder["items"][number], order: Pick<CleanOrder, "prescription" | "rx">): string {
   const r = i.rx_override ?? { prescription: order.prescription, rx: order.rx, for: "" };
   const who = r.for ? ` (para ${r.for})` : "";
-  if (i.lens !== "sinreceta" && r.prescription === "typed" && r.rx) return `Receta${who}: ${rxLines(r.rx).join(" · ")}`;
+  if (i.lens !== "sinreceta" && r.prescription === "typed" && r.rx) {
+    const idx = "lens_index" in r && r.lens_index ? `. Índice recomendado ${r.lens_index}` : "";
+    return `Receta${who}: ${rxLines(r.rx).join(" · ")}${idx}`;
+  }
   return `Receta${who}: ${rxModeText(r.prescription, i.lens)}`;
 }
 

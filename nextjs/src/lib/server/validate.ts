@@ -3,7 +3,7 @@
 // Ported from ../functions/_lib/validate.ts (Astro site). Same contract plus additive fields: optional `email`,
 // `district` and `address_line` (existing columns), lens use "sinreceta", lens color/thickness extras, and a
 // per-pair receta mode "photo" (only inside rx_override, which is JSON; the orders.prescription CHECK is unchanged).
-import { EXTRAS, LENSES, PAYMENTS, PROVINCES, RX } from "../store.ts";
+import { EXTRAS, LENSES, PAYMENTS, PROVINCES, RX, lensIndexFor, thickAllowed, thickLabel, thickOf, type LensIndex } from "../store.ts";
 import { PRICE_LIST } from "../../data/price-list.generated.ts";
 
 const findBySlug = (slug: string) => {
@@ -94,7 +94,8 @@ export function validateRx(v: unknown, where = "rx"): RxTyped {
 export type RxMode = "typed" | "whatsapp" | "none";
 /** A pair's own receta. The lens panel sends one for every pair; "photo" = a photo that comes by WhatsApp. */
 export type PairRxMode = RxMode | "photo";
-export interface RxOverride { prescription: PairRxMode; rx: RxTyped | null; for: string }
+/** `lens_index` is computed here from a typed receta (never taken from the browser) and stored for the board and email. */
+export interface RxOverride { prescription: PairRxMode; rx: RxTyped | null; for: string; lens_index?: LensIndex }
 const PAIR_MODES: readonly string[] = ["typed", "photo", "whatsapp", "none"];
 const FOR = /^[\p{L}\p{M}\p{N} .,'()-]*$/u; // keep in step with the checkout's filter
 
@@ -108,7 +109,7 @@ function rxOverride(v: unknown, where: string): RxOverride {
   else if (o.rx != null) bad(`${where}.rx only with typed prescription`);
   const who = optText(o.for, `${where}.for`, 40).replace(/\s+/g, " ");
   if (!FOR.test(who)) bad(`${where}.for characters`);
-  return { prescription: o.prescription as PairRxMode, rx, for: who };
+  return { prescription: o.prescription as PairRxMode, rx, for: who, ...(rx ? { lens_index: lensIndexFor(rx).index } : {}) };
 }
 
 export interface CleanItem {
@@ -156,6 +157,10 @@ function item(v: unknown, n: number): CleanItem {
   if (extras.filter((x) => THICK_EXTRAS.includes(x as string)).length > 1) bad(`${where}.extras thickness`);
   const rx_override = i.rx_override == null ? null : rxOverride(i.rx_override, `${where}.rx_override`);
   if (i.lens === "sinreceta" && rx_override && rx_override.prescription !== "none") bad(`${where}.rx_override sin receta`);
+  // Same rule as the lens panel: a strong typed receta cannot go with a lens thinner than its index allows.
+  if (rx_override?.rx && !thickAllowed(lensIndexFor(rx_override.rx).min, thickOf(extras as string[]))) {
+    bad(`${where}.extras thickness too thin for receta (needs ${thickLabel(lensIndexFor(rx_override.rx).min)})`);
+  }
   return {
     slug: product.slug, frame: product.name, color, lens: i.lens as string, extras: extras as string[],
     qty: i.qty as number, frame_price: product.framePrice, rx_override,

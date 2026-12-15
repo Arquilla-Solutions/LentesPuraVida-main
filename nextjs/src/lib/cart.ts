@@ -4,7 +4,7 @@
 // own receta (`rx`), set in the lens panel. No DOM here: React components render it (useCart()).
 // The second-pair promo of the Astro cart is not ported: the offer is OFF (src/lib/offer.ts, unused).
 import { useSyncExternalStore } from "react";
-import { lensSummary, rxLines, rxModeText, signed, thickOf, tintOf, lensExtras, type RxMode, type RxTyped } from "./store";
+import { lensIndexFor, lensSummary, rxLines, rxModeText, signed, thickAllowed, thickOf, tintOf, lensExtras, type RxMode, type RxTyped } from "./store";
 export type { RxMode, RxTyped } from "./store";
 
 export interface CartColor { n: string; t: string; b: string } // name, thumbnail url, swatch css
@@ -43,7 +43,10 @@ function migrate(i: CartItem): CartItem {
     : ok ? { prescription: r!.prescription as RxMode, rx: r!.prescription === "typed" ? r!.rx ?? null : null, for: typeof r!.for === "string" ? r!.for : "" }
     : { prescription: "whatsapp", rx: null, for: "" };
   if (rx.prescription === "typed" && !rx.rx) rx.prescription = "whatsapp";
-  return { ...i, extras: lensExtras(tintOf(extras), thickOf(extras), extras), rx, qty: Math.max(1, Math.min(MAX_QTY, Number(i.qty) || 1)) };
+  // A strong typed receta needs at least its lens index's thickness (the server checks the same rule).
+  const min = rx.prescription === "typed" && rx.rx ? lensIndexFor(rx.rx).min : "estandar";
+  const thick = thickAllowed(min, thickOf(extras)) ? thickOf(extras) : min;
+  return { ...i, extras: lensExtras(tintOf(extras), thick, extras), rx, qty: Math.max(1, Math.min(MAX_QTY, Number(i.qty) || 1)) };
 }
 
 export function getItems(): CartItem[] {
