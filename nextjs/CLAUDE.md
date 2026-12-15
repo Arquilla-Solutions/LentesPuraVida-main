@@ -25,6 +25,7 @@ and is the reference for copy, data, components, the /api/order contract, D1 sch
   Lens options never show a price. The total is quoted by a person over WhatsApp.
 - Keep: the six testimonials, store rating 4,9, "Hecho en EE.UU.", the $10 exam promo, free shipping over $300.
 - No per-frame supplier review counts (no "4.8/5 (1,299 reviews)" per frame). No claims we can't back.
+- Exception (Sebastian, Dec 15 2026): KEEP the existing Pexels people photos on the home banners and promo tiles. Do not swap or remove them.
 - NO stock or people photos. Frame-only photos (front, side, top). Never use the "on man" / "on woman" / "men" /
   "woman" files.
 
