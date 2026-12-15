@@ -43,6 +43,12 @@ for (const s of SIZES) {
     "menu_tipos-de-lentes", "menu_open_todos", "lens_9_grosor-receta-fuerte"];
   const shot = async (what, full = false) => {
     await page.evaluate(() => document.fonts.ready);
+    // Full-page shots: show every scroll-reveal block (a real visitor sees them fade in while scrolling).
+    if (full) await page.evaluate(async () => {
+      document.querySelectorAll(".rv").forEach((el) => el.classList.add("is-in"));
+      document.querySelectorAll("img[loading=lazy]").forEach((img) => { img.loading = "eager"; });
+      await Promise.all([...document.images].map((img) => img.complete || new Promise((r) => { img.onload = img.onerror = r; })));
+    });
     await page.waitForTimeout(350);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (overflow > 0) problems.push(`[${what}-${s.name}] horizontal overflow ${overflow}px`);

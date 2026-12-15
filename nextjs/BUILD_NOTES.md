@@ -1,5 +1,24 @@
 # Lentes Pura Vida on Next.js (vinext, Cloudflare Workers): build notes
 
+> 2026-12-15, branch `ui-polish-dec15` (from `checkout-steps-dec15`): full visual polish pass. Plan, design system
+> and the numbered list of what was found and changed: `UI_POLISH_PLAN.md`. Look and motion only: no copy, flow,
+> order, API, Turnstile, email or tracking change.
+> - Brand applied: every filled button is green #06633C with white text (white with green text on green bands).
+>   Amber/orange (#F5A524, #E39212) is gone from buttons, badges, tiles and notes. Gold only for review stars
+>   (`--color-star` #B07A0A, light #E8C97A on the footer). Navy #13162A text, warm cream #F7F4EF surfaces.
+> - Type: Figtree only (self-hosted), weights 400/600/700, body 17px, nothing under 14px. Gutter 20px on phones.
+>   Radii 8/12/16. Fields 52px, tap targets 44px or more.
+> - Motion (off under reduced motion): scroll reveal for sections and cards (`.rv`, SiteRuntime; only below the
+>   first screen, so nothing blinks and filtered cards are never hidden), lens panel steps slide by direction,
+>   drawer / phone menu / filter sheet / lens panel animate open AND close (`src/lib/use-presence.ts`), button lift
+>   and 0.98 press, swatch pop, mega menu fade.
+> - Phone product page: thumbnails hidden under 1024px (swipe + dots stay), photo 3:2, so price, colors and
+>   "Escoger lentes" fit the first screen; the sticky bar is one line.
+> - Screenshots: `scripts/ui-shots.mjs` (every page, menus, filter sheet, sticky bar, zoom) + `scripts/flow-shots.mjs`
+>   (lens panel, cart, checkout, confirmation; one LOCAL order per width). Before/after at 390 (2x) and 1440:
+>   `/workspace/research/ui-polish-dec15/{before,after}/`. Build, typecheck, `npm test` 92/92 pass; no page errors,
+>   no horizontal overflow; no "armaz", "montura", "rastre" or "tracking" in rendered copy.
+
 > 2026-12-15, branch `checkout-steps-dec15`: product page, lens panel, cart, 3-step checkout and top menu rebuilt
 > EyeBuyDirect style. What changed and how per-pair lens data maps to the order: `CHECKOUT_STEPS_NOTES.md`.
 > Sections below that describe the old buy box (lens radios + extras) and the one-page checkout are superseded.
