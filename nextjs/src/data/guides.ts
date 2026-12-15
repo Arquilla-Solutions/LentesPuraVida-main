@@ -80,7 +80,7 @@ export const GUIDES: Guide[] = [
         steps: [
           { h: "Escoja sus lentes", p: "Vea los modelos y agregue el que le guste al carrito." },
           { h: "Marque filtro de luz azul", p: "En las opciones del lente. Si quiere, súmele antirreflejo." },
-          { h: "Mándenos su receta", p: "Escríbala al confirmar el pedido o mándela en foto por WhatsApp." },
+          { h: "Mándenos su receta", p: "Escríbala al escoger sus lentes o mándela en foto por WhatsApp." },
           { h: "Reciba el total por WhatsApp", p: "Una persona le cotiza lentes, extras y envío en un solo precio." },
         ],
       },
@@ -88,7 +88,7 @@ export const GUIDES: Guide[] = [
     faq: [
       { id: "sin-aumento", q: "¿Hacen lentes de luz azul sin aumento?", a: "Nuestros lentes se hacen con receta. Si usted no usa graduación y quiere lentes con filtro de luz azul, escríbanos por WhatsApp y le decimos qué se puede hacer." },
       { id: "color", q: "¿El filtro de luz azul se nota en el lente?", a: "Algunos filtros dejan un reflejo azulado o un tono muy leve, sobre todo con ciertas luces. A la mayoría de las personas no les molesta." },
-      { id: "combinar", q: "¿Se puede combinar con antirreflejo o fotocromáticos?", a: "Sí. En el carrito puede marcar filtro de luz azul junto con antirreflejo o fotocromáticos. Lo único que no va junto es fotocromáticos con polarizados. Le confirmamos la combinación en la cotización." },
+      { id: "combinar", q: "¿Se puede combinar con antirreflejo o fotocromáticos?", a: "Sí. Al escoger sus lentes puede pedir filtro de luz azul o fotocromáticos y agregarle antirreflejo. Si quiere luz azul y fotocromáticos juntos, díganos por WhatsApp. Le confirmamos la combinación en la cotización." },
       { id: "precio", q: "¿Cuánto cuesta el filtro de luz azul?", a: "Depende de su receta y del tipo de lente. Los extras no tienen un precio fijo en la página porque cada receta es distinta: una persona le manda el total por WhatsApp antes de cobrarle nada." },
     ],
     related: ["/lentes-y-tratamientos/antirreflejo", "/lentes-y-tratamientos/fotocromaticos", "/guias/como-leer-su-receta", "/guias/precio-de-lentes-graduados-en-costa-rica"],
@@ -181,7 +181,7 @@ export const GUIDES: Guide[] = [
         h2: "¿Vale la pena el antirreflejo?",
         p: [
           "Si usa los lentes todo el día, maneja de noche o trabaja con pantallas, la mayoría de las personas lo nota desde el primer día. Si solo usa lentes para leer un rato, puede vivir sin él.",
-          "Al confirmar el pedido puede agregar antirreflejo a todos sus pares de una vez.",
+          "Al escoger sus lentes puede agregar antirreflejo a cada par.",
         ],
       },
       {
@@ -201,7 +201,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     faq: [
-      { id: "incluido", q: "¿El antirreflejo viene incluido?", a: "Todos nuestros lentes traen anti-rayones y protección UV. El antirreflejo es un extra opcional: lo marca en el carrito o al confirmar el pedido y se suma a la cotización." },
+      { id: "incluido", q: "¿El antirreflejo viene incluido?", a: "Todos nuestros lentes traen anti-rayones y protección UV. El antirreflejo es un extra opcional: lo marca al escoger sus lentes y se suma a la cotización." },
       { id: "noche", q: "¿El antirreflejo sirve para manejar de noche?", a: "Ayuda a ver con menos destellos de los focos y de las luces de la calle, por eso mucha gente lo pide para manejar de noche. No reemplaza una receta al día: si ve borroso de noche, hágase un examen de la vista." },
       { id: "combinar", q: "¿Se puede pedir con fotocromáticos o polarizados?", a: "Sí. El antirreflejo se puede combinar con filtro de luz azul, con fotocromáticos o con polarizados." },
     ],
@@ -417,7 +417,7 @@ export const GUIDES: Guide[] = [
           { h: "Copie los números con su signo", p: "Escriba la esfera, el cilindro y el eje tal como vienen, con el signo más (+) o menos (-) y los decimales." },
           { h: "Revise si hay adición", p: "Si la receta trae ADD, anótela: es para leer, bifocales o progresivos." },
           { h: "Anote la distancia pupilar", p: "Si viene en la receta, cópiela. Si no viene, puede medirla en casa o pedirnos ayuda." },
-          { h: "Escríbala al confirmar o mándenos una foto", p: "En el pedido puede escribir los números o mandarnos una foto clara por WhatsApp. Antes de pedir sus lentes, revisamos la receta con usted." },
+          { h: "Escríbala o mándenos una foto", p: "Al escoger sus lentes puede escribir los números o mandarnos una foto clara por WhatsApp. Antes de pedir sus lentes, revisamos la receta con usted." },
         ],
       },
       {
@@ -525,7 +525,7 @@ export const GUIDES: Guide[] = [
         steps: [
           { h: "Escoja sus lentes", p: "Cada modelo muestra su precio sin graduación." },
           { h: "Escoja el tipo de lente y los extras", p: "Marque solo lo que quiere." },
-          { h: "Mándenos su receta", p: "Escrita al confirmar el pedido o en foto por WhatsApp." },
+          { h: "Mándenos su receta", p: "Escrita al escoger sus lentes o en foto por WhatsApp." },
           { h: "Reciba un solo precio total", p: "Lentes, extras y envío. Paga por SINPE Móvil o transferencia solo si está de acuerdo." },
         ],
       },
@@ -794,7 +794,7 @@ export const SHAPES: ShapeLanding[] = [
     ],
     faq: [
       { id: "diferencia", q: "¿Qué diferencia hay entre lentes cuadrados y rectangulares?", a: "Los cuadrados son casi igual de altos que de anchos; los rectangulares son más anchos que altos. Los cuadrados se notan más en la cara." },
-      { id: "sol", q: "¿Se pueden hacer como lentes de sol graduados?", a: "Sí. Escoja el modelo y marque polarizados en las opciones del lente. Se cotiza con su receta." },
+      { id: "sol", q: "¿Se pueden hacer como lentes de sol graduados?", a: "Sí. Escoja el modelo y, en el color del lente, escoja Sol / tinte. Se cotiza con su receta." },
     ],
   },
   {
@@ -862,11 +862,11 @@ export const CATEGORY_COPY: Record<"all" | "mujer" | "hombre" | "unisex", Catego
     sections: [
       { id: "que-son", h2: "¿Qué son los lentes unisex?", p: ["Modelos que no están pensados para un solo género: formas equilibradas y colores que van con cualquier estilo. Todos los lentes de nuestra tienda son unisex, así que en una misma página encuentra opciones para usted, su pareja o su familia."] },
       { id: "escoger", h2: "Cómo escoger lentes unisex que le queden", p: ["Más que el género, importa la talla. Busque los tres números por dentro de la patilla de sus lentes actuales, por ejemplo 52-18-140, y compárelos con las medidas de cada modelo. Si están a 2 mm o menos, le va a quedar parecido.", "Por forma: [rectangulares](/lentes/forma/rectangulares), [cuadrados](/lentes/forma/cuadrados) o [redondos](/lentes/forma/redondos)."] },
-      { id: "familia", h2: "Lentes para toda la familia", p: [`Si pide varios pares, puede escribir una receta distinta para cada uno al confirmar el pedido. En pedidos de $${FREE_SHIP} o más, el envío es gratis. Para los más pequeños, vea [lentes para niños](/lentes/ninos).`] },
+      { id: "familia", h2: "Lentes para toda la familia", p: [`Si pide varios pares, puede escribir una receta distinta para cada uno al escoger sus lentes. En pedidos de $${FREE_SHIP} o más, el envío es gratis. Para los más pequeños, vea [lentes para niños](/lentes/ninos).`] },
     ],
     faq: [
       { id: "igual", q: "¿Los lentes unisex le quedan igual a hombres y mujeres?", a: "Sí, si la talla es la correcta. Lo que cambia es el estilo que cada quien prefiere: color, forma y tamaño." },
-      { id: "varias-recetas", q: "¿Puedo pedir varios pares con recetas distintas?", a: "Sí. Al confirmar el pedido puede escribir una receta para cada par, o mandarlas por WhatsApp." },
+      { id: "varias-recetas", q: "¿Puedo pedir varios pares con recetas distintas?", a: "Sí. Cada par lleva su propia receta: la escribe al escoger esos lentes, o nos la manda por WhatsApp." },
       { id: "colores", q: "¿Qué colores son más fáciles de combinar?", a: "Negro, carey, gris y transparentes van con casi todo. Si quiere algo distinto, hay verde, azul, rosa, borgoña y amarillo en algunos modelos." },
     ],
     related: ["/lentes/forma/rectangulares", "/guias/lentes-segun-su-cara", "/lentes/ninos", "/guias/precio-de-lentes-graduados-en-costa-rica"],

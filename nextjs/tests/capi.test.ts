@@ -10,7 +10,7 @@ type Env = AppEnv;
 const NOW = 1_764_000_000_123;
 const TOKEN = "EAAsecret-token-value";
 const order = (over: Partial<CleanOrder> = {}, utm: Partial<CleanOrder["utm"]> = {}): CleanOrder => ({
-  ref: "LPV-ABCDE", name: "María Prueba", whatsapp: "+50688887777", email: "", province: "Heredia", canton: "Belén",
+  ref: "LPV-ABCDE", name: "María Prueba", whatsapp: "+50688887777", email: "", province: "Heredia", canton: "Belén", district: "", address_line: "",
   prescription: "typed", rx: { od: { sph: -1.25, cyl: 0, axis: null, add: null }, oi: { sph: -1, cyl: 0, axis: null, add: null }, pd: null },
   payment: "SINPE Móvil",
   items: [

@@ -24,7 +24,7 @@ export const TRUST_BUY: { icon: TrustIcon; text: string; sub: string }[] = [
 export interface Step { h: string; p: string }
 export const STEPS: Step[] = [
   { h: "Escoja sus lentes", p: "Modelo y color. El precio que ve es sin graduación: $30 o $45." },
-  { h: "Escoja el tipo de lente y mándenos su receta", p: "Escríbala al confirmar el pedido o mándenos una foto por WhatsApp." },
+  { h: "Escoja el tipo de lente y mándenos su receta", p: "Escríbala al escoger sus lentes o mándenos una foto por WhatsApp." },
   { h: "Una persona le cotiza el total por WhatsApp", p: "Lentes, extras y envío, en un solo precio. Paga por SINPE Móvil o transferencia cuando esté de acuerdo." },
 ];
 
@@ -48,7 +48,7 @@ export const HOME_FAQ: FaqItem[] = [
   {
     id: "receta",
     q: "No tengo receta. ¿Qué hago?",
-    a: `Necesita la receta de un examen de la vista reciente. Hágase el examen donde usted confíe y después mándenos una foto de la receta por WhatsApp o escríbala al confirmar el pedido. Si nos manda el recibo del examen, le rebajamos hasta $${EXAM_DISCOUNT}.`,
+    a: `Necesita la receta de un examen de la vista reciente. Hágase el examen donde usted confíe y después mándenos una foto de la receta por WhatsApp o escríbala al escoger sus lentes. Si nos manda el recibo del examen, le rebajamos hasta $${EXAM_DISCOUNT}.`,
   },
   {
     id: "precio",
@@ -96,7 +96,9 @@ export const INCLUDES: string[] = [
   "Ayuda por WhatsApp antes y después del pedido",
 ];
 export const INCLUDES_EXTRAS_NOTE =
-  "Los extras (antirreflejo, filtro de luz azul, fotocromáticos, polarizados, alto índice) se cotizan aparte, si los quiere.";
+  "Los extras (antirreflejo, filtro de luz azul, fotocromáticos, sol y lentes más delgados) se escogen con sus lentes y se cotizan aparte.";
+/** The one "incluye" line next to "Escoger lentes" on product pages. */
+export const PDP_INCLUDES = "Incluye lentes con anti-rayones y protección UV, estuche y paño.";
 
 // The fit promise (../src/data/trust.ts FIT). No return window is promised.
 export const FIT = [
@@ -117,7 +119,7 @@ const EXTRA_FAQ: Record<string, FaqItem> = {
   foto: {
     id: "foto",
     q: "¿Cómo le tomo la foto a la receta?",
-    a: "Con buena luz, sobre una mesa, con toda la hoja a la vista y sin reflejos. Que se lean bien los números de cada ojo (OD es el derecho y OI el izquierdo). Si tiene dudas, mándela igual y le confirmamos. También puede escribir los números al confirmar el pedido.",
+    a: "Con buena luz, sobre una mesa, con toda la hoja a la vista y sin reflejos. Que se lean bien los números de cada ojo (OD es el derecho y OI el izquierdo). Si tiene dudas, mándela igual y le confirmamos. También puede escribir los números al escoger sus lentes.",
   },
   tipos: {
     id: "tipos",
@@ -147,7 +149,7 @@ export const ALL_FAQ: FaqItem[] = [
 ];
 export const STEPS_FULL: Step[] = [
   { h: "Escoja y agregue al carrito", p: "Modelo, color y tipo de lente. El precio que ve es sin graduación: $30 o $45." },
-  { h: "Confirme con su receta", p: "Escríbala al confirmar el pedido o mándenos una foto por WhatsApp. ¿No tiene receta? Vea qué hacer más abajo." },
+  { h: "Confirme con su receta", p: "Escríbala al escoger sus lentes o mándenos una foto por WhatsApp. ¿No tiene receta? Vea qué hacer más abajo." },
   { h: "Una persona le cotiza el total", p: "Por WhatsApp: lentes, extras y envío. Antes de cobrarle confirmamos receta, color, talla y monto." },
   { h: "Paga y se los enviamos", p: `Por SINPE Móvil o transferencia. Hacemos el pedido y llegan en ${DELIVERY} a su casa, oficina o sucursal de Correos de Costa Rica.` },
 ];

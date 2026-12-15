@@ -1,5 +1,9 @@
 # Lentes Pura Vida on Next.js (vinext, Cloudflare Workers): build notes
 
+> 2026-12-15, branch `checkout-steps-dec15`: product page, lens panel, cart, 3-step checkout and top menu rebuilt
+> EyeBuyDirect style. What changed and how per-pair lens data maps to the order: `CHECKOUT_STEPS_NOTES.md`.
+> Sections below that describe the old buy box (lens radios + extras) and the one-page checkout are superseded.
+
 Model: claude-opus-5-5 (Claude Code 2.1.296, `--model claude-opus-5-5 --effort high`; confirmed in the session init and a test call).
 Branch `nextjs`, folder `nextjs/`. Phase 1 and Phase 2 done 2026-12-10. Local only: nothing is deployed, pushed or written to
 the real D1, and no real email is sent. The Astro site in the parent folder is untouched except one additive migration
@@ -86,7 +90,7 @@ All commands from `nextjs/`.
 | Secrets | `cp .dev.vars.example .dev.vars` (Turnstile TEST secret + TEST site key, dummy RATE_SALT, empty RESEND_API_KEY, no Meta token) |
 | Dev (workerd) | `npm run dev` then http://localhost:5173 |
 | Build (packs the board, prerenders 41 routes) | `npm run build` |
-| Run the built Worker | `npm run start` then http://localhost:8787 (`--persist-to .wrangler/state`: same local D1 as dev) |
+| Run the built Worker | `npm run start -- --local-upstream localhost:8787` then http://localhost:8787 (`--persist-to .wrangler/state`: same local D1 as dev). Without `--local-upstream`, the custom-domain routes make local requests look like lentespuravida.com and every local order is refused by Turnstile (403) |
 | Catalog + photos + route files | `npm run catalog` (about 90 s) |
 | Unit tests | `npm test` |
 | Typecheck | `npm run typecheck` |

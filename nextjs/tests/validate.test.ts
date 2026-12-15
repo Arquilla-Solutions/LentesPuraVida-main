@@ -25,10 +25,21 @@ test("whatsapp and no-receta modes pass without rx", () => {
   validateOrder({ ...base(), prescription: "whatsapp", rx: null });
   validateOrder({ ...base(), prescription: "none", rx: null });
 });
-test("every cart extra passes, alto índice and antirreflejo included", () => {
-  const o = validateOrder({ ...base(), items: [{ ...base().items[0], extras: ["azul", "antirreflejo", "fotocromaticos", "polarizados", "altoindice"] }] });
-  assert.deepEqual(o.items[0].extras, ["azul", "antirreflejo", "fotocromaticos", "polarizados", "altoindice"]);
-  rejects({ ...base(), items: [{ ...base().items[0], extras: ["delgados"] }] }, /extras/);
+test("every lens panel choice passes, and the older extras too", () => {
+  const item = base().items[0];
+  for (const tint of [[], ["azul"], ["fotocromaticos"], ["sol"], ["polarizados"]]) for (const thick of [[], ["delgado"], ["ultradelgado"], ["altoindice"]]) {
+    const o = validateOrder({ ...base(), items: [{ ...item, extras: [...tint, ...thick, "antirreflejo"] }] });
+    assert.deepEqual(o.items[0].extras, [...tint, ...thick, "antirreflejo"]);
+  }
+  for (const lens of ["sencilla", "lectura", "progresivos", "nose"]) validateOrder({ ...base(), items: [{ ...item, lens }] });
+  rejects({ ...base(), items: [{ ...item, extras: ["delgados"] }] }, /extras/);
+});
+test("one lens color and one thickness per pair", () => {
+  const item = base().items[0];
+  rejects({ ...base(), items: [{ ...item, extras: ["azul", "fotocromaticos"] }] }, /extras color/);
+  rejects({ ...base(), items: [{ ...item, extras: ["sol", "polarizados"] }] }, /extras color/);
+  rejects({ ...base(), items: [{ ...item, extras: ["delgado", "ultradelgado"] }] }, /extras thickness/);
+  rejects({ ...base(), items: [{ ...item, extras: ["altoindice", "ultradelgado"] }] }, /extras thickness/);
 });
 test("unknown fields are refused at every level", () => {
   rejects({ ...base(), admin: true }, /unknown/);
@@ -155,4 +166,44 @@ test("every color the store shows is accepted for its frame", async () => {
   for (const f of catalog.frames) for (const c of f.colors) {
     validateOrder({ ...base(), items: [{ ...base().items[0], slug: f.slug, color: c.name }] });
   }
+});
+
+// ---------- Lens panel (2026-12-15): every pair sends its own receta, "photo", "sinreceta", address ----------
+test("lens panel order: every pair with its own receta, photo mode kept per pair", () => {
+  const item = base().items[0];
+  const o = validateOrder({
+    ...base(), prescription: "whatsapp", rx: null,
+    items: [
+      { ...item, lens: "progresivos", extras: ["fotocromaticos", "delgado", "antirreflejo"], rx_override: { prescription: "typed", rx: reading } },
+      { ...item, slug: "apollo", color: "Gris mate", lens: "sencilla", extras: [], qty: 1, rx_override: { prescription: "photo", rx: null } },
+      { ...item, slug: "apollo", color: "Gris mate", lens: "sinreceta", extras: ["sol"], qty: 1, rx_override: { prescription: "none", rx: null } },
+      { ...item, lens: "nose", extras: [], qty: 1, rx_override: { prescription: "whatsapp", rx: null } },
+    ],
+  });
+  assert.deepEqual(o.items.map((i) => i.rx_override?.prescription), ["typed", "photo", "none", "whatsapp"]);
+  assert.deepEqual(o.items[0].rx_override?.rx, reading);
+  assert.deepEqual(o.items[0].extras, ["fotocromaticos", "delgado", "antirreflejo"]);
+  assert.equal(o.items[2].lens, "sinreceta");
+});
+test("lens panel order: photo is a per-pair mode only, and carries no numbers", () => {
+  rejects({ ...base(), prescription: "photo", rx: null }, /prescription/);
+  rejects(withPairs({ prescription: "photo", rx: reading }), /rx only with typed/);
+});
+test("sin receta pairs cannot carry a receta", () => {
+  const item = { ...base().items[0], lens: "sinreceta" };
+  validateOrder({ ...base(), items: [{ ...item, rx_override: { prescription: "none" } }] });
+  validateOrder({ ...base(), items: [item] });
+  rejects({ ...base(), items: [{ ...item, rx_override: { prescription: "typed", rx: reading } }] }, /sin receta/);
+  rejects({ ...base(), items: [{ ...item, rx_override: { prescription: "photo" } }] }, /sin receta/);
+});
+test("district and address are optional, cleaned and capped", () => {
+  const o = validateOrder({ ...base(), district: "  San  Rafael ", address_line: "200 m norte de la iglesia,   casa verde" });
+  assert.equal(o.district, "San Rafael");
+  assert.equal(o.address_line, "200 m norte de la iglesia, casa verde");
+  rejects({ ...base(), address_line: "casa\tverde" }, /address_line characters/);
+  assert.equal(validateOrder(base()).district, "");
+  assert.equal(validateOrder(base()).address_line, "");
+  rejects({ ...base(), district: "x".repeat(81) }, /district length/);
+  rejects({ ...base(), address_line: "x".repeat(301) }, /address_line length/);
+  rejects({ ...base(), address_line: "<script>" }, /address_line characters/);
 });

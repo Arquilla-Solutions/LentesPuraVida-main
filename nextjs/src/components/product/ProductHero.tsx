@@ -1,13 +1,14 @@
 "use client";
 // Product top: angle gallery (front, side, top; swipe + thumbnails + tap to zoom), color swap (?color=),
-// frame price, lens type + extras (no prices), Agregar al carrito, WhatsApp question, and a sticky phone bar.
+// frame price, one "incluye" line and ONE main button, "Escoger lentes", which opens the lens panel
+// (src/components/lens). A small WhatsApp text link for questions, and a sticky phone bar.
 import { useEffect, useRef, useState } from "react";
 import type { Shot } from "@/lib/catalog";
-import { addItem, type CartColor } from "@/lib/cart";
+import type { CartColor } from "@/lib/cart";
+import { openLensPanel, preloadLensPanel } from "@/lib/lens-panel";
 import { track } from "@/lib/tracking";
 import { FramePhoto } from "../FramePhoto";
-import { CloseIcon, WaIcon } from "../Icons";
-import { LensPicker } from "../cart/LensPicker";
+import { CloseIcon } from "../Icons";
 import { waProps } from "../Button";
 
 export interface HeroColor { name: string; slug: string; sw: string; shots: { view: string; label: string; alt: string; shot: Shot }[] }
@@ -15,14 +16,10 @@ export interface HeroFrame { slug: string; name: string; price: number; compareP
 
 const idle = (cb: () => void) => ("requestIdleCallback" in window ? (window as any).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2000));
 
-export function ProductHero({ frame, crumbs, ship }: { frame: HeroFrame; crumbs: React.ReactNode; ship: React.ReactNode }) {
+export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; crumbs: React.ReactNode; includes: string }) {
   const [ci, setCi] = useState(0);
   const [view, setView] = useState(0);
   const [zoom, setZoom] = useState<number | null>(null);
-  const [lens, setLens] = useState("");
-  const [extras, setExtras] = useState<string[]>([]);
-  const [lensError, setLensError] = useState(false);
-  const [added, setAdded] = useState(false);
   const [bar, setBar] = useState(false);
   const track_ = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -33,7 +30,10 @@ export function ProductHero({ frame, crumbs, ship }: { frame: HeroFrame; crumbs:
     const want = new URLSearchParams(location.search).get("color");
     const i = frame.colors.findIndex((c) => c.slug === want);
     if (i > 0) setCi(i);
-    idle(() => track("ViewContent", { content_ids: [frame.slug], content_name: frame.name, content_type: "product", value: frame.price, currency: "USD" }));
+    idle(() => {
+      track("ViewContent", { content_ids: [frame.slug], content_name: frame.name, content_type: "product", value: frame.price, currency: "USD" });
+      preloadLensPanel().catch(() => {});
+    });
   }, [frame]);
 
   // Sticky phone bar while the main button is off screen.
@@ -41,11 +41,13 @@ export function ProductHero({ frame, crumbs, ship }: { frame: HeroFrame; crumbs:
     const el = addRef.current;
     if (!el) return;
     let raf = 0;
-    const check = () => { raf = 0; setBar(el.getBoundingClientRect().bottom < 0); };
+    // Shown whenever the main button is off screen (above or below), so "Escoger lentes" is always one tap away on phones.
+    const check = () => { raf = 0; const r = el.getBoundingClientRect(); setBar(r.bottom < 0 || r.top > window.innerHeight); };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     check();
-    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(raf); };
   }, []);
 
   const pickColor = (i: number) => {
@@ -66,18 +68,7 @@ export function ProductHero({ frame, crumbs, ship }: { frame: HeroFrame; crumbs:
     if (t) setView(Math.round(t.scrollLeft / Math.max(1, t.clientWidth)));
   };
 
-  const add = () => {
-    if (!lens) {
-      setLensError(true);
-      document.getElementById("buy-lens")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      (document.querySelector<HTMLInputElement>("#buy-lens input") ?? null)?.focus({ preventScroll: true });
-      return;
-    }
-    addItem({ slug: frame.slug, name: frame.name, price: frame.price, color: color.name, colors: frame.cartColors, lens, extras });
-    track("AddToCart", { content_ids: [frame.slug], content_name: `${frame.name} · ${color.name} · ${lens}`, content_type: "product", value: frame.price, currency: "USD" });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1800);
-  };
+  const choose = () => openLensPanel({ slug: frame.slug, name: frame.name, price: frame.price, colors: frame.cartColors, color: color.name });
 
   const shots = color.shots;
   const savings = frame.comparePrice - frame.price;
@@ -124,25 +115,19 @@ export function ProductHero({ frame, crumbs, ship }: { frame: HeroFrame; crumbs:
           </div>
         </div>
 
-        <form className="buy" onSubmit={(e) => { e.preventDefault(); add(); }} noValidate>
-          <div id="buy-lens">
-            <LensPicker id="buy" lens={lens} extras={extras} onLens={(v) => { setLens(v); setLensError(false); }} onExtras={setExtras} lensError={lensError} />
-          </div>
-          <p className="small muted">Los lentes graduados y los extras se cotizan según su receta. Aquí no se cobra nada.</p>
-          <button ref={addRef} type="submit" className={`btn btn-primary btn-block btn-lg${added ? " is-added" : ""}`} aria-live="polite">
-            {added ? "Agregado al carrito" : "Agregar al carrito"}
-          </button>
-        </form>
-        <a className="btn btn-secondary btn-block" {...waProps({ msg: `Hola, me interesan los lentes ${frame.name} en color ${color.name}. ¿Me ayudan a cotizarlos?`, place: "product", frame: frame.name, color: color.name, slug: frame.slug, price: frame.price })}>
-          <WaIcon size={18} /> Preguntar por WhatsApp
-        </a>
-        {ship}
+        <div className="buy">
+          <p className="pdp-incl">{includes}</p>
+          <button ref={addRef} type="button" className="btn btn-primary btn-block btn-lg" onClick={choose}>Escoger lentes</button>
+          <p className="pdp-ask">
+            <a {...waProps({ msg: `Hola, me interesan los lentes ${frame.name} en color ${color.name}. Tengo una duda.`, place: "product", frame: frame.name, color: color.name, slug: frame.slug, price: frame.price })}>¿Dudas? Escríbanos por WhatsApp</a>
+          </p>
+        </div>
       </div>
 
       <div className={`pdp-bar${bar ? " is-on" : ""}`} aria-hidden={!bar}>
         <img src={shots[0].shot.avifSm ?? shots[0].shot.avif} alt="" width={96} height={48} />
         <p><strong>{frame.name}</strong><span className="num">${frame.price} <span className="muted">sin graduación</span></span></p>
-        <button type="button" className="btn btn-primary btn-sm" tabIndex={bar ? 0 : -1} onClick={add}>{added ? "Agregado" : "Agregar"}</button>
+        <button type="button" className="btn btn-primary btn-sm" tabIndex={bar ? 0 : -1} onClick={choose}>Escoger lentes</button>
       </div>
 
       {zoom !== null && <Zoom shots={shots} start={zoom} name={frame.name} onClose={() => setZoom(null)} />}

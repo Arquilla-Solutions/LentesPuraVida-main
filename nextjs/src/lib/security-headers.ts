@@ -14,7 +14,7 @@ export const PAGE_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://www.facebook.com",
+  "img-src 'self' data: blob: https://www.facebook.com", // blob: = the receta photo preview in the lens panel (a file the customer picks; never uploaded)
   "font-src 'self'",
   "connect-src 'self' https://www.facebook.com https://connect.facebook.net https://challenges.cloudflare.com",
   "frame-src https://challenges.cloudflare.com",

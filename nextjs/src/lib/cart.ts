@@ -1,11 +1,15 @@
-// The cart, in the browser (localStorage, same key and shape as ../src/lib/cart.ts, so a cart carries over).
-// Only frame prices are added up. Lenses and extras are quoted by WhatsApp from the receta, so the cart
-// never shows a lens price or a grand total. No DOM here: React components render it (useCart()).
+// The cart, in the browser (localStorage, same key as ../src/lib/cart.ts, so an old cart carries over).
+// Only frame prices are added up. Lenses are quoted by WhatsApp from the receta, so the cart never shows a
+// lens price or a grand total. Each pair carries its lens choices (use, color, thickness in `extras`) and its
+// own receta (`rx`), set in the lens panel. No DOM here: React components render it (useCart()).
 // The second-pair promo of the Astro cart is not ported: the offer is OFF (src/lib/offer.ts, unused).
 import { useSyncExternalStore } from "react";
-import { EXTRAS, extraLabel, lensLabel, signed } from "./store";
+import { lensSummary, rxLines, rxModeText, signed, thickOf, tintOf, lensExtras, type RxMode, type RxTyped } from "./store";
+export type { RxMode, RxTyped } from "./store";
 
 export interface CartColor { n: string; t: string; b: string } // name, thumbnail url, swatch css
+/** A pair's receta. `for` stays for older carts (the old checkout asked "¿Para quién?"). */
+export interface PairRx { prescription: RxMode; rx: RxTyped | null; for: string }
 export interface CartItem {
   id: string;
   slug: string;
@@ -15,6 +19,7 @@ export interface CartItem {
   colors: CartColor[];
   lens: string;
   extras: string[];
+  rx: PairRx;
   qty: number;
 }
 
@@ -27,10 +32,24 @@ const safeParse = <T,>(raw: string | null, fallback: T): T => {
   try { return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
 };
 
+const MODES: readonly string[] = ["typed", "photo", "whatsapp", "none"];
+/** Lines saved before the lens panel have no receta and may carry polarizados / alto índice: map them in place. */
+function migrate(i: CartItem): CartItem {
+  const extras = Array.isArray(i.extras) ? i.extras.filter((e) => typeof e === "string") : [];
+  const r = i.rx as Partial<PairRx> | undefined;
+  const ok = r && typeof r === "object" && MODES.includes(r.prescription as string);
+  const rx: PairRx = i.lens === "sinreceta"
+    ? { prescription: "none", rx: null, for: "" }
+    : ok ? { prescription: r!.prescription as RxMode, rx: r!.prescription === "typed" ? r!.rx ?? null : null, for: typeof r!.for === "string" ? r!.for : "" }
+    : { prescription: "whatsapp", rx: null, for: "" };
+  if (rx.prescription === "typed" && !rx.rx) rx.prescription = "whatsapp";
+  return { ...i, extras: lensExtras(tintOf(extras), thickOf(extras), extras), rx, qty: Math.max(1, Math.min(MAX_QTY, Number(i.qty) || 1)) };
+}
+
 export function getItems(): CartItem[] {
   if (typeof localStorage === "undefined") return [];
   const list = safeParse<CartItem[]>(localStorage.getItem(KEY), []);
-  return Array.isArray(list) ? list.filter((i) => i && i.slug && i.name && typeof i.price === "number") : [];
+  return Array.isArray(list) ? list.filter((i) => i && i.slug && i.name && typeof i.price === "number").map(migrate) : [];
 }
 
 function save(items: CartItem[], detail: Record<string, unknown> = {}) {
@@ -38,9 +57,10 @@ function save(items: CartItem[], detail: Record<string, unknown> = {}) {
   window.dispatchEvent(new CustomEvent(CHANGE, { detail }));
 }
 
-type Config = Pick<CartItem, "slug" | "color" | "lens" | "extras">;
+type Config = Pick<CartItem, "slug" | "color" | "lens" | "extras" | "rx">;
 const sameConfig = (a: Config, b: Config) =>
-  a.slug === b.slug && a.color === b.color && a.lens === b.lens && [...a.extras].sort().join() === [...b.extras].sort().join();
+  a.slug === b.slug && a.color === b.color && a.lens === b.lens && [...a.extras].sort().join() === [...b.extras].sort().join() &&
+  JSON.stringify(a.rx) === JSON.stringify(b.rx);
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -82,27 +102,23 @@ export const clearCart = () => save([]);
 export const countItems = (items: CartItem[]) => items.reduce((n, i) => n + i.qty, 0);
 export const frameSubtotal = (items: CartItem[]) => items.reduce((n, i) => n + i.price * i.qty, 0);
 export const money = (n: number) => `$${n.toLocaleString("en-US")}`;
-export const thumbOf = (i: CartItem) => i.colors.find((c) => c.n === i.color)?.t ?? i.colors[0]?.t ?? "";
-export const describeLens = (i: Pick<CartItem, "lens">) =>
-  i.lens === "nose" ? "No estoy seguro del tipo de lente" : lensLabel(i.lens) || "Tipo de lente por definir";
-export const describeExtras = (i: Pick<CartItem, "extras">) => i.extras.map(extraLabel).filter(Boolean).join(", ");
+export const thumbOf = (i: Pick<CartItem, "colors" | "color">) => i.colors.find((c) => c.n === i.color)?.t ?? i.colors[0]?.t ?? "";
+/** "Visión sencilla · Transparente · Estándar". */
+export const describeLens = (i: Pick<CartItem, "lens" | "extras">) => lensSummary(i.lens, i.extras);
 
-/** Antirreflejo for every pair (checkout add-on). The saved cart is not changed. */
-export const withExtraForAll = (items: CartItem[], extra: string) =>
-  items.map((i) => (i.extras.includes(extra) ? i : { ...i, extras: [...i.extras, extra] }));
-
-/** Polarizados in, fotocromáticos out (a lens is one or the other). */
-export const withPolarized = (extras: readonly string[]) =>
-  [...extras.filter((e) => e !== "polarizados" && e !== "fotocromaticos"), "polarizados"];
-
-/** Keeps extras in the store's order, and fotocromáticos/polarizados exclusive (the last one picked wins). */
-export function toggleExtra(extras: string[], id: string, on: boolean): string[] {
-  let next = on ? [...extras, id] : extras.filter((e) => e !== id);
-  if (on && id === "polarizados") next = next.filter((e) => e !== "fotocromaticos");
-  if (on && id === "fotocromaticos") next = next.filter((e) => e !== "polarizados");
-  const order = EXTRAS.map((e) => e.id as string);
-  return [...new Set(next)].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+const eyeShort = (e: RxTyped["od"]) =>
+  `${signed(e.sph)}${e.cyl !== 0 ? ` ${signed(e.cyl)} x${e.axis ?? "?"}` : ""}${e.add != null ? ` Adic ${signed(e.add)}` : ""}`;
+/** Short receta line for the cart and checkout: "OD -1.25 · OI -1.00 -0.50 x90 · DP 63" or how it arrives. */
+export function describeRx(i: Pick<CartItem, "lens" | "rx">): string {
+  const r = i.rx;
+  if (i.lens !== "sinreceta" && r?.prescription === "typed" && r.rx) {
+    const pd = !r.rx.pd ? "" : "single" in r.rx.pd ? ` · DP ${r.rx.pd.single}` : ` · DP ${r.rx.pd.right}/${r.rx.pd.left}`;
+    return `OD ${eyeShort(r.rx.od)} · OI ${eyeShort(r.rx.oi)}${pd}`;
+  }
+  return rxModeText(r?.prescription ?? "whatsapp", i.lens);
 }
+/** True when the receta still has to come by WhatsApp (photo or later). */
+export const rxByWhatsapp = (i: Pick<CartItem, "lens" | "rx">) => i.lens !== "sinreceta" && (i.rx.prescription === "photo" || i.rx.prescription === "whatsapp");
 
 // ---------- React binding ----------
 
@@ -139,11 +155,6 @@ export const adSource = (): Record<string, string> => {
   try { return safeParse<Record<string, string>>(sessionStorage.getItem("lpv_src"), {}); } catch { return {}; }
 };
 
-export interface RxEye { sph: number; cyl: number; axis: number | null; add: number | null }
-export interface RxTyped { od: RxEye; oi: RxEye; pd: { single: number } | { right: number; left: number } | null }
-export type RxMode = "typed" | "whatsapp" | "none";
-export interface PairRx { prescription: RxMode; rx: RxTyped | null; for: string }
-
 export interface Order {
   code: string;
   ts: string;
@@ -152,73 +163,53 @@ export interface Order {
   email: string;
   province: string;
   canton: string;
-  rx: RxMode;
-  rxValues?: RxTyped | null;
+  district: string;
+  address: string;
   payment: string;
   items: CartItem[];
-  /** Pairs with their own receta, by cart item id. Pairs not listed use the order's receta. */
-  pairRx?: Record<string, PairRx>;
   source: Record<string, string>;
 }
 
-const rxEyeLine = (label: string, e: RxEye) => {
-  const parts = [`Esf ${signed(e.sph)}`];
-  if (e.cyl !== 0) parts.push(`Cil ${signed(e.cyl)}`, `Eje ${e.axis ?? "?"}`);
-  if (e.add != null) parts.push(`Adic ${signed(e.add)}`);
-  return `${label}: ${parts.join(" · ")}`;
-};
-
-/** The typed prescription as WhatsApp lines. */
-export function rxLines(rx: RxTyped): string[] {
-  const pd = !rx.pd ? "no la tengo" : "single" in rx.pd ? String(rx.pd.single) : `OD ${rx.pd.right} · OI ${rx.pd.left}`;
-  return [rxEyeLine("OD", rx.od), rxEyeLine("OI", rx.oi), `DP: ${pd}`];
-}
-
-/** The WhatsApp message for a confirmed order: code, each pair, name, and the ask for the total quote. */
+/** The WhatsApp message for a confirmed order: code, each pair with its lens choices and receta, name, address. */
 export function orderMessage(o: Order): string {
   const L: string[] = [];
   const first = o.name.trim().split(/\s+/)[0];
   L.push(`Hola, soy ${first}. Quiero hacer este pedido:`);
   L.push(`*Pedido ${o.code}*`);
   L.push("");
-  const own = o.pairRx ?? {};
-  const onDefault: number[] = [];
   o.items.forEach((i, n) => {
     L.push(`*${n + 1}. Lentes ${i.name}*${i.qty > 1 ? ` (${i.qty} pares)` : ""}`);
     L.push(`Color: ${i.color}`);
-    L.push(`Lente: ${describeLens(i)}`);
-    if (i.extras.length) L.push(`Extras: ${describeExtras(i)}`);
+    L.push(`Lentes: ${describeLens(i)}`);
     L.push(`Sin graduación: ${money(i.price)}${i.qty > 1 ? " c/u" : ""}`);
-    const p = own[i.id];
-    if (p) {
-      const head = `Receta de este par${p.for ? ` (${p.for})` : ""}`;
-      if (p.prescription === "typed" && p.rx) L.push(`${head}:`, ...rxLines(p.rx));
-      else L.push(`${head}: ${p.prescription === "none" ? "no tiene, ¿me ayudan?" : "se la envío por WhatsApp"}`);
-    } else onDefault.push(n + 1);
+    if (i.lens !== "sinreceta" && i.rx.prescription === "typed" && i.rx.rx) L.push("Receta:", ...rxLines(i.rx.rx));
+    else if (i.rx.prescription === "photo") L.push("Receta: le mando la foto por aquí");
+    else if (i.rx.prescription === "whatsapp" && i.lens !== "sinreceta") L.push("Receta: se la mando por aquí");
+    else L.push(`Receta: ${rxModeText(i.rx.prescription, i.lens).toLowerCase()}`);
     L.push("");
   });
-  const forPairs = onDefault.length < o.items.length && onDefault.length
-    ? ` (${onDefault.length === 1 ? "par" : "pares"} ${onDefault.join(onDefault.length === 2 ? " y " : ", ")})` : "";
   L.push(`*Subtotal sin graduación: ${money(frameSubtotal(o.items))}*`);
-  L.push("¿Me cotizan el total con los lentes graduados, los extras y el envío?");
+  L.push("¿Me confirman el precio de los lentes y el total?");
   L.push("");
   L.push(`Nombre: ${o.name.trim()}`);
-  L.push(`Envío a: ${o.canton}, ${o.province}`);
-  if (!onDefault.length) {
-    // Every pair has its own receta, already written above.
-  } else if (o.rx === "typed" && o.rxValues) {
-    L.push(`*Mi receta${forPairs}:*`, ...rxLines(o.rxValues));
-  } else {
-    L.push(`Receta${forPairs}: ${o.rx === "none" ? "no tengo, ¿me ayudan?" : "se la mando por aquí"}`);
-  }
+  L.push(`Envío a: ${[o.address, o.district, o.canton, o.province].filter(Boolean).join(", ")}`);
   L.push(`Pago: ${o.payment}`);
   const src = [o.source.utm_source, o.source.utm_campaign, o.source.utm_content].filter(Boolean).join(" · ");
   if (src) L.push(`Origen: ${src}`);
   return L.join("\n");
 }
 
-/** The /api/order body (same contract as the Astro checkout, plus the optional email). */
+/** Order-level receta (the database column needs one): by WhatsApp if any pair is, else the first typed one, else none. */
+function orderRx(items: CartItem[]): { prescription: "typed" | "whatsapp" | "none"; rx: RxTyped | null } {
+  const need = items.filter((i) => i.lens !== "sinreceta");
+  if (need.some((i) => i.rx.prescription !== "typed")) return need.every((i) => i.rx.prescription === "none") ? { prescription: "none", rx: null } : { prescription: "whatsapp", rx: null };
+  const typed = need.find((i) => i.rx.prescription === "typed" && i.rx.rx);
+  return typed ? { prescription: "typed", rx: typed.rx.rx } : { prescription: "none", rx: null };
+}
+
+/** The /api/order body. Every pair sends its own receta as rx_override (photo = sent by WhatsApp). */
 export function orderLead(o: Order) {
+  const main = orderRx(o.items);
   return {
     type: "order",
     ref: o.code,
@@ -228,15 +219,17 @@ export function orderLead(o: Order) {
     ...(o.email ? { email: o.email } : {}),
     province: o.province,
     canton: o.canton,
-    prescription: o.rx,
-    rx: o.rx === "typed" && o.rxValues ? o.rxValues : null,
+    ...(o.district ? { district: o.district } : {}),
+    ...(o.address ? { address_line: o.address } : {}),
+    prescription: main.prescription,
+    rx: main.rx,
     payment: o.payment,
     frame_subtotal: frameSubtotal(o.items),
     items: o.items.map((i) => {
-      const p = o.pairRx?.[i.id];
+      const mode: RxMode = i.lens === "sinreceta" ? "none" : i.rx.prescription;
       return {
         frame: i.name, slug: i.slug, color: i.color, lens: i.lens, extras: i.extras, qty: i.qty, frame_price: i.price,
-        ...(p ? { rx_override: { prescription: p.prescription, rx: p.prescription === "typed" ? p.rx : null, ...(p.for ? { for: p.for } : {}) } } : {}),
+        rx_override: { prescription: mode, rx: mode === "typed" ? i.rx.rx : null, ...(i.rx.for ? { for: i.rx.for } : {}) },
       };
     }),
     page: location.pathname,

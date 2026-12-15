@@ -44,7 +44,7 @@ export default function Page() {
           <p className="exam-amount num" aria-hidden="true">${EXAM_DISCOUNT}</p>
           <div className="grid gap-2" id="sin-receta">
             <h2 id="h-norx" className="exam-title">¿No tiene receta?</h2>
-            <p className="muted">Hágase el examen de la vista donde usted confíe. Después escriba la receta al confirmar el pedido o mándenos una foto por WhatsApp. Si nos manda el recibo del examen, le rebajamos hasta ${EXAM_DISCOUNT}.</p>
+            <p className="muted">Hágase el examen de la vista donde usted confíe. Después escriba la receta al escoger sus lentes o mándenos una foto por WhatsApp. Si nos manda el recibo del examen, le rebajamos hasta ${EXAM_DISCOUNT}.</p>
           </div>
           <Button wa={{ msg: MESSAGES.noRx, place: "como-funciona-norx" }} variant="tertiary"><WaIcon size={18} /> Preguntar por WhatsApp</Button>
         </Reveal>

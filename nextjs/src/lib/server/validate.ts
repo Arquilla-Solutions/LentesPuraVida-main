@@ -1,6 +1,8 @@
 // Strict checks for everything that reaches the database. Unknown fields are refused at every
 // level. Prices come from the catalog, never from the browser.
-// Ported from ../functions/_lib/validate.ts (Astro site). Same contract; one additive field: optional `email`.
+// Ported from ../functions/_lib/validate.ts (Astro site). Same contract plus additive fields: optional `email`,
+// `district` and `address_line` (existing columns), lens use "sinreceta", lens color/thickness extras, and a
+// per-pair receta mode "photo" (only inside rx_override, which is JSON; the orders.prescription CHECK is unchanged).
 import { EXTRAS, LENSES, PAYMENTS, PROVINCES, RX } from "../store.ts";
 import { PRICE_LIST } from "../../data/price-list.generated.ts";
 
@@ -90,21 +92,23 @@ export function validateRx(v: unknown, where = "rx"): RxTyped {
 }
 
 export type RxMode = "typed" | "whatsapp" | "none";
-/** A pair with its own receta (reading glasses, a pair for someone else). */
-export interface RxOverride { prescription: RxMode; rx: RxTyped | null; for: string }
+/** A pair's own receta. The lens panel sends one for every pair; "photo" = a photo that comes by WhatsApp. */
+export type PairRxMode = RxMode | "photo";
+export interface RxOverride { prescription: PairRxMode; rx: RxTyped | null; for: string }
+const PAIR_MODES: readonly string[] = ["typed", "photo", "whatsapp", "none"];
 const FOR = /^[\p{L}\p{M}\p{N} .,'()-]*$/u; // keep in step with the checkout's filter
 
 function rxOverride(v: unknown, where: string): RxOverride {
   if (!isObj(v)) bad(where);
   const o = v as Record<string, unknown>;
   onlyKeys(o, ["prescription", "rx", "for"], where);
-  if (o.prescription !== "typed" && o.prescription !== "whatsapp" && o.prescription !== "none") bad(`${where}.prescription`);
+  if (typeof o.prescription !== "string" || !PAIR_MODES.includes(o.prescription)) bad(`${where}.prescription`);
   let rx: RxTyped | null = null;
   if (o.prescription === "typed") rx = validateRx(o.rx, `${where}.rx`);
   else if (o.rx != null) bad(`${where}.rx only with typed prescription`);
   const who = optText(o.for, `${where}.for`, 40).replace(/\s+/g, " ");
   if (!FOR.test(who)) bad(`${where}.for characters`);
-  return { prescription: o.prescription as RxMode, rx, for: who };
+  return { prescription: o.prescription as PairRxMode, rx, for: who };
 }
 
 export interface CleanItem {
@@ -112,7 +116,7 @@ export interface CleanItem {
   rx_override: RxOverride | null; // null = uses the order's receta
 }
 export interface CleanOrder {
-  ref: string; name: string; whatsapp: string; email: string; province: string; canton: string;
+  ref: string; name: string; whatsapp: string; email: string; province: string; canton: string; district: string; address_line: string;
   prescription: "typed" | "whatsapp" | "none"; rx: RxTyped | null; payment: string;
   items: CleanItem[]; frame_subtotal: number; page: string; turnstile: string;
   utm: Record<(typeof UTM_KEYS)[number], string>;
@@ -120,13 +124,15 @@ export interface CleanOrder {
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "landing"] as const;
 const ORDER_KEYS = [
-  "type", "ref", "ts", "name", "whatsapp", "email", "province", "canton", "prescription", "rx", "payment",
+  "type", "ref", "ts", "name", "whatsapp", "email", "province", "canton", "district", "address_line", "prescription", "rx", "payment",
   "frame_subtotal", "items", "page", "turnstile", ...UTM_KEYS,
 ] as const;
 const ITEM_KEYS = ["frame", "slug", "color", "lens", "extras", "qty", "frame_price", "rx_override"] as const;
 const LENS_IDS = LENSES.map((l) => l.id as string);
 const EXTRA_IDS = EXTRAS.map((e) => e.id as string);
 const PAY_LABELS = PAYMENTS.map((p) => p.label as string);
+const TINT_EXTRAS: readonly string[] = ["azul", "fotocromaticos", "sol", "polarizados"];
+const THICK_EXTRAS: readonly string[] = ["delgado", "ultradelgado", "altoindice"];
 
 function item(v: unknown, n: number): CleanItem {
   const where = `items[${n}]`;
@@ -145,10 +151,14 @@ function item(v: unknown, n: number): CleanItem {
   if (!Number.isInteger(i.qty) || (i.qty as number) < 1 || (i.qty as number) > 5) bad(`${where}.qty`);
   if (i.frame != null) text(i.frame, `${where}.frame`, 60);
   if (i.frame_price != null && (typeof i.frame_price !== "number" || !Number.isFinite(i.frame_price))) bad(`${where}.frame_price`);
+  // One lens color and one thickness per pair (the panel picks one of each; old carts never mixed them either).
+  if (extras.filter((x) => TINT_EXTRAS.includes(x as string)).length > 1) bad(`${where}.extras color`);
+  if (extras.filter((x) => THICK_EXTRAS.includes(x as string)).length > 1) bad(`${where}.extras thickness`);
+  const rx_override = i.rx_override == null ? null : rxOverride(i.rx_override, `${where}.rx_override`);
+  if (i.lens === "sinreceta" && rx_override && rx_override.prescription !== "none") bad(`${where}.rx_override sin receta`);
   return {
     slug: product.slug, frame: product.name, color, lens: i.lens as string, extras: extras as string[],
-    qty: i.qty as number, frame_price: product.framePrice,
-    rx_override: i.rx_override == null ? null : rxOverride(i.rx_override, `${where}.rx_override`),
+    qty: i.qty as number, frame_price: product.framePrice, rx_override,
   };
 }
 
@@ -166,6 +176,8 @@ export function validateOrder(raw: unknown): CleanOrder {
   const email = normalizeEmail(o.email);
   if (typeof o.province !== "string" || !Object.hasOwn(PROVINCES, o.province)) bad("province");
   if (typeof o.canton !== "string" || !PROVINCES[o.province as string].includes(o.canton)) bad("canton");
+  const district = optText(o.district, "district", 80).replace(/\s+/g, " ");
+  const address_line = optText(o.address_line, "address_line", 300).replace(/\s+/g, " ");
   if (o.prescription !== "typed" && o.prescription !== "whatsapp" && o.prescription !== "none") bad("prescription");
   let rx: RxTyped | null = null;
   if (o.prescription === "typed") rx = validateRx(o.rx);
@@ -181,7 +193,7 @@ export function validateOrder(raw: unknown): CleanOrder {
   const utm = {} as CleanOrder["utm"];
   for (const k of UTM_KEYS) utm[k] = optText(o[k], k, 120);
   return {
-    ref: o.ref as string, name, whatsapp, email, province: o.province as string, canton: o.canton as string,
+    ref: o.ref as string, name, whatsapp, email, province: o.province as string, canton: o.canton as string, district, address_line,
     prescription: o.prescription as CleanOrder["prescription"], rx, payment: o.payment as string, items,
     frame_subtotal: items.reduce((n, i) => n + i.frame_price * i.qty, 0), page, turnstile, utm,
   };

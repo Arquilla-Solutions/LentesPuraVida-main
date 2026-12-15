@@ -32,7 +32,7 @@ test("immutable responses (asset fetches) are copied, status and redirects kept"
 
 test("page CSP: only the hosts the store needs, nothing embeds it, no plugins, no base tag tricks", () => {
   for (const must of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
-    "frame-src https://challenges.cloudflare.com", "img-src 'self' data: https://www.facebook.com"]) assert.ok(PAGE_CSP.includes(must), must);
+    "frame-src https://challenges.cloudflare.com", "img-src 'self' data: blob: https://www.facebook.com"]) assert.ok(PAGE_CSP.includes(must), must);
   const hosts = new Set(PAGE_CSP.match(/https:\/\/[^\s;]+/g));
   assert.deepEqual([...hosts].sort(), ["https://challenges.cloudflare.com", "https://connect.facebook.net", "https://www.facebook.com"]);
   assert.ok(!/\*|unsafe-eval|http:/.test(PAGE_CSP));

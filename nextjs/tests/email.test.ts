@@ -8,10 +8,11 @@ import { validateOrder } from "../src/lib/server/validate.ts";
 
 const order = (email = "cliente@example.com") => validateOrder({
   type: "order", ref: "LPV-AB2CD", name: "María José Pérez", whatsapp: "8888 7777", email,
-  province: "Heredia", canton: "Belén", prescription: "whatsapp", payment: "SINPE Móvil",
+  province: "Heredia", canton: "Belén", district: "San Antonio", address_line: "Frente al parque", prescription: "whatsapp", payment: "SINPE Móvil",
   items: [
-    { slug: "november", color: "Carey", lens: "progresivos", extras: ["antirreflejo", "azul"], qty: 1 },
-    { slug: "bandon", color: "Negro", lens: "sencilla", extras: [], qty: 2 },
+    { slug: "november", color: "Carey", lens: "progresivos", extras: ["azul", "delgado", "antirreflejo"], qty: 1,
+      rx_override: { prescription: "typed", rx: { od: { sph: -1.25, cyl: -0.5, axis: 90, add: 2 }, oi: { sph: -1, cyl: 0, axis: null, add: 2 }, pd: { single: 63 } } } },
+    { slug: "bandon", color: "Negro", lens: "sencilla", extras: [], qty: 2, rx_override: { prescription: "photo" } },
   ],
   turnstile: "tok",
 });
@@ -50,15 +51,16 @@ test("two emails: customer + internal, right payload and headers", async () => {
   assert.match(customer.subject, /LPV-AB2CD/);
   for (const t of [customer.text, customer.html]) {
     assert.match(t, /LPV-AB2CD/);
-    assert.match(t, /Lentes November, color Carey\. Progresivos\. Extras: Antirreflejo, Filtro de luz azul\. Sin graduación: \$45/);
-    assert.match(t, /Lentes Bandon, color Negro\. Visión sencilla\. Sin graduación: \$60 \(2 pares, \$30 c\/u\)/);
-    assert.match(t, /precio total/);
+    assert.match(t, /Lentes November, color Carey\. Progresivos · Filtro de luz azul · Más delgado · Antirreflejo\. Receta: OD: Esf -1\.25 Cil -0\.50 Eje 90 Adic \+2\.00 · OI: Esf -1\.00 Adic \+2\.00 · DP: 63\. Sin graduación: \$45/);
+    assert.match(t, /Lentes Bandon, color Negro\. Visión sencilla · Transparente · Estándar\. Receta: Foto por WhatsApp\. Sin graduación: \$60 \(2 pares, \$30 c\/u\)/);
     assert.match(t, /WhatsApp/);
     assert.match(t, /2 a 3 semanas/);
     assert.match(t, /SINPE Móvil o transferencia/);
     assert.doesNotMatch(t, /rastre|tarjeta|montura|armaz|—|–|10 a 14/i);
   }
   assert.match(internal.text, /\+50688887777/);
+  assert.match(internal.text, /Envío a Frente al parque, San Antonio, Belén, Heredia\./);
+  assert.match(customer.text, /Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar\./);
   assert.ok(logs.some((l) => /order email sent ref=LPV-AB2CD kind=customer/.test(l)));
 });
 

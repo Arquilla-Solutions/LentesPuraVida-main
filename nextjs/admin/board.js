@@ -14,7 +14,10 @@
     { id: "cancelado", label: "Cancelado" },
   ];
   const STAGE = Object.fromEntries(STAGES.map((s) => [s.id, s.label]));
-  const RX_MODE = { typed: "Escrita en la web", whatsapp: "La manda por WhatsApp", none: "No tiene receta" };
+  const RX_MODE = { typed: "Escrita en la web", photo: "Foto por WhatsApp", whatsapp: "La manda por WhatsApp", none: "No tiene receta" };
+  // Lens color and thickness travel in a pair's extras (the lens panel picks one of each; none = the default).
+  const TINT_IDS = ["azul", "fotocromaticos", "sol", "polarizados"];
+  const THICK_IDS = ["delgado", "ultradelgado", "altoindice"];
   const SHIPPING = 30;
   const MARKUP = 1.5;
 
@@ -264,9 +267,13 @@
 
   // A receta: the order's (prescription + rx) or one pair's own (rx_override). `tag` names the
   // copy buttons ("OD SPH" or "Par 2 OD SPH") so the toast says which one was copied.
-  function rxBlock(prescription, rx, tag = "") {
+  function rxBlock(prescription, rx, tag = "", lens = "") {
+    if (lens === "sinreceta") return h("p", { class: "note", text: "Sin receta: lentes sin graduación (protección o estilo)." });
     if (prescription !== "typed" || !rx) {
-      return h("p", { class: "note", text: prescription === "whatsapp" ? "📲 La receta llega por WhatsApp. Revísela en el chat antes de pedir." : "🩺 No tiene receta todavía. Recuérdele el examen (rebaja de hasta $10 con el recibo)." });
+      const note = prescription === "photo" ? "📷 Escogió mandar una foto de la receta. Llega por WhatsApp: revísela en el chat antes de pedir."
+        : prescription === "whatsapp" ? "📲 La receta llega por WhatsApp. Revísela en el chat antes de pedir."
+        : "🩺 No tiene receta todavía. Recuérdele el examen (rebaja de hasta $10 con el recibo).";
+      return h("p", { class: "note", text: note });
     }
     const t = (s) => (tag ? `${tag} ${s}` : s);
     const hasAdd = rx.od.add != null || rx.oi.add != null;
@@ -318,6 +325,7 @@
 
     // Contact
     const ownN = o.items.filter((i) => i.rx_override).length;
+    const allOwn = ownN === o.items.length;
     const phone = prettyPhone(o.whatsapp);
     const contact = section("Contacto",
       h("div", { class: "kv" },
@@ -325,19 +333,22 @@
         h("span", { class: "k", text: "WhatsApp" }), h("span", { class: "v" }, h("span", { text: phone }), copyBtn(o.whatsapp, "teléfono")),
         ...(o.email ? [h("span", { class: "k", text: "Email" }), h("span", { class: "v" }, h("span", { text: o.email }), copyBtn(o.email, "email"))] : []),
         h("span", { class: "k", text: "Pago" }), h("span", { class: "v", text: o.payment_pref }),
-        h("span", { class: "k", text: "Receta" }), h("span", { class: "v", text: RX_MODE[o.prescription] + (ownN ? ` · ${ownN} ${ownN === 1 ? "par" : "pares"} con otra receta` : "") }),
+        h("span", { class: "k", text: "Receta" }), h("span", { class: "v", text: allOwn ? "Una por par (ver cada par)" : RX_MODE[o.prescription] + (ownN ? ` · ${ownN} ${ownN === 1 ? "par" : "pares"} con otra receta` : "") }),
       ),
       h("a", { class: "btn btn--wa", href: waLink(o.whatsapp), target: "_blank", rel: "noopener noreferrer" }, svg(ICON.wa, 18), "Abrir chat de WhatsApp"),
     );
 
     // Pairs
     const anyOwn = o.items.some((i) => i.rx_override);
+    const tintText = (ex) => { const t = ex.find((x) => TINT_IDS.includes(x)); return t ? m.extras[t] || t : "Transparente"; };
+    const thickText = (ex) => { const t = ex.find((x) => THICK_IDS.includes(x)); return t ? m.extras[t] || t : "Estándar"; };
+    const otherExtras = (ex) => ex.filter((x) => !TINT_IDS.includes(x) && !THICK_IDS.includes(x));
     const pairRx = (i, n) => {
       const r = i.rx_override;
       if (!r) return h("p", { class: "pair-rx pair-rx--main", text: "Receta del pedido" });
       return h("div", { class: "pair-rx" },
-        h("p", { class: "pair-rx-head" }, h("b", { text: "Su propia receta" }), r.for ? h("span", { text: ` · Para: ${r.for}` }) : null),
-        rxBlock(r.prescription, r.rx, `Par ${n + 1}`),
+        h("p", { class: "pair-rx-head" }, h("b", { text: allOwn ? "Receta" : "Su propia receta" }), r.for ? h("span", { text: ` · Para: ${r.for}` }) : null),
+        rxBlock(r.prescription, r.rx, `Par ${n + 1}`, i.lens),
       );
     };
     const pairs = section(`Pares (${o.items.reduce((n, i) => n + i.qty, 0)})`,
@@ -347,8 +358,9 @@
           h("span", { class: "pair-price", text: `${money(i.frame_price)}${i.qty > 1 ? ` × ${i.qty}` : ""}` }),
         ),
         h("p", { class: "pair-meta" }, h("span", { text: `Color: ${i.color}` }), copyBtn(i.color, "color")),
-        h("p", { class: "pair-meta", text: `Lente: ${m.lenses[i.lens] || i.lens}` }),
-        i.extras.length ? h("p", { class: "pair-meta", text: `Extras: ${i.extras.map((x) => m.extras[x] || x).join(", ")}` }) : null,
+        h("p", { class: "pair-meta", text: `Uso: ${m.lenses[i.lens] || i.lens}` }),
+        h("p", { class: "pair-meta", text: `Color del lente: ${tintText(i.extras)} · Grosor: ${thickText(i.extras)}` }),
+        otherExtras(i.extras).length ? h("p", { class: "pair-meta", text: `Extras: ${otherExtras(i.extras).map((x) => m.extras[x] || x).join(", ")}` }) : null,
         pairRx(i, n),
       ))),
       h("p", { class: "sub", text: `Subtotal sin graduación (precio web): ${money(o.frame_subtotal)}` }),
@@ -452,7 +464,7 @@
       h("div", { class: "d-stage" }, h("span", { class: "f-label", text: "Etapa" }), stageSel, h("span", { class: "days", text: `${daysIn(o.status_at)} en esta etapa` })),
       h("div", { class: "d-body" },
         contact, pairs,
-        section(anyOwn ? "Receta del pedido (pares sin receta propia)" : "Receta para EyeBuyDirect", rxBlock(o.prescription, o.rx)),
+        allOwn ? null : section(anyOwn ? "Receta del pedido (pares sin receta propia)" : "Receta para EyeBuyDirect", rxBlock(o.prescription, o.rx)),
         addr, price, ebd, notes, history,
       ),
       h("div", { class: "d-foot" }, h("button", { type: "button", class: "btn btn--ghost", text: "Cerrar", onclick: closeDetail }), saveBtn),

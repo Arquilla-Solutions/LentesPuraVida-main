@@ -1,14 +1,13 @@
-// /lentes/<frame>: the client top (gallery, color, lens options, add to cart), then what the quote includes,
+// /lentes/<frame>: the client top (gallery, color, "Escoger lentes" into the lens panel), then what the quote includes,
 // sizes, folded details, related frames. Product + BreadcrumbList JSON-LD (no per-frame rating).
 import Link from "next/link";
-import { FIT, DELIVERY, INCLUDES, INCLUDES_EXTRAS_NOTE, INCLUDES_TITLE, STEPS } from "@/data/content";
+import { FIT, DELIVERY, INCLUDES, INCLUDES_EXTRAS_NOTE, INCLUDES_TITLE, PDP_INCLUDES, STEPS } from "@/data/content";
 import { FRAMES, breadcrumbJsonLd, cartColors, frameAlt, mainCategory, mainShot, shapeGroup, type Frame } from "@/lib/catalog";
 import { FREE_SHIP, SITE_URL, absoluteUrl } from "@/lib/site";
 import { priceValidUntil } from "@/lib/seo";
 import { JsonLd } from "../JsonLd";
 import { CheckIcon } from "../Icons";
 import { ProductCard } from "../ProductCard";
-import { TrustList } from "../TrustStrip";
 import { ProductHero, type HeroFrame } from "./ProductHero";
 
 const VIEWS = [{ view: "front", label: "de frente", alt: "vista frontal" }, { view: "side", label: "de lado", alt: "vista de lado" }, { view: "top", label: "en ángulo", alt: "vista en ángulo" }] as const;
@@ -82,7 +81,7 @@ export function ProductPage({ frame }: { frame: Frame }) {
               <ol>{crumbs.slice(1, -1).map((c) => <li key={c.path}><Link href={c.path}>{c.name}</Link></li>)}<li><span aria-current="page">{frame.name}</span></li></ol>
             </nav>
           }
-          ship={<TrustList />}
+          includes={PDP_INCLUDES}
         />
       </div>
 

@@ -3,7 +3,7 @@
 // FAIL SOFT: a missing key or address, a Resend error or a throw only logs one line. Nothing here
 // can change the order answer. Never logs the key, the addresses or the email body.
 import type { CleanOrder } from "./validate.ts";
-import { extraLabel, lensLabel } from "../store.ts";
+import { lensSummary, rxLines, rxModeText } from "../store.ts";
 
 export interface EmailEnv { RESEND_API_KEY?: string; ORDER_EMAIL_FROM?: string; ORDER_EMAIL_TO?: string }
 export interface OutEmail { from: string; to: string[]; subject: string; html: string; text: string; reply_to?: string }
@@ -15,15 +15,20 @@ const TIMEOUT_MS = 5000;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-const RX_MODE: Record<string, string> = { typed: "La escribió en el pedido", whatsapp: "La manda por WhatsApp", none: "No tiene receta todavía" };
 
-/** One line per pair: frame, color, lens type, extras, frame price. */
+/** The receta of one pair, in one line: the typed values, or how it arrives. */
+export function pairRxText(i: CleanOrder["items"][number], order: Pick<CleanOrder, "prescription" | "rx">): string {
+  const r = i.rx_override ?? { prescription: order.prescription, rx: order.rx, for: "" };
+  const who = r.for ? ` (para ${r.for})` : "";
+  if (i.lens !== "sinreceta" && r.prescription === "typed" && r.rx) return `Receta${who}: ${rxLines(r.rx).join(" · ")}`;
+  return `Receta${who}: ${rxModeText(r.prescription, i.lens)}`;
+}
+
+/** One line per pair: frame, color, lens choices, receta, frame price. */
 export function pairLines(order: CleanOrder): string[] {
   return order.items.map((i, n) => {
-    const lens = i.lens === "nose" ? "Tipo de lente por definir" : lensLabel(i.lens);
-    const extras = i.extras.map(extraLabel).filter(Boolean).join(", ");
     const qty = i.qty > 1 ? ` (${i.qty} pares, ${usd(i.frame_price)} c/u)` : "";
-    return `${n + 1}. Lentes ${i.frame}, color ${i.color}. ${lens}${extras ? `. Extras: ${extras}` : ""}. Sin graduación: ${usd(i.frame_price * i.qty)}${qty}`;
+    return `${n + 1}. Lentes ${i.frame}, color ${i.color}. ${lensSummary(i.lens, i.extras)}. ${pairRxText(i, order)}. Sin graduación: ${usd(i.frame_price * i.qty)}${qty}`;
   });
 }
 
@@ -57,7 +62,7 @@ export function buildOrderEmails(order: CleanOrder, env: EmailEnv): OutEmail[] {
       lines,
       [
         subtotal,
-        "Una persona revisa su receta y le manda por WhatsApp el precio total: lentes, extras y envío. Antes de eso no se cobra nada.",
+        "Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar. Antes de eso no se cobra nada.",
         "Cuando esté de acuerdo, paga por SINPE Móvil o transferencia bancaria.",
         `Pedimos sus lentes con su receta exacta. Llegan en ${DELIVERY}. Le avisamos cuando esté en camino.`,
         `¿Dudas? Escríbanos por WhatsApp al ${WHATSAPP_DISPLAY} con su número de pedido.`,
@@ -71,10 +76,10 @@ export function buildOrderEmails(order: CleanOrder, env: EmailEnv): OutEmail[] {
       `Pedido nuevo ${order.ref}`,
       [
         `${order.name} · WhatsApp ${order.whatsapp}${order.email ? ` · ${order.email}` : ""}`,
-        `Envío a ${order.canton}, ${order.province}. Pago: ${order.payment}. Receta: ${RX_MODE[order.prescription] ?? order.prescription}.`,
+        `Envío a ${[order.address_line, order.district, order.canton, order.province].filter(Boolean).join(", ")}. Pago: ${order.payment}.`,
       ],
       lines,
-      [subtotal, "Cotizar el total por WhatsApp. Detalle completo (receta incluida) en el tablero /admin."],
+      [subtotal, "Cotizar el total por WhatsApp. Detalle completo, con la receta para copiar, en el tablero /admin."],
     );
     out.push({ from, to: internal, subject: `Pedido nuevo ${order.ref} (${order.items.reduce((n, i) => n + i.qty, 0)} pares)`, html, text, ...(order.email ? { reply_to: order.email } : {}) });
   }
