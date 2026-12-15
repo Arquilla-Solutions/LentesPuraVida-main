@@ -3,6 +3,7 @@
 // pair brings its own from the lens panel. Same submission as before: WhatsApp opens from the tap with the
 // order already written, the order is saved to /api/order (Turnstile), the Pixel Lead fires only after the
 // save is confirmed (eventID = order code), then /pedido-recibido. Nothing is charged here.
+import { RxText, keepDots } from "../RxText";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -34,7 +35,7 @@ function Mini({ items }: { items: CartItem[] }) {
           <img src={thumbOf(i)} alt="" width={96} height={48} />
           <div>
             <p className="co-item-top"><strong>{i.name}{i.qty > 1 ? ` × ${i.qty}` : ""}</strong><span className="num">{money(i.price * i.qty)}</span></p>
-            <p className="co-item-meta">{i.color} · {describeLens(i)}</p>
+            <p className="co-item-meta">{keepDots(`${i.color} · ${describeLens(i)}`)}</p>
           </div>
         </li>
       ))}
@@ -51,9 +52,9 @@ export function PairList({ items }: { items: CartItem[] }) {
           <img src={thumbOf(i)} alt="" width={120} height={60} />
           <div className="co-pair-body">
             <p className="co-item-top"><strong>{items.length > 1 ? `${n + 1}. ` : ""}Lentes {i.name}{i.qty > 1 ? ` × ${i.qty}` : ""}</strong><span className="num">{money(i.price * i.qty)}</span></p>
-            <p className="co-item-meta">{i.color} · {describeLens(i)}</p>
-            {i.lens !== "sinreceta" && <p className="co-item-meta num">Receta: {describeRx(i)}</p>}
+            <p className="co-item-meta">{keepDots(`${i.color} · ${describeLens(i)}`)}</p>
           </div>
+          {i.lens !== "sinreceta" && <p className="co-item-meta co-pair-rx num"><span>Receta:</span> <RxText text={describeRx(i)} /></p>}
         </li>
       ))}
     </ul>

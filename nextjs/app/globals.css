@@ -92,7 +92,10 @@ h1, h2, h3, .h2, .h3 { font-family: var(--font-sans); margin: 0; text-wrap: bala
 h1 { font-size: var(--fs-h1); line-height: 1.12; font-weight: 700; letter-spacing: -0.012em; }
 h2, .h2 { font-size: var(--fs-h2); line-height: 1.18; font-weight: 700; letter-spacing: -0.01em; }
 h3, .h3 { font-size: var(--fs-h3); line-height: 1.3; font-weight: 700; }
-p { margin: 0; text-wrap: pretty; }
+p { margin: 0; }
+/* "pretty" only on long reading text; on short helper and price lines it pulled words down early and left the
+   right side empty. */
+:is(.prose, .guide-sec, .chapter, .seo-text, .faq-a, .answer, .review) p, .faq-a, .review blockquote { text-wrap: pretty; }
 a { color: inherit; }
 p a:not([class]) { text-decoration: underline; text-underline-offset: 3px; }
 img { max-width: 100%; height: auto; display: block; }
@@ -650,7 +653,10 @@ img { max-width: 100%; height: auto; display: block; }
 .pair2 { margin-top: 16px; font-size: var(--fs-small); color: var(--color-ink-soft); }
 .pair2 .btn-tertiary { display: inline; min-height: 0; color: var(--color-ink); font-weight: 700; }
 .ci-lens { grid-column: 1 / -1; margin: 0; display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--color-cream); font-size: var(--fs-small); }
+.ci-lens { container-type: inline-size; }
 .ci-lens div { display: grid; grid-template-columns: 4.2em 1fr; gap: 10px; }
+/* Narrow (phones, drawer): label above the value so a receta line always fits on one line. */
+@container (max-width: 379px) { .ci-lens div { grid-template-columns: 1fr; gap: 0; } .ci-lens div + div { margin-top: 6px; } }
 .ci > .ci-actions { grid-column: 1 / -1; margin-top: -4px; }
 .ci-actions .ci-link--soft { margin-left: auto; }
 .ci-lens dt { color: var(--color-ink-subtle); }
@@ -663,8 +669,10 @@ img { max-width: 100%; height: auto; display: block; }
 .sum-row { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
 .sum-row strong { font-size: 1.25rem; font-weight: 700; }
 .sum-row--soft { font-size: var(--fs-small); color: var(--color-ink-soft); }
-.sum-row--soft span:last-child { text-align: right; }
-.sum-row--soft span:first-child { white-space: nowrap; }
+/* Label and value each stay whole; when both do not fit, the value moves to its own line, still right-aligned. */
+.sum-row--soft { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
+.sum-row--soft span { white-space: nowrap; }
+.sum-row--soft span:last-child { margin-left: auto; text-align: right; }
 .sum-note { font-size: var(--fs-small); padding: 10px 12px; border-radius: var(--radius-s); background: var(--color-brand-tint); color: var(--color-brand-dark); }
 .summary { display: grid; gap: 14px; align-content: start; padding: 20px; border-radius: var(--radius-m); background: var(--color-cream); }
 .summary-title { font-size: 1.25rem; }
@@ -925,12 +933,12 @@ img { max-width: 100%; height: auto; display: block; }
 .lx-photo-pick { display: grid; gap: 8px; padding: 12px; border-radius: var(--radius-m); border: 1px solid var(--color-line); }
 .lx-photo-pick img { max-height: 220px; width: auto; max-width: 100%; border-radius: var(--radius-s); justify-self: center; }
 .lx-sum { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-line); }
-.lx-row { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 4px 12px; align-items: baseline; width: 100%; min-height: 56px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--color-line); background: none; font: inherit; color: var(--color-ink); text-align: left; cursor: pointer; }
+.lx-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k edit" "v v"; gap: 2px 12px; align-items: baseline; width: 100%; min-height: 56px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--color-line); background: none; font: inherit; color: var(--color-ink); text-align: left; cursor: pointer; }
 .lx-row:hover .lx-row-edit { color: var(--color-brand); }
 .lx-row--static { cursor: default; }
-.lx-row-k { font-size: var(--fs-small); color: var(--color-ink-subtle); }
-.lx-row-v { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
-.lx-row-edit { font-size: var(--fs-small); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.lx-row-k { grid-area: k; font-size: var(--fs-caption); color: var(--color-ink-subtle); }
+.lx-row-v { grid-area: v; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.lx-row-edit { grid-area: edit; font-size: var(--fs-small); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .lx-price { padding: 12px 14px; border-radius: var(--radius-s); background: var(--color-brand-tint); color: var(--color-brand-dark); font-size: var(--fs-small); font-weight: 600; }
 .lx-foot { padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); background: #fff; }
 @media (min-width: 600px) { .lx-foot { padding-inline: 28px; } }
@@ -990,6 +998,8 @@ body:has([data-checkout]) :is(.promo-bar, .site-header, .site-footer, .skip) { d
 .co-pair { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--color-line); }
 .co-pair img { width: 100%; height: auto; background: var(--color-photo); border-radius: var(--radius-s); mix-blend-mode: multiply; padding: 4px; }
 .co-pair-body { display: grid; gap: 3px; min-width: 0; }
+.co-pair-rx { grid-column: 1 / -1; margin-top: -4px; display: flex; flex-wrap: wrap; gap: 0 6px; }
+.co-pair-rx > span:first-child { color: var(--color-ink-subtle); }
 .co-pair .co-item-meta { font-size: var(--fs-small); overflow-wrap: anywhere; }
 .co-flag { font-size: var(--fs-small); padding: 12px 14px; border-radius: var(--radius-s); }
 .co-recap { display: grid; gap: 14px; }
@@ -1001,5 +1011,10 @@ body:has([data-checkout]) :is(.promo-bar, .site-header, .site-footer, .skip) { d
 .co-total { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--color-line); }
 .co-price { padding: 12px 14px; border-radius: var(--radius-s); background: var(--color-brand-tint); color: var(--color-brand-dark); font-size: var(--fs-small); font-weight: 600; }
 .done-rx { display: grid; gap: 10px; justify-items: start; width: 100%; max-width: 520px; padding: 14px 16px; border-radius: var(--radius-m); }
+
+
+/* Receta summaries: one eye per line, never split inside a line. */
+.rx-lines { display: inline-grid; gap: 2px; }
+.rx-line { white-space: nowrap; }
 
 }

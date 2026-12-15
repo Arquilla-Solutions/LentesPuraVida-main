@@ -3,6 +3,7 @@
 // quantity, "Editar lentes" (reopens the lens panel with this pair's choices) and Quitar with a 7-second Deshacer.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { RxText, keepDots } from "../RxText";
 import { MAX_QTY, describeLens, describeRx, money, removeItem, restoreItem, thumbOf, updateItem, useCart, type CartItem } from "@/lib/cart";
 import { openLensPanel } from "@/lib/lens-panel";
 
@@ -42,8 +43,8 @@ export function CartList({ onNavigate }: { onNavigate?: () => void }) {
               <p className="ci-quote">Sin graduación</p>
             </div>
             <dl className="ci-lens">
-              <div><dt>Lentes</dt><dd>{describeLens(i)}</dd></div>
-              {i.lens !== "sinreceta" && <div><dt>Receta</dt><dd className="num">{describeRx(i)}</dd></div>}
+              <div><dt>Lentes</dt><dd>{keepDots(describeLens(i))}</dd></div>
+              {i.lens !== "sinreceta" && <div><dt>Receta</dt><dd className="num"><RxText text={describeRx(i)} /></dd></div>}
             </dl>
             <div className="ci-actions">
                 <div className="qty" role="group" aria-label={`Cantidad de lentes ${i.name}`}>

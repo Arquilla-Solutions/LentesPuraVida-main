@@ -4,6 +4,7 @@
 // phones. "Sin receta" skips the receta and the thickness. No lens prices anywhere: the summary says once that
 // the lens price is confirmed by WhatsApp. Loaded on the first open by LensPanelHost.
 import { useEffect, useRef, useState } from "react";
+import { RxText, keepDots } from "../RxText";
 import { addItem, describeRx, getItems, money, updateItem, type PairRx } from "@/lib/cart";
 import type { LensTarget } from "@/lib/lens-panel";
 import { LENSES, LENSES_WITH_ADD, THICKNESS, TINTS, extraLabel, lensExtras, lensIndexFor, thickAllowed, lensLabel, otherExtras, thickLabel, thickOf, tintLabel, tintOf, type RxMode } from "@/lib/store";
@@ -262,7 +263,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
                   <li key={r.k}>
                     <button type="button" className="lx-row" onClick={() => edit(r.v)} aria-label={`${r.k}: ${r.val}. Cambiar`}>
                       <span className="lx-row-k">{r.k}</span>
-                      <span className="lx-row-v">{r.val}</span>
+                      <span className="lx-row-v">{r.v === "receta" ? <RxText text={r.val} /> : keepDots(r.val)}</span>
                       <span className="lx-row-edit" aria-hidden="true">Cambiar</span>
                     </button>
                   </li>
