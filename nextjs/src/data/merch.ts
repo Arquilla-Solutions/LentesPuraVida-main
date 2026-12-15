@@ -24,8 +24,8 @@ export interface MerchImage {
   personPhoto?: PersonKey;  // lifestyle photo instead of the frame (banners and promo tiles only)
   focus?: string;           // CSS object-position for the person photo, e.g. "50% 30%"
 }
-/** Crisp palette: white pages, the logo green as the one brand color, amber for buttons and badges, light tints. */
-export type Tone = "green" | "amber" | "mist" | "mint";
+/** Tile tones: the logo green (white button on it) or a light tint (green button). No amber: gold is for stars only. */
+export type Tone = "green" | "mist" | "mint";
 
 export interface Banner extends MerchImage { tone: Tone; title: string; text: string; cta: string; href: string; tag?: string }
 export const BANNERS: Banner[] = [
@@ -42,7 +42,7 @@ export const BANNERS: Banner[] = [
     cta: "Ver tipos de lentes", href: "/lentes-y-tratamientos",
   },
   {
-    tone: "amber", frame: "delaware", color: "tortoise", alt: "Señor sonriente con lentes recetados", personPhoto: "senor-sonrie", focus: "50% 30%",
+    tone: "mint", frame: "delaware", color: "tortoise", alt: "Señor sonriente con lentes recetados", personPhoto: "senor-sonrie", focus: "50% 30%",
     title: "Escoja aquí. Le cotizamos por WhatsApp.",
     text: "Una persona revisa su receta y le manda el total. Paga por SINPE Móvil o transferencia.",
     cta: "Cómo funciona", href: "/como-funciona",
@@ -83,7 +83,7 @@ export const PROMO_TILES: PromoTile[] = [
     cta: "Mandar el recibo", wa: "exam", frame: "moody", color: "matte-gray", alt: "Mujer acomodándose sus lentes redondos", personPhoto: "mujer-lentes", focus: "50% 35%",
   },
   {
-    tone: "amber", kicker: "Para toda la familia", title: `Envío gratis desde $${FREE_SHIP}`,
+    tone: "mint", kicker: "Para toda la familia", title: `Envío gratis desde $${FREE_SHIP}`,
     text: `En pedidos de $${FREE_SHIP} o más el envío va por nuestra cuenta, a cualquiera de las 7 provincias.`,
     cta: "Ver lentes", href: "/lentes", frame: "glider", color: "olive-green", alt: "Joven sonriente con lentes recetados", personPhoto: "joven-sonrie", focus: "50% 40%",
   },

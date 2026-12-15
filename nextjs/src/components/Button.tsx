@@ -1,4 +1,4 @@
-// Button hierarchy: primary (filled navy, one per screen), secondary (outline), tertiary (text link).
+// Button hierarchy: primary (filled green, one per area), secondary (outline), tertiary (text link).
 // `wa` makes it a WhatsApp quote link: the href works with no JavaScript; SiteRuntime adds the LPV ref code on tap.
 import Link from "next/link";
 import type { ReactNode } from "react";

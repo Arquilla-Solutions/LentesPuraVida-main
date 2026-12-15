@@ -68,7 +68,7 @@ export function Footer() {
           <div>
             <h2>Contacto</h2>
             <p className="footer-small">Le atiende una persona, por WhatsApp.</p>
-            <a className="btn btn-accent btn-sm footer-wa" {...waProps({ msg: MESSAGES.general, place: "footer" })}>
+            <a className="btn btn-on-dark btn-sm footer-wa" {...waProps({ msg: MESSAGES.general, place: "footer" })}>
               <WaIcon size={18} className="wa-on-dark" /> {WHATSAPP_DISPLAY}
             </a>
             <h2 className="mt-6">Formas de pago</h2>
