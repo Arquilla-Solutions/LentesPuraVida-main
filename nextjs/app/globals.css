@@ -1018,3 +1018,17 @@ body:has([data-checkout]) :is(.promo-bar, .site-header, .site-footer, .skip) { d
 .rx-line { white-space: nowrap; }
 
 }
+
+/* Checkout required fields and thank-you page (2026-12-16) */
+.field-req-note { margin: -6px 0 4px; }
+.co-sec select, .co-sec input, .co-sec textarea { min-height: 52px; font-size: 1.0625rem; }
+.co-sec textarea { min-height: 96px; }
+.done-code--hero { display: grid; grid-template-columns: 1fr auto; align-items: center; justify-items: start; gap: 4px 16px; padding: 20px 22px; }
+.done-code--hero .done-code-label { grid-column: 1 / -1; font-size: 1.0625rem; font-weight: 600; color: var(--color-ink); }
+.done-code--hero .done-ref { font-size: clamp(2.25rem, 1.8rem + 2.2vw, 3.25rem); }
+.done-code--hero .ci-link { justify-self: end; }
+.done-save { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1.0625rem; font-weight: 600; color: var(--color-ink); }
+.done-rx-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.done-rx-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.done-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; width: 100%; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-line); }
+.done-ask { display: inline-flex; align-items: center; gap: 8px; }

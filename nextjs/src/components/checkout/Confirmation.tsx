@@ -1,7 +1,7 @@
 "use client";
-// /pedido-recibido: the order code, a WhatsApp button with the whole order already written (always there,
-// even though WhatsApp also opened from the checkout tap), the receta note (with a share button for a receta
-// photo kept on the phone, see lib/rx-photo.ts), what happens next, and the summary.
+// /pedido-recibido: the end of checkout since 2026-12-16. The order number is the hero (save it), then the receta
+// note (with a share button for a receta photo kept on the phone, see lib/rx-photo.ts), what happens next, the summary
+// with the address, and a small optional WhatsApp link with the order number. WhatsApp is no longer opened on submit.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LAST_ORDER, frameSubtotal, money, rxByWhatsapp, useMounted, type Order } from "@/lib/cart";
@@ -17,7 +17,6 @@ type Saved = { order: Order; message: string; waUrl: string; saved?: boolean };
 export function Confirmation() {
   const mounted = useMounted();
   const [last, setLast] = useState<Saved | null>(null);
-  const [noWa, setNoWa] = useState(false);
   const [copied, setCopied] = useState(false);
   const [photos, setPhotos] = useState<File[]>([]);
   const [shared, setShared] = useState("");
@@ -25,7 +24,6 @@ export function Confirmation() {
     let saved: Saved | null = null;
     try { saved = JSON.parse(localStorage.getItem(LAST_ORDER) || "null"); } catch {}
     setLast(saved);
-    setNoWa(new URLSearchParams(location.search).get("wa") === "0");
     // Receta photos picked in the lens panel, if this phone can share files.
     const ids = (saved?.order?.items ?? []).filter((i) => i.rx?.prescription === "photo").map((i) => i.id);
     if (ids.length) Promise.all(ids.map(getPhoto)).then((fs) => setPhotos(fs.filter((f): f is File => !!f)));
@@ -42,8 +40,6 @@ export function Confirmation() {
     );
   }
   const { order } = last;
-  // The saved link comes from localStorage: only ever a wa.me link to our number.
-  const waUrl = typeof last.waUrl === "string" && last.waUrl.startsWith(`https://wa.me/${WHATSAPP_NUMBER}?`) ? last.waUrl : waHref(MESSAGES.general);
   const first = order.name.split(/\s+/)[0];
   const later = order.items.filter((i) => i.rx && rxByWhatsapp(i));
   const canShare = photos.length > 0 && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: photos });
@@ -54,28 +50,33 @@ export function Confirmation() {
   const copy = async () => {
     try { await navigator.clipboard.writeText(order.code); setCopied(true); setTimeout(() => setCopied(false), 2200); } catch {}
   };
+  // Small optional WhatsApp link, always with the order number written.
+  const askUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, tengo una consulta sobre mi pedido ${order.code}.`)}`;
+  const rxUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, les mando la foto de mi receta del pedido ${order.code}.`)}`;
+  const notSaved = last.saved === false;
   return (
     <div className="done">
       <p className="done-kicker">Pedido recibido</p>
       <h1 className="done-title">¡Gracias, {first}! Recibimos su pedido</h1>
-      <div className="done-code">
-        <span className="small muted">Su número de pedido</span>
+      <div className="done-code done-code--hero">
+        <span className="done-code-label">Su número de pedido:</span>
         <strong className="done-ref num" data-ref>{order.code}</strong>
         <button type="button" className="ci-link" onClick={copy}>{copied ? "Copiado" : "Copiar"}</button>
         <span className="sr-only" aria-live="polite">{copied ? `Número ${order.code} copiado.` : ""}</span>
+        <p className="done-save">Guarde este número para cualquier consulta.</p>
       </div>
       <p className="lead">
-        {noWa
-          ? "Toque el botón para mandarnos el pedido por WhatsApp. Ya va escrito, solo toque enviar."
-          : "Una persona revisa su pedido y le confirma por WhatsApp el precio final antes de cobrar. Si WhatsApp no se abrió, use el botón."}
+        {notSaved
+          ? "No pudimos guardar su pedido en nuestro sistema. Escríbanos por WhatsApp con su número de pedido y lo tomamos ahí mismo."
+          : <>Una persona revisa su pedido y le escribe por WhatsApp al {order.whatsapp}{order.email ? <> y a su correo</> : null} con el precio final antes de cobrar.</>}
       </p>
-      <a className="btn btn-primary btn-lg done-wa" href={waUrl} target="_blank" rel="noopener" data-done-wa>
-        <WaIcon size={20} className="wa-on-dark" /> {noWa ? "Abrir WhatsApp y enviar" : "Enviar el pedido por WhatsApp"}
-      </a>
       {later.length > 0 && (
         <div className="done-rx">
-          <p><strong>Falta su receta.</strong> {photos.length ? "Mándenos la foto en el chat de WhatsApp del pedido." : "Mándenos una foto clara en el chat de WhatsApp del pedido."}</p>
-          {canShare && <button type="button" className="btn btn-secondary" onClick={share}>Compartir la foto de la receta</button>}
+          <p><strong>Falta su receta.</strong> Cuando pueda, mándenos una foto clara de su receta por WhatsApp con su número de pedido.</p>
+          <div className="done-rx-actions">
+            {canShare && <button type="button" className="btn btn-secondary btn-sm" onClick={share}>Compartir la foto de la receta</button>}
+            <a className="btn-tertiary done-rx-link" href={rxUrl} target="_blank" rel="noopener"><WaIcon size={18} /> Mandar la receta por WhatsApp</a>
+          </div>
           {shared && <p className="small muted" role="status">{shared}</p>}
         </div>
       )}
@@ -95,7 +96,12 @@ export function Confirmation() {
           </dl>
         </section>
       </div>
-      <p className="mt-8"><Link className="btn-tertiary" href="/lentes">Seguir viendo lentes</Link></p>
+      <div className="done-foot">
+        <a className={notSaved ? "btn btn-primary btn-lg" : "btn btn-secondary btn-sm done-ask"} href={askUrl} target="_blank" rel="noopener" data-done-wa>
+          <WaIcon size={18} /> ¿Preguntas? Escríbanos por WhatsApp
+        </a>
+        <Link className="btn-tertiary" href="/lentes">Seguir viendo lentes</Link>
+      </div>
     </div>
   );
 }

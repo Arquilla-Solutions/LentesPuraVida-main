@@ -112,6 +112,8 @@ for (const s of SIZES) {
   await page.getByLabel("Provincia").waitFor();
   await page.getByLabel("Provincia").selectOption("Cartago");
   await page.getByLabel("Cantón").selectOption("La Unión");
+  await page.getByLabel("Distrito").selectOption("Tres Ríos");
+  await page.getByLabel(/Otras señas/).fill("Del parque 200 m norte, casa verde");
   await shoot(page, s, "checkout-2-entrega");
   await page.getByRole("button", { name: "Revisar el pedido" }).click();
   await page.getByRole("button", { name: "Confirmar pedido" }).waitFor();

@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import { RESEND_URL, buildOrderEmails, sendOrderEmails } from "../src/lib/server/email.ts";
 import { validateOrder } from "../src/lib/server/validate.ts";
 
-const order = (email = "cliente@example.com") => validateOrder({
-  type: "order", ref: "LPV-AB2CD", name: "María José Pérez", whatsapp: "8888 7777", email,
+const order = (email = "cliente@example.com") => ({ ...validateOrder({
+  type: "order", ref: "LPV-AB2CD", name: "María José Pérez", whatsapp: "8888 7777", email: email || "cliente@example.com",
   province: "Heredia", canton: "Belén", district: "San Antonio", address_line: "Frente al parque", prescription: "whatsapp", payment: "SINPE Móvil",
   items: [
     { slug: "november", color: "Carey", lens: "progresivos", extras: ["azul", "delgado", "antirreflejo"], qty: 1,
@@ -15,7 +15,7 @@ const order = (email = "cliente@example.com") => validateOrder({
     { slug: "bandon", color: "Negro", lens: "sencilla", extras: [], qty: 2, rx_override: { prescription: "photo" } },
   ],
   turnstile: "tok",
-});
+}), ...(email ? {} : { email: "" }) });
 const ENV = { RESEND_API_KEY: "re_test_key", ORDER_EMAIL_FROM: "Lentes Pura Vida <pedidos@lentespuravida.com>", ORDER_EMAIL_TO: "seb@example.com, papa@example.com" };
 
 function mockFetch(status = 200) {
@@ -51,16 +51,27 @@ test("two emails: customer + internal, right payload and headers", async () => {
   assert.match(customer.subject, /LPV-AB2CD/);
   for (const t of [customer.text, customer.html]) {
     assert.match(t, /LPV-AB2CD/);
-    assert.match(t, /Lentes November, color Carey\. Progresivos · Filtro de luz azul · Más delgado · Antirreflejo\. Receta: OD: Esf -1\.25 Cil -0\.50 Eje 90 Adic \+2\.00 · OI: Esf -1\.00 Adic \+2\.00 · DP: 63\. Índice recomendado 1\.50\. Sin graduación: \$45/);
-    assert.match(t, /Lentes Bandon, color Negro\. Visión sencilla · Transparente · Estándar\. Receta: Foto por WhatsApp\. Sin graduación: \$60 \(2 pares, \$30 c\/u\)/);
+    assert.match(t, /Guarde este número para cualquier consulta/);
+    assert.match(t, /Lentes November/);
+    assert.match(t, /Color Carey · Progresivos · Filtro de luz azul · Más delgado · Antirreflejo/);
+    assert.match(t, /Receta: OD: Esf -1\.25 Cil -0\.50 Eje 90 Adic \+2\.00 · OI: Esf -1\.00 Adic \+2\.00 · DP: 63\. Índice recomendado 1\.50/);
+    assert.match(t, /\$45 sin graduación/);
+    assert.match(t, /Lentes Bandon \(2 pares\)/);
+    assert.match(t, /Receta: Foto por WhatsApp/);
+    assert.match(t, /\$60 sin graduación/);
+    assert.match(t, /Frente al parque, San Antonio, Belén, Heredia/);
     assert.match(t, /WhatsApp/);
     assert.match(t, /2 a 3 semanas/);
     assert.match(t, /SINPE Móvil o transferencia/);
-    assert.doesNotMatch(t, /rastre|tarjeta|montura|armaz|—|–|10 a 14/i);
+    assert.doesNotMatch(t, /rastre|tarjeta|montura|armaz|—|–|10 a 14|descuento|promo/i);
+    assert.doesNotMatch(t, /<img/i);
   }
+  assert.equal(customer.reply_to, "seb@example.com"); // replies go to the internal inbox we read
+  assert.match(customer.html, /<a href="https:\/\/wa\.me\/50685867060\?text=/);
+  assert.match(customer.text, /https:\/\/wa\.me\/50685867060\?text=/);
   assert.match(internal.text, /\+50688887777/);
   assert.match(internal.text, /Envío a Frente al parque, San Antonio, Belén, Heredia\./);
-  assert.match(customer.text, /Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar\./);
+  assert.match(customer.text, /le escribe por WhatsApp con el precio final antes de cobrar/);
   assert.ok(logs.some((l) => /order email sent ref=LPV-AB2CD kind=customer/.test(l)));
 });
 
@@ -98,7 +109,8 @@ test("customer text is escaped in the HTML", () => {
   assert.match(mail.html, /Carey &lt;b&gt;/);
 });
 
-test("email field is optional and checked", () => {
+test("email is required at checkout; the email builder still handles an older order without one", () => {
+  assert.throws(() => validateOrder({ ...order(), email: "" }));
   assert.equal(order("").email, "");
   assert.equal(order("Cliente@Example.COM").email, "cliente@example.com");
   assert.throws(() => order("no-es-email"));

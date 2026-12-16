@@ -99,11 +99,13 @@ async function placeOrder(page, c) {
   await page.goto(BASE + "/checkout", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre y apellido").fill(c.name);
   await page.getByLabel("Número de WhatsApp").fill(c.wa);
-  if (c.email) await page.getByLabel(/Correo electrónico/).fill(c.email);
+  await page.getByLabel(/Correo electrónico/).fill(c.email ?? "jose.prueba@example.com"); // email required since 2026-12-16
   await page.getByRole("button", { name: "Continuar a la entrega" }).click();
   await page.getByLabel("Provincia").waitFor();
   await page.getByLabel("Provincia").selectOption(c.prov);
   await page.getByLabel("Cantón").selectOption(c.canton);
+  await page.getByLabel("Distrito").selectOption(c.distrito);
+  await page.getByLabel(/Otras señas/).fill(c.senas ?? "Del parque 200 m norte, casa verde");
   await page.getByRole("button", { name: "Revisar el pedido" }).click();
   await page.getByRole("button", { name: "Confirmar pedido" }).waitFor();
   if (c.payment) await page.getByLabel(c.payment).check();
@@ -116,11 +118,47 @@ async function placeOrder(page, c) {
   await page.locator("[data-ref]").waitFor();
   const ref = (await page.locator("[data-ref]").textContent()).trim();
   const waHref = await page.locator("[data-done-wa]").getAttribute("href");
+  const message = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem("lpv_last_order") || "{}").message || ""; } catch { return ""; } });
   const fbq = await page.evaluate(() => JSON.parse(sessionStorage.getItem("__fbq") || "[]"));
-  return { ref, waHref, popUrl, post: POSTS[0], fbq };
+  return { ref, waHref, popUrl, post: POSTS[0], fbq, message };
 }
 
 const msgOf = (href) => decodeURIComponent((href.split("text=")[1] ?? "").replace(/\+/g, " "));
+
+// ---------- Required fields (2026-12-16) ----------
+log("\n# Required fields: empty contact and address steps show errors and do not advance");
+{
+  const ctx = await newCtx();
+  const page = await ctx.newPage();
+  await addPair(page, { slug: "versus", uso: "Sin receta", tint: "Transparente" });
+  await page.goto(BASE + "/checkout", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Continuar a la entrega" }).click();
+  await page.waitForTimeout(300);
+  const errs = await page.locator(".field-err").allTextContents();
+  check(errs.length === 3, "contact step: 3 errors when empty (" + errs.join(" | ") + ")");
+  check(await page.getByRole("heading", { name: "Sus datos" }).isVisible(), "contact step stays on empty submit");
+  await page.getByLabel("Nombre y apellido").fill("Ana Prueba");
+  await page.getByLabel("Número de WhatsApp").fill("8888 1234");
+  await page.getByRole("button", { name: "Continuar a la entrega" }).click();
+  await page.waitForTimeout(300);
+  check((await page.locator("#e-email").textContent().catch(() => "")) === "Escriba su correo electrónico.", "missing email is refused");
+  await page.getByLabel(/Correo electrónico/).fill("ana@example.com");
+  await page.getByRole("button", { name: "Continuar a la entrega" }).click();
+  await page.getByLabel("Provincia").waitFor();
+  await page.getByRole("button", { name: "Revisar el pedido" }).click();
+  await page.waitForTimeout(300);
+  const errs2 = await page.locator(".field-err").allTextContents();
+  check(errs2.length === 4, "address step: 4 errors when empty (" + errs2.join(" | ") + ")");
+  await page.getByLabel("Provincia").selectOption("Cartago");
+  await page.getByLabel("Cantón").selectOption("La Unión");
+  const opts = await page.getByLabel("Distrito").locator("option").allTextContents();
+  check(opts.includes("Tres Ríos"), "distrito list for La Unión includes Tres Ríos (" + (opts.length - 1) + " distritos)");
+  await page.getByLabel("Distrito").selectOption("Tres Ríos");
+  await page.getByLabel("Provincia").selectOption("Heredia");
+  check((await page.getByLabel("Cantón").inputValue()) === "" && (await page.getByLabel("Distrito").inputValue()) === "", "changing provincia resets cantón and distrito");
+  await ctx.close();
+}
+function errors0() { return false; }
 
 // ---------- Order 1: one pair ----------
 log("\n# Order 1: 1 pair (Versus $45, verde mate, visión sencilla + antirreflejo), receta typed, email given");
@@ -133,14 +171,15 @@ log("\n# Order 1: 1 pair (Versus $45, verde mate, visión sencilla + antirreflej
     slug: "versus", color: "matte-green", uso: "Visión sencilla", tint: "Transparente", ar: true,
     rx: { "Esfera, ojo derecho": "-1.25", "Cilindro, ojo derecho": "-0.5", "Eje, ojo derecho": "90", "Esfera, ojo izquierdo": "-1", "Distancia pupilar": "63" },
   });
-  const r = await placeOrder(page, { name: "María Prueba Uno", wa: "8888 7777", email: "maria.prueba@example.com", prov: "San José", canton: "Escazú" });
+  const r = await placeOrder(page, { name: "María Prueba Uno", wa: "8888 7777", email: "maria.prueba@example.com", prov: "San José", canton: "Escazú", distrito: "San Rafael" });
   check(r.post?.status === 201 && r.post?.body?.ok === true && r.post?.body?.ref === r.ref, "POST /api/order -> " + r.post?.status + " " + JSON.stringify(r.post?.body));
   check(/^LPV-[A-Z0-9]{5}$/.test(r.ref), "confirmation shows the ref " + r.ref);
-  const m = msgOf(r.waHref);
-  check(r.waHref.startsWith("https://wa.me/50685867060?text="), "WhatsApp button goes to wa.me/50685867060");
+  const m = r.message;
+  check(r.waHref.startsWith("https://wa.me/50685867060?text=") && msgOf(r.waHref).includes(r.ref), "small WhatsApp link goes to wa.me/50685867060 with the order number " + r.ref);
   for (const s of ["Pedido " + r.ref, "Lentes Versus", "Color: Verde mate", "Lentes: Visión sencilla · Transparente · Estándar · Antirreflejo", "Sin graduación: $45", "Nombre: María Prueba Uno", "¿Me confirman el precio", "OD: Esf -1.25 Cil -0.50 Eje 90", "DP: 63", "Pago: SINPE Móvil"])
     check(m.includes(s), 'WhatsApp message has "' + s + '"');
-  check(msgOf(r.popUrl) === m, "WhatsApp also opened from the tap with the same message");
+  check(r.popUrl === "", "checkout no longer opens WhatsApp; the thank-you page is the end");
+  for (const part of ["Escazú", "San Rafael", "Del parque 200 m norte, casa verde"]) check(m.includes(part), 'WhatsApp message has the address part "' + part + '"');
   const lead = r.fbq.find((a) => a[0] === "track" && a[1] === "Lead");
   check(lead && lead[3]?.eventID === r.ref && lead[2]?.value === 45, "Pixel Lead after the save, eventID=" + lead?.[3]?.eventID);
   check(!errors.length, "no page errors " + errors.join(" | "));
@@ -170,14 +209,14 @@ log("\n# Order 2: Bandon $30 x2 (progresivos + filtro azul), November $45 (lectu
   const cartText = await page.locator("main").textContent();
   check(/\$135/.test(cartText) && /4 pares/.test(cartText), "cart: 4 pairs, frame subtotal $135");
   check(!/20%|descuento/i.test(cartText), "cart shows no discount");
-  const r = await placeOrder(page, { name: "José Prueba Dos", wa: "+506 6000-1234", prov: "Heredia", canton: "Belén", payment: /Transferencia bancaria/ });
+  const r = await placeOrder(page, { name: "José Prueba Dos", wa: "+506 6000-1234", email: "jose.prueba@example.com", prov: "Heredia", canton: "Belén", distrito: "San Antonio", payment: /Transferencia bancaria/ });
   check(r.post?.status === 201 && r.post?.body?.ref === r.ref, "POST /api/order -> " + r.post?.status + " " + JSON.stringify(r.post?.body));
-  const m = msgOf(r.waHref);
-  check(r.waHref.startsWith("https://wa.me/50685867060?text="), "WhatsApp button goes to wa.me/50685867060");
+  const m = r.message;
+  check(r.waHref.startsWith("https://wa.me/50685867060?text=") && msgOf(r.waHref).includes(r.ref), "small WhatsApp link goes to wa.me/50685867060 with the order number " + r.ref);
   for (const s of ["Pedido " + r.ref, "*1. Lentes Bandon* (2 pares)", "Lentes: Progresivos · Filtro de luz azul · Estándar · Antirreflejo", "Sin graduación: $30 c/u", "Receta: se la mando por aquí",
     "*2. Lentes November*", "Color: Carey", "Lentes: Lectura · Fotocromáticos · Estándar · Antirreflejo", "Sin graduación: $45", "OD: Esf +1.50 Adic +2.00",
     "*3. Lentes Drums*", "Lentes: Sin receta · Transparente · Estándar", "Receta: no lleva receta", "Subtotal sin graduación: $135",
-    "Nombre: José Prueba Dos", "Envío a: Belén, Heredia", "Pago: Transferencia bancaria", "¿Me confirman el precio"])
+    "Nombre: José Prueba Dos", "Envío a: Del parque 200 m norte, casa verde, San Antonio, Belén, Heredia", "Pago: Transferencia bancaria", "¿Me confirman el precio"])
     check(m.includes(s), 'WhatsApp message has "' + s + '"');
   check(!/20%|descuento/i.test(m), "WhatsApp message has no discount line");
   const lead = r.fbq.find((a) => a[0] === "track" && a[1] === "Lead");
@@ -201,7 +240,7 @@ log("\n# /api/order contract");
   const bad = await fetch(`${BASE}/api/order`, { method: "POST", headers: H, body: JSON.stringify({ type: "order", ref: "LPV-ZZZZZ", extra: 1 }) });
   check(bad.status === 400 && (await bad.json()).ok === false, `unknown field -> ${bad.status}`);
   const again = await fetch(`${BASE}/api/order`, { method: "POST", headers: H, body: JSON.stringify({
-    type: "order", ref: globalThis.order1, name: "María Prueba Uno", whatsapp: "88887777", province: "San José", canton: "Escazú",
+    type: "order", ref: globalThis.order1, name: "María Prueba Uno", whatsapp: "88887777", email: "maria.prueba@example.com", province: "San José", canton: "Escazú", district: "San Rafael", address_line: "Del parque 200 m norte, casa verde",
     prescription: "whatsapp", payment: "SINPE Móvil", items: [{ slug: "versus", color: "Verde mate", lens: "sencilla", extras: [], qty: 1 }], turnstile: "XXXX.DUMMY.TOKEN.XXXX",
   }) });
   const ab = await again.json();
@@ -211,11 +250,11 @@ log("\n# /api/order contract");
 // ---------- Local D1 ----------
 log("\n# LOCAL D1 rows");
 {
-  const o = d1(`SELECT id, ref, status, name, whatsapp, email, province, canton, prescription, rx_json, payment_pref, frame_subtotal FROM orders WHERE ref IN ('${globalThis.order1}', '${globalThis.order2}') ORDER BY id`);
+  const o = d1(`SELECT id, ref, status, name, whatsapp, email, province, canton, prescription, rx_json, payment_pref, frame_subtotal, district, address_line FROM orders WHERE ref IN ('${globalThis.order1}', '${globalThis.order2}') ORDER BY id`);
   check(o.length === 2, `2 orders saved (${o.map((r) => r.ref).join(", ")})`);
   const [a, b] = o;
   check(a.frame_subtotal === 45 && a.email === "maria.prueba@example.com" && a.whatsapp === "+50688887777" && a.prescription === "typed" && JSON.parse(a.rx_json).od.axis === 90, `order 1: $45, email, phone, typed receta (${a.frame_subtotal}, ${a.email}, ${a.prescription})`);
-  check(b.frame_subtotal === 135 && b.email === "" && b.whatsapp === "+50660001234" && b.prescription === "whatsapp" && b.payment_pref === "Transferencia bancaria", `order 2: $135, no email, phone, receta by WhatsApp, transferencia`);
+  check(b.frame_subtotal === 135 && b.email === "jose.prueba@example.com" && b.whatsapp === "+50660001234" && b.prescription === "whatsapp" && b.payment_pref === "Transferencia bancaria", `order 2: $135, email (required), phone, receta by WhatsApp, transferencia`);
   const items = d1(`SELECT order_id, position, slug, color, lens, extras_json, qty, frame_price, rx_override_json FROM order_items WHERE order_id IN (${a.id}, ${b.id}) ORDER BY order_id, position`);
   log("  items:", JSON.stringify(items));
   const i2 = items.filter((i) => i.order_id === b.id);
@@ -224,6 +263,7 @@ log("\n# LOCAL D1 rows");
   check([i2[0], i2[1]].every((i) => JSON.parse(i.extras_json).includes("antirreflejo")), "antirreflejo add-on on the graduated pairs");
   const ov = (i) => (i.rx_override_json ? JSON.parse(i.rx_override_json) : null);
   check(ov(i2[0])?.prescription === "whatsapp" && ov(i2[1])?.prescription === "typed" && ov(i2[1]).rx.od.add === 2 && ov(i2[2])?.prescription === "none", "per-pair recetas saved (pair 1 by WhatsApp, pair 2 typed, pair 3 none)");
+  check(a.district === "San Rafael" && /casa verde/.test(a.address_line ?? ""), "order 1: distrito and señas saved (" + a.district + " / " + a.address_line + ")");
   const ev = d1(`SELECT order_id, kind, to_status, actor FROM order_events WHERE order_id IN (${a.id}, ${b.id})`);
   check(ev.length === 2 && ev.every((e) => e.kind === "created" && e.to_status === "no_pagado" && e.actor === "web"), "order_events: one 'created' per order");
 }

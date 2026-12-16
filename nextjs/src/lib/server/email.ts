@@ -58,20 +58,7 @@ export function buildOrderEmails(order: CleanOrder, env: EmailEnv): OutEmail[] {
   const lines = pairLines(order);
   const subtotal = `Subtotal sin graduación: ${usd(order.frame_subtotal)}.`;
   if (order.email) {
-    const first = order.name.split(/\s+/)[0];
-    const { html, text } = render(
-      `Recibimos su pedido ${order.ref}`,
-      [`Hola, ${first}. Gracias por su pedido. Su número de pedido es ${order.ref}.`, "Estos son sus lentes:"],
-      lines,
-      [
-        subtotal,
-        "Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar. Antes de eso no se cobra nada.",
-        "Cuando esté de acuerdo, paga por SINPE Móvil o transferencia bancaria.",
-        `Pedimos sus lentes con su receta exacta. Llegan en ${DELIVERY}. Le avisamos cuando esté en camino.`,
-        `¿Dudas? Escríbanos por WhatsApp al ${WHATSAPP_DISPLAY} con su número de pedido.`,
-      ],
-    );
-    out.push({ from, to: [order.email], subject: `Su pedido ${order.ref} en Lentes Pura Vida`, html, text });
+    out.push({ from, ...customerEmail(order), to: [order.email], reply_to: replyTo(env) });
   }
   const internal = (env.ORDER_EMAIL_TO ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   if (internal.length) {
@@ -87,6 +74,94 @@ export function buildOrderEmails(order: CleanOrder, env: EmailEnv): OutEmail[] {
     out.push({ from, to: internal, subject: `Pedido nuevo ${order.ref} (${order.items.reduce((n, i) => n + i.qty, 0)} pares)`, html, text, ...(order.email ? { reply_to: order.email } : {}) });
   }
   return out;
+}
+
+
+/** Reply-To for the customer email: the first internal inbox in ORDER_EMAIL_TO (an inbox we actually read). */
+function replyTo(env: EmailEnv): string | undefined {
+  return (env.ORDER_EMAIL_TO ?? "").split(",").map((x) => x.trim()).filter(Boolean)[0];
+}
+
+/**
+ * Customer email "Recibimos su pedido" (redesigned 2026-12-16): a simple, personal, one column receipt.
+ * Wordmark as text (no images), the order number big, the pairs, the address, what happens next.
+ * No banners, promos or discounts, so it reads like a personal message and lands in Primary.
+ */
+export function customerEmail(order: CleanOrder): { subject: string; html: string; text: string } {
+  const first = order.name.split(/\s+/)[0];
+  const address = [order.address_line, order.district, order.canton, order.province].filter(Boolean).join(", ");
+  const waDigits = "50685867060";
+  const waLink = `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hola, tengo una consulta sobre mi pedido ${order.ref}.`)}`;
+  const pairs = order.items.map((i, n) => {
+    const qty = i.qty > 1 ? ` (${i.qty} pares)` : "";
+    return {
+      title: `Lentes ${i.frame}${qty}`,
+      detail: `Color ${i.color} · ${lensSummary(i.lens, i.extras)}`,
+      rx: pairRxText(i, order),
+      price: `${usd(i.frame_price * i.qty)} sin graduación`,
+    };
+  });
+  const next = [
+    "Una persona revisa su pedido y le escribe por WhatsApp con el precio final antes de cobrar. Antes de eso no se cobra nada.",
+    "Cuando esté de acuerdo, paga por SINPE Móvil o transferencia bancaria.",
+    `Pedimos sus lentes con su receta exacta. Llegan en ${DELIVERY}.`,
+    "Le avisamos cuando esté en camino.",
+  ];
+  const subject = `Recibimos su pedido ${order.ref}`;
+
+  const text = [
+    "Lentes Pura Vida",
+    "",
+    `Hola, ${first}. Gracias por su pedido.`,
+    "",
+    `Su número de pedido: ${order.ref}`,
+    "Guarde este número para cualquier consulta.",
+    "",
+    "Sus lentes:",
+    ...pairs.map((p, n) => `${n + 1}. ${p.title}\n   ${p.detail}\n   ${p.rx}\n   ${p.price}`),
+    "",
+    `Subtotal sin graduación: ${usd(order.frame_subtotal)}`,
+    "",
+    `Envío a: ${address}`,
+    `Pago: ${order.payment}, después de la cotización`,
+    "",
+    "Qué sigue:",
+    ...next.map((t, n) => `${n + 1}. ${t}`),
+    "",
+    `¿Preguntas? Escríbanos por WhatsApp al ${WHATSAPP_DISPLAY} con su número de pedido: ${waLink}`,
+    "",
+    "Lentes Pura Vida · Costa Rica",
+  ].join("\n");
+
+  const font = "font-family:Arial,Helvetica,sans-serif;color:#13162a";
+  const h = (t: string) => `<p style="margin:24px 0 8px;font-size:16px;font-weight:bold;${font}">${esc(t)}</p>`;
+  const html =
+    `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>` +
+    `<body style="margin:0;padding:0;background:#ffffff;${font}">` +
+    `<div style="max-width:560px;margin:0 auto;padding:28px 22px;font-size:16px;line-height:1.5;${font}">` +
+    `<p style="margin:0 0 20px;font-family:Georgia,serif;font-size:22px;color:#06633c">Lentes Pura Vida</p>` +
+    `<p style="margin:0 0 16px">Hola, ${esc(first)}. Gracias por su pedido.</p>` +
+    `<div style="margin:0 0 8px;padding:14px 18px;background:#e8f3ed;border-radius:10px">` +
+    `<p style="margin:0;font-size:15px">Su número de pedido:</p>` +
+    `<p style="margin:2px 0 4px;font-size:30px;font-weight:bold;letter-spacing:1px;color:#06633c">${esc(order.ref)}</p>` +
+    `<p style="margin:0;font-size:15px">Guarde este número para cualquier consulta.</p>` +
+    `</div>` +
+    h("Sus lentes") +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">` +
+    pairs.map((p) =>
+      `<tr><td style="padding:10px 0;border-top:1px solid #e5e0d7;font-size:16px;${font}">` +
+      `<strong>${esc(p.title)}</strong><br>${esc(p.detail)}<br><span style="color:#484b5c">${esc(p.rx)}</span><br>${esc(p.price)}</td></tr>`,
+    ).join("") +
+    `<tr><td style="padding:10px 0;border-top:1px solid #e5e0d7;font-size:16px;${font}"><strong>Subtotal sin graduación: ${esc(usd(order.frame_subtotal))}</strong></td></tr>` +
+    `</table>` +
+    h("Envío a") +
+    `<p style="margin:0">${esc(address)}<br><span style="color:#484b5c">Pago: ${esc(order.payment)}, después de la cotización</span></p>` +
+    h("Qué sigue") +
+    `<ol style="margin:0;padding-left:22px">` + next.map((t) => `<li style="margin:0 0 8px">${esc(t)}</li>`).join("") + `</ol>` +
+    `<p style="margin:24px 0 0">¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}" style="color:#06633c">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.</p>` +
+    `<p style="margin:24px 0 0;color:#5d6070;font-size:13px">Lentes Pura Vida · Costa Rica</p>` +
+    `</div></body></html>`;
+  return { subject, html, text };
 }
 
 /** Sends the order emails. Resolves either way; never throws. */

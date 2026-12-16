@@ -3,6 +3,7 @@
 // Ported from ../functions/_lib/validate.ts (Astro site). Same contract plus additive fields: optional `email`,
 // `district` and `address_line` (existing columns), lens use "sinreceta", lens color/thickness extras, and a
 // per-pair receta mode "photo" (only inside rx_override, which is JSON; the orders.prescription CHECK is unchanged).
+import { distritosOf } from "../../data/distritos.ts";
 import { EXTRAS, LENSES, PAYMENTS, PROVINCES, RX, lensIndexFor, thickAllowed, thickLabel, thickOf, type LensIndex } from "../store.ts";
 import { PRICE_LIST } from "../../data/price-list.generated.ts";
 
@@ -36,20 +37,29 @@ const REF = /^LPV-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4,6}$/;
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,79}$/u;
 const COLOR = /^[\p{L}\p{M}\p{N} ()/.-]{1,40}$/u;
 
-/** "+506 8888 8888", "88888888", "506-8888-8888" -> "+50688888888". Costa Rican mobiles and lines only. */
+/**
+ * WhatsApp number (required). Costa Rican: "+506 8888 8888", "88888888", "506-8888-8888" -> "+50688888888".
+ * International (since 2026-12-16): starts with "+" and another country code, 8 to 15 digits in total -> "+<digits>".
+ */
 export function normalizePhone(v: unknown): string {
   if (typeof v !== "string" || v.length > 24 || !/^[+\d\s().-]+$/.test(v)) bad("whatsapp format");
-  const d = (v as string).replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
+  const raw = (v as string).trim();
+  const all = raw.replace(/\D/g, "");
+  if (raw.startsWith("+") && !all.startsWith("506")) {
+    if (!/^[1-9]\d{7,14}$/.test(all)) bad("whatsapp format");
+    return `+${all}`;
+  }
+  const d = all.replace(/^506(?=\d{8}$)/, "");
   if (!/^[245678]\d{7}$/.test(d)) bad("whatsapp format");
   return `+506${d}`;
 }
 
-/** Optional email (additive field). Empty or missing -> "". Lower-cased, one plain address. */
+/** Email (required since 2026-12-16). Lower-cased, one plain address. */
 const EMAIL = /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[a-z]{2,}$/i;
 export function normalizeEmail(v: unknown): string {
-  if (v == null || v === "") return "";
-  const s = text(v, "email", 120).toLowerCase();
-  if (s && !EMAIL.test(s)) bad("email format");
+  if (v == null || v === "") bad("email required");
+  const s = text(v, "email", 120, 3).toLowerCase();
+  if (!EMAIL.test(s)) bad("email format");
   return s;
 }
 
@@ -181,8 +191,10 @@ export function validateOrder(raw: unknown): CleanOrder {
   const email = normalizeEmail(o.email);
   if (typeof o.province !== "string" || !Object.hasOwn(PROVINCES, o.province)) bad("province");
   if (typeof o.canton !== "string" || !PROVINCES[o.province as string].includes(o.canton)) bad("canton");
-  const district = optText(o.district, "district", 80).replace(/\s+/g, " ");
-  const address_line = optText(o.address_line, "address_line", 300).replace(/\s+/g, " ");
+  // Address (required since 2026-12-16): distrito must belong to the cantón, señas at least 5 characters.
+  const district = text(o.district, "district", 80, 1).replace(/\s+/g, " ");
+  if (!distritosOf(o.province as string, o.canton as string).includes(district)) bad("district not in canton");
+  const address_line = text(o.address_line, "address_line", 300, 5).replace(/\s+/g, " ");
   if (o.prescription !== "typed" && o.prescription !== "whatsapp" && o.prescription !== "none") bad("prescription");
   let rx: RxTyped | null = null;
   if (o.prescription === "typed") rx = validateRx(o.rx);

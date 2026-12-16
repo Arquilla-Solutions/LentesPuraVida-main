@@ -6,7 +6,7 @@ import { Invalid, normalizePhone, validateOrder, validatePatch } from "../src/li
 
 const base = () => ({
   type: "order", ref: "LPV-AB2CD", ts: new Date().toISOString(), name: "María José Pérez", whatsapp: "+506 8888 7777",
-  province: "San José", canton: "Escazú", prescription: "typed",
+  province: "San José", canton: "Escazú", district: "San Rafael", address_line: "200 m norte de la iglesia, casa verde", email: "maria@example.com", prescription: "typed",
   rx: { od: { sph: -1.25, cyl: -0.5, axis: 90, add: null }, oi: { sph: -1, cyl: 0, axis: null, add: null }, pd: { single: 63 } },
   payment: "SINPE Móvil", frame_subtotal: 1,
   items: [{ frame: "x", slug: "november", color: "Negro", lens: "sencilla", extras: ["azul"], qty: 2, frame_price: 1 }],
@@ -50,7 +50,7 @@ test("bad values are refused", () => {
   rejects({ ...base(), ref: "LPV-0000" }, /ref/);
   rejects({ ...base(), ref: "x'; DROP TABLE orders;--" }, /ref/);
   rejects({ ...base(), whatsapp: "12345" }, /whatsapp/);
-  rejects({ ...base(), whatsapp: "+1 305 555 1234" }, /whatsapp/);
+  rejects({ ...base(), whatsapp: "+1 23" }, /whatsapp/);
   rejects({ ...base(), province: "Florida" }, /province/);
   rejects({ ...base(), canton: "Liberia" }, /canton/); // Liberia is in Guanacaste, not San José
   rejects({ ...base(), payment: "Tarjeta" }, /payment/);
@@ -196,16 +196,48 @@ test("sin receta pairs cannot carry a receta", () => {
   rejects({ ...base(), items: [{ ...item, rx_override: { prescription: "typed", rx: reading } }] }, /sin receta/);
   rejects({ ...base(), items: [{ ...item, rx_override: { prescription: "photo" } }] }, /sin receta/);
 });
-test("district and address are optional, cleaned and capped", () => {
+test("district and address are required, cleaned and capped; distrito must belong to the cantón", () => {
   const o = validateOrder({ ...base(), district: "  San  Rafael ", address_line: "200 m norte de la iglesia,   casa verde" });
   assert.equal(o.district, "San Rafael");
   assert.equal(o.address_line, "200 m norte de la iglesia, casa verde");
   rejects({ ...base(), address_line: "casa\tverde" }, /address_line characters/);
-  assert.equal(validateOrder(base()).district, "");
-  assert.equal(validateOrder(base()).address_line, "");
+  const noD = base() as any; delete noD.district; rejects(noD, /district/);
+  const noA = base() as any; delete noA.address_line; rejects(noA, /address_line/);
+  rejects({ ...base(), district: "" }, /district/);
+  rejects({ ...base(), address_line: "   " }, /address_line/);
+  rejects({ ...base(), address_line: "casa" }, /address_line length/);
+  rejects({ ...base(), district: "Carmen" }, /district not in canton/); // Carmen is in San José cantón, not Escazú
   rejects({ ...base(), district: "x".repeat(81) }, /district length/);
   rejects({ ...base(), address_line: "x".repeat(301) }, /address_line length/);
   rejects({ ...base(), address_line: "<script>" }, /address_line characters/);
+});
+
+test("email is required and checked (2026-12-16)", () => {
+  const noE = base() as any; delete noE.email; rejects(noE, /email/);
+  rejects({ ...base(), email: "" }, /email/);
+  rejects({ ...base(), email: "no-es-email" }, /email/);
+  assert.equal(validateOrder({ ...base(), email: "Maria@Example.COM" }).email, "maria@example.com");
+});
+
+test("WhatsApp: Costa Rican 8 digits or international with + (2026-12-16)", () => {
+  assert.equal(validateOrder({ ...base(), whatsapp: "8888 7777" }).whatsapp, "+50688887777");
+  assert.equal(validateOrder({ ...base(), whatsapp: "+1 305 555 1234" }).whatsapp, "+13055551234");
+  assert.equal(validateOrder({ ...base(), whatsapp: "+506 8888 7777" }).whatsapp, "+50688887777");
+  rejects({ ...base(), whatsapp: "13055551234" }, /whatsapp/); // international needs the +
+  rejects({ ...base(), whatsapp: "+1 23" }, /whatsapp/);
+  rejects({ ...base(), whatsapp: "" }, /whatsapp/);
+});
+
+test("distritos data: 7 provincias, 84 cantones, every cantón has distritos", async () => {
+  const { DISTRITOS } = await import("../src/data/distritos.ts");
+  const { PROVINCES } = await import("../src/lib/store.ts");
+  assert.equal(Object.keys(DISTRITOS).length, 7);
+  let n = 0;
+  for (const [prov, cantons] of Object.entries(PROVINCES)) {
+    assert.deepEqual(Object.keys(DISTRITOS[prov]).sort(), [...cantons].sort(), prov);
+    for (const c of cantons) { n++; assert.ok(DISTRITOS[prov][c].length >= 1, prov + " / " + c); }
+  }
+  assert.equal(n, 84);
 });
 
 // ---------- EyeBuyDirect ranges and the thickness rule (2026-12-15 addendum) ----------

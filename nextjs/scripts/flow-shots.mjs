@@ -145,8 +145,8 @@ for (const s of SIZES) {
   await page.getByRole("button", { name: "Continuar a la entrega" }).click();
   await page.getByLabel("Provincia").selectOption("Cartago");
   await page.getByLabel("Cantón").selectOption("La Unión");
-  await page.getByLabel(/Distrito/).fill("Tres Ríos");
-  await page.getByLabel(/Dirección exacta/).fill("Del parque 200 m norte, casa verde");
+  await page.getByLabel("Distrito").selectOption("Tres Ríos");
+  await page.getByLabel(/Otras señas/).fill("Del parque 200 m norte, casa verde");
   await shot("checkout_2_entrega");
   await page.getByRole("button", { name: "Revisar el pedido" }).click();
   await shot("checkout_3_confirmar", true);

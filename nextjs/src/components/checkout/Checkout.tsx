@@ -13,6 +13,7 @@ import {
 import { PAYMENTS, PROVINCES } from "@/lib/store";
 import { cartParams, orderWasSaved, track } from "@/lib/tracking";
 import { WHATSAPP_NUMBER } from "@/lib/site";
+import { distritosOf } from "@/data/distritos";
 import { DELIVERY } from "@/data/content";
 import { WaIcon } from "../Icons";
 
@@ -21,7 +22,14 @@ const EMAIL = /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[a-z]{2,}$/i;
 const PAY_HINTS: Record<string, string> = { sinpe: "Le pasamos los datos por WhatsApp.", transferencia: "Le pasamos la cuenta por WhatsApp." };
 const STEPS = ["Contacto", "Entrega", "Confirmar"] as const;
 const phoneDigits = (v: string) => v.replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
-const prettyPhone = (v: string) => { const d = phoneDigits(v); return `+506 ${d.slice(0, 4)} ${d.slice(4)}`; };
+/** International: typed with "+" and a country code other than 506. */
+const isIntl = (v: string) => v.trim().startsWith("+") && !v.replace(/\D/g, "").startsWith("506");
+const phoneOk = (v: string) => (isIntl(v) ? /^[1-9]\d{7,14}$/.test(v.replace(/\D/g, "")) : /^[245678]\d{7}$/.test(phoneDigits(v)));
+const prettyPhone = (v: string) => {
+  if (isIntl(v)) return `+${v.replace(/\D/g, "")}`;
+  const d = phoneDigits(v);
+  return `+506 ${d.slice(0, 4)} ${d.slice(4)}`;
+};
 const clean = (v: string, max: number) => v.normalize("NFC").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 
 declare global { interface Window { turnstile?: any; lpvTurnstileReady?: () => void } }
@@ -140,10 +148,10 @@ export function Checkout({ tsKey }: { tsKey: string }) {
   const checks: Record<number, () => Record<string, boolean>> = {
     0: () => ({
       name: !NAME.test(name.trim().replace(/\s+/g, " ")) || name.trim().split(/\s+/).length < 2,
-      wa: !/^[245678]\d{7}$/.test(phoneDigits(wa)),
-      email: !!email.trim() && !EMAIL.test(email.trim()),
+      wa: !phoneOk(wa),
+      email: !EMAIL.test(email.trim()),
     }),
-    1: () => ({ prov: !prov, canton: !canton }),
+    1: () => ({ prov: !prov, canton: !canton, district: !district || !distritosOf(prov, canton).includes(district), address: clean(address, 300).length < 5 }),
   };
   const go = (to: number) => { moved.current = true; setStep(to); setDone((d) => Math.max(d, to)); };
   const advance = () => {
@@ -181,9 +189,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
     };
     const message = orderMessage(order);
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-    // Open WhatsApp from the tap itself (browsers allow that), even if the save fails.
-    const win = window.open(waUrl, "_blank");
-    if (win) { try { win.opener = null; } catch {} }
+    // Since 2026-12-16 the thank-you page is the end of checkout; WhatsApp is not opened from here.
     setSending(true);
     let saved = false;
     try {
@@ -197,7 +203,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
     try { localStorage.setItem(LAST_ORDER, JSON.stringify({ order, message, waUrl, saved })); } catch {}
     if (saved) track("Lead", cartParams(items.map((i) => ({ slug: i.slug, price: i.price, qty: i.qty }))), order.code);
     clearCart();
-    location.assign(`/pedido-recibido${win ? "" : "?wa=0"}`);
+    location.assign("/pedido-recibido");
   };
 
   const err = (k: string, text: string) => (errors[k] ? <p className="field-err" id={`e-${k}`}>{text}</p> : null);
@@ -205,6 +211,8 @@ export function Checkout({ tsKey }: { tsKey: string }) {
     "aria-invalid": errors[k] || undefined,
     "aria-describedby": [help, errors[k] ? `e-${k}` : ""].filter(Boolean).join(" ") || undefined,
   });
+  // Once the customer fixes a field, drop its error instead of leaving it red until the next click.
+  const clearErr = (...ks: string[]) => setErrors((e) => (ks.some((k) => e[k]) ? { ...e, ...Object.fromEntries(ks.map((k) => [k, false])) } : e));
   const cantons = prov ? PROVINCES[prov] ?? [] : [];
   const n = countItems(items);
   const later = items.filter(rxByWhatsapp);
@@ -225,27 +233,28 @@ export function Checkout({ tsKey }: { tsKey: string }) {
         {step === 0 && (
           <section className="co-sec" aria-labelledby="h-step">
             <h2 id="h-step" className="co-h" ref={heading} tabIndex={-1}>Sus datos</h2>
+            <p className="field-req-note small muted">Todos los campos son obligatorios.</p>
             <div className="field">
               <label htmlFor="f-name">Nombre y apellido</label>
-              <input id="f-name" name="name" type="text" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.currentTarget.value)} {...inv("name")} />
+              <input id="f-name" name="name" type="text" autoComplete="name" required maxLength={80} value={name} onChange={(e) => { setName(e.currentTarget.value); clearErr("name"); }} {...inv("name")} />
               {err("name", "Escriba su nombre y apellido, solo con letras.")}
             </div>
             <div className="field">
               <label htmlFor="f-wa">Número de WhatsApp</label>
               <div className="field-tel">
-                <span className="field-prefix" aria-hidden="true">+506</span>
-                <input id="f-wa" name="whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="8888 8888" value={wa}
-                  onChange={(e) => setWa(e.currentTarget.value)} {...inv("wa", "h-wa")} />
+                {!isIntl(wa) && <span className="field-prefix" aria-hidden="true">+506</span>}
+                <input id="f-wa" name="whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="8888 8888" required value={wa}
+                  onChange={(e) => { setWa(e.currentTarget.value); clearErr("wa"); }} {...inv("wa", "h-wa")} />
               </div>
               <p className="field-help" id="h-wa">Por aquí le confirmamos el pedido y el precio.</p>
-              {err("wa", "Revise el número: son 8 dígitos y empieza con 2, 4, 5, 6, 7 u 8.")}
+              {err("wa", wa.trim() ? "Revise su número de WhatsApp: son 8 dígitos, por ejemplo 8888 8888." : "Escriba su número de WhatsApp.")}
             </div>
             <div className="field">
-              <label htmlFor="f-email">Correo electrónico <span className="muted">(opcional)</span></label>
-              <input id="f-email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={120} value={email}
-                onChange={(e) => setEmail(e.currentTarget.value)} {...inv("email", "h-email")} />
+              <label htmlFor="f-email">Correo electrónico</label>
+              <input id="f-email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={120} required value={email}
+                onChange={(e) => { setEmail(e.currentTarget.value); clearErr("email"); }} {...inv("email", "h-email")} />
               <p className="field-help" id="h-email">Le mandamos una copia del pedido. No enviamos publicidad.</p>
-              {err("email", "Revise el correo, por ejemplo nombre@gmail.com.")}
+              {err("email", email.trim() ? "Revise su correo, por ejemplo nombre@gmail.com." : "Escriba su correo electrónico.")}
             </div>
             <button type="submit" className="btn btn-primary btn-block btn-lg">Continuar a la entrega</button>
           </section>
@@ -254,10 +263,11 @@ export function Checkout({ tsKey }: { tsKey: string }) {
         {step === 1 && (
           <section className="co-sec" aria-labelledby="h-step">
             <h2 id="h-step" className="co-h" ref={heading} tabIndex={-1}>¿A dónde se lo enviamos?</h2>
+            <p className="field-req-note small muted">Todos los campos son obligatorios.</p>
             <div className="field-row">
               <div className="field">
                 <label htmlFor="f-prov">Provincia</label>
-                <select id="f-prov" name="province" autoComplete="address-level1" value={prov} onChange={(e) => { setProv(e.currentTarget.value); setCanton(""); }} {...inv("prov")}>
+                <select id="f-prov" name="province" autoComplete="address-level1" required value={prov} onChange={(e) => { setProv(e.currentTarget.value); setCanton(""); setDistrict(""); clearErr("prov", "canton", "district"); }} {...inv("prov")}>
                   <option value="">Escoja</option>
                   {Object.keys(PROVINCES).map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
@@ -265,21 +275,29 @@ export function Checkout({ tsKey }: { tsKey: string }) {
               </div>
               <div className="field">
                 <label htmlFor="f-canton">Cantón</label>
-                <select id="f-canton" name="canton" autoComplete="address-level2" value={canton} disabled={!prov} onChange={(e) => setCanton(e.currentTarget.value)} {...inv("canton")}>
-                  <option value="">{prov ? "Escoja" : "Primero la provincia"}</option>
+                <select id="f-canton" name="canton" autoComplete="address-level2" required value={canton} disabled={!prov} onChange={(e) => { setCanton(e.currentTarget.value); setDistrict(""); clearErr("canton", "district"); }} {...inv("canton")}>
+                  <option value="">{"Escoja"}</option>
                   {cantons.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
                 {err("canton", "Escoja el cantón.")}
               </div>
             </div>
             <div className="field">
-              <label htmlFor="f-district">Distrito <span className="muted">(opcional)</span></label>
-              <input id="f-district" name="district" type="text" autoComplete="address-level3" maxLength={80} value={district} onChange={(e) => setDistrict(e.currentTarget.value)} />
+              <label htmlFor="f-district">Distrito</label>
+              <select id="f-district" name="district" autoComplete="address-level3" value={district} disabled={!canton} required
+                onChange={(e) => { setDistrict(e.currentTarget.value); clearErr("district"); }} {...inv("district")}>
+                <option value="">{canton ? "Escoja" : "Primero el cantón"}</option>
+                {distritosOf(prov, canton).map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+              {err("district", "Escoja su distrito.")}
             </div>
             <div className="field">
-              <label htmlFor="f-address">Dirección exacta <span className="muted">(opcional)</span></label>
-              <textarea id="f-address" name="address" rows={2} autoComplete="street-address" maxLength={300} value={address} onChange={(e) => setAddress(e.currentTarget.value)} aria-describedby="h-address" />
-              <p className="field-help" id="h-address">Señas, casa u oficina, o la sucursal de Correos. Si prefiere, nos la da por WhatsApp.</p>
+              <label htmlFor="f-address">Otras señas</label>
+              <textarea id="f-address" name="address" rows={3} autoComplete="street-address" maxLength={300} required value={address}
+                placeholder="Ej: 200 m norte de la iglesia, casa verde de portón negro"
+                onChange={(e) => { setAddress(e.currentTarget.value); clearErr("address"); }} {...inv("address", "h-address")} />
+              <p className="field-help" id="h-address">Así le llega su pedido sin problema. Si vive en condominio, ponga el número de casa.</p>
+              {err("address", address.trim() ? "Escriba sus señas con un poco más de detalle, por favor." : "Escriba sus señas para la entrega.")}
             </div>
             <p className="co-ship">Llega en {DELIVERY}. Le avisamos cuando esté en camino.</p>
             <button type="submit" className="btn btn-primary btn-block btn-lg">Revisar el pedido</button>
@@ -301,7 +319,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
             <div className="co-recap">
               <div>
                 <div className="co-block-head"><h3>Contacto</h3><button type="button" className="btn-tertiary" onClick={() => go(0)}>Editar</button></div>
-                <p>{name.trim()}<br />{prettyPhone(wa)}{email.trim() ? <><br />{email.trim()}</> : null}</p>
+                <p>{name.trim()}<br />{prettyPhone(wa)}<br />{email.trim()}</p>
               </div>
               <div>
                 <div className="co-block-head"><h3>Entrega</h3><button type="button" className="btn-tertiary" onClick={() => go(1)}>Editar</button></div>
@@ -324,7 +342,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
             <button type="submit" className="btn btn-primary btn-block btn-lg co-submit" aria-busy={sending || undefined} disabled={sending}>
               <WaIcon size={20} className="wa-on-dark" /> {sending ? "Enviando su pedido…" : "Confirmar pedido"}
             </button>
-            <p className="co-after small muted">Nada se cobra ahora. Se abre WhatsApp con su pedido ya escrito: solo toque enviar.</p>
+            <p className="co-after small muted">Nada se cobra ahora. Al confirmar, le damos su número de pedido.</p>
           </section>
         )}
         <div className="co-ts" ref={ts} />
