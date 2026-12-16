@@ -12,7 +12,7 @@ compatibility_date = "2026-07-01"
 ACCESS_TEAM_DOMAIN = "arquillasolutions.cloudflareaccess.com"
 ACCESS_AUD = "e54d5df3e726ebbf0d62912cf7a6f75c10877318ac8651940016ae0b0fb7e217"
 # Comma-separated list of emails allowed on the board, checked again inside the code.
-ADMIN_EMAILS = "sebastian@arquillasolutions.com"
+ADMIN_EMAILS = "sebastian@arquillasolutions.com,jarceq@lentespuravida.com"
 
 [[d1_databases]]
 binding = "DB"
