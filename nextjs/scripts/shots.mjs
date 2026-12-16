@@ -1,7 +1,10 @@
-// Milestone screenshots (headless Chrome), full page at 390 (2x) and 1440 (plus the home first screen): home, catalog, product, cart with
-// 2 pairs, checkout filled, and the confirmation after a real LOCAL order. Needs a running local server:
-//   npm run build && npm run start   then   BASE=http://localhost:8787 npm run shots
+// Milestone screenshots (headless Chrome), full page at 390 (2x) and 1440 (plus the home first screen): home, catalog,
+// product, cart with 2 pairs, the 3 checkout steps filled, and the confirmation after a real LOCAL order.
+// Ported 2026-12-16 to the EyeBuyDirect style flow: "Escoger lentes" -> lens panel -> cart -> 3 step checkout.
+// Needs a running local server:  npm run build && npm run start -- --local-upstream localhost:8787
+//   then   BASE=http://localhost:8787 npm run shots
 // Meta and wa.me are blocked in the browser; each run places 2 orders in the LOCAL database only.
+// The newer scripts/ui-shots.mjs and scripts/flow-shots.mjs cover every page and state; this one keeps the milestone set.
 import { chromium } from "playwright-core";
 import { copyFile, mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -13,7 +16,7 @@ const SIZES = [
   { name: "390", width: 390, height: 844, dpr: 2, mobile: true },
   { name: "1440", width: 1440, height: 900, dpr: 1, mobile: false },
 ];
-const IP = `10.9.${(Math.random() * 250) | 0}.${(Math.random() * 250) | 0}`;
+const IP = "10.9." + ((Math.random() * 250) | 0) + "." + ((Math.random() * 250) | 0);
 
 await mkdir(OUT, { recursive: true });
 await mkdir(COPY, { recursive: true });
@@ -21,21 +24,57 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/
 const problems = [];
 const files = [];
 
-async function shoot(page, s, name) {
+async function shoot(page, s, name, fold = false) {
   await page.evaluate(() => document.fonts.ready);
-  const h = await page.evaluate(() => document.body.scrollHeight);
-  for (let y = 0; y < h; y += Math.round(s.height * 0.6)) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(80); }
-  await page.waitForTimeout(800);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(400);
+  if (!fold) {
+    const h = await page.evaluate(() => document.body.scrollHeight);
+    for (let y = 0; y < h; y += Math.round(s.height * 0.6)) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(80); }
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    // Full-page shots: show every scroll-reveal block (a real visitor sees them fade in while scrolling).
+    await page.evaluate(async () => {
+      document.querySelectorAll(".rv").forEach((el) => el.classList.add("is-in"));
+      document.querySelectorAll("img[loading=lazy]").forEach((img) => { img.loading = "eager"; });
+      await Promise.all([...document.images].map((img) => img.complete || new Promise((r) => { img.onload = img.onerror = r; })));
+    });
+  } else {
+    await page.waitForTimeout(600);
+  }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  if (overflow > 0) problems.push(`[${name}-${s.name}] horizontal overflow ${overflow}px`);
-  // Chrome's full-page capture in phone emulation paints the card side views mid-fade and keeps the fixed
-  // phone bar on screen; the live viewport is fine (checked). For the capture only: front views, no fixed bar.
-  await page.addStyleTag({ content: ".card-track{overflow:hidden!important;scroll-snap-type:none!important}.card-track>.card-shot+.card-shot{display:none!important}.pdp-bar{display:none!important}*{transition:none!important}" });
-  const file = `${name}-${s.name}.png`;
-  await page.screenshot({ path: path.join(OUT, file), fullPage: true });
+  if (overflow > 0) problems.push("[" + name + "-" + s.name + "] horizontal overflow " + overflow + "px");
+  // Chrome's full-page capture in phone emulation paints the card side views mid-fade; the live viewport is fine.
+  await page.addStyleTag({ content: ".card-track{overflow:hidden!important;scroll-snap-type:none!important}.card-track>.card-shot+.card-shot{display:none!important}*{transition:none!important;animation:none!important}" });
+  const file = name + "-" + s.name + (fold ? "-fold" : "") + ".png";
+  await page.screenshot({ path: path.join(OUT, file), fullPage: !fold });
   files.push(file);
+}
+
+async function addPair(page, o) {
+  const panel = page.locator(".lx-panel");
+  const pick = async (name) => {
+    await panel.locator(".lx-opt", { has: page.locator(".lx-opt-name", { hasText: new RegExp("^" + name + "$") }) }).click();
+    await page.waitForTimeout(350);
+  };
+  await page.goto(BASE + "/lentes/" + o.slug, { waitUntil: "networkidle" });
+  await page.locator(".buy .btn-primary", { hasText: "Escoger lentes" }).click();
+  await panel.waitFor();
+  await page.waitForTimeout(350);
+  await pick(o.uso);
+  if (o.rx) {
+    await pick("Escribirla ahora");
+    for (const [label, value] of Object.entries(o.rx)) await panel.getByLabel(label).selectOption(value);
+    await panel.getByRole("button", { name: "Guardar receta y seguir" }).click();
+  } else {
+    await pick("Enviarla después por WhatsApp");
+  }
+  await page.waitForTimeout(350);
+  await pick(o.tint);
+  if (o.ar) await panel.locator(".lx-check input").check();
+  await panel.getByRole("button", { name: "Seguir" }).click();
+  await page.waitForTimeout(350);
+  await panel.getByRole("button", { name: "Agregar al carrito" }).click();
+  await page.getByRole("dialog", { name: /Su carrito/ }).waitFor();
 }
 
 for (const s of SIZES) {
@@ -45,40 +84,38 @@ for (const s of SIZES) {
   await ctx.route("**/api/order", (r) => r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": IP } }));
   await ctx.addInitScript(() => { window.fbq = () => {}; });
   const page = await ctx.newPage();
-  page.on("pageerror", (e) => problems.push(`[${s.name}] pageerror: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !/facebook|ERR_FAILED|Turnstile|challenges/i.test(m.text()) && problems.push(`[${s.name}] console: ${m.text()}`));
+  page.on("pageerror", (e) => problems.push("[" + s.name + "] pageerror: " + e.message));
+  page.on("console", (m) => m.type() === "error" && !/facebook|ERR_FAILED|Turnstile|challenges/i.test(m.text()) && problems.push("[" + s.name + "] console: " + m.text()));
 
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  // First screen as a shopper sees it (no scroll), then the full page.
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: path.join(OUT, `home-${s.name}-fold.png`) });
-  files.push(`home-${s.name}-fold.png`);
+  await page.goto(BASE + "/", { waitUntil: "networkidle" });
+  await shoot(page, s, "home", true);
   await shoot(page, s, "home");
-  await page.goto(`${BASE}/lentes`, { waitUntil: "networkidle" });
+  await page.goto(BASE + "/lentes", { waitUntil: "networkidle" });
   await shoot(page, s, "catalog");
-  await page.goto(`${BASE}/lentes/versus`, { waitUntil: "networkidle" });
+  await page.goto(BASE + "/lentes/versus", { waitUntil: "networkidle" });
   await shoot(page, s, "product");
 
-  // Two pairs in the cart through the real product pages.
-  for (const [slug, lens, extra] of [["versus", "Visión sencilla", "Antirreflejo"], ["bandon", "Progresivos", "Filtro de luz azul"]]) {
-    await page.goto(`${BASE}/lentes/${slug}`, { waitUntil: "networkidle" });
-    await page.locator(".pdp-info .lp-card", { has: page.locator(".lp-name", { hasText: new RegExp(`^${lens}$`) }) }).first().click();
-    await page.locator(".pdp-info .lp-check", { hasText: extra }).first().click();
-    await page.locator(".buy button[type=submit]").click();
-    await page.getByRole("dialog", { name: /Su carrito/ }).waitFor();
-  }
-  await page.goto(`${BASE}/carrito`, { waitUntil: "networkidle" });
+  // Two pairs in the cart through the real product pages and lens panel.
+  await addPair(page, { slug: "versus", uso: "Visión sencilla", tint: "Transparente", ar: true,
+    rx: { "Esfera, ojo derecho": "-1.25", "Cilindro, ojo derecho": "-0.5", "Eje, ojo derecho": "90", "Esfera, ojo izquierdo": "-1", "Distancia pupilar": "63" } });
+  await page.getByRole("button", { name: "Cerrar carrito" }).click();
+  await addPair(page, { slug: "bandon", uso: "Progresivos", tint: "Filtro de luz azul" });
+  await page.goto(BASE + "/carrito", { waitUntil: "networkidle" });
   await shoot(page, s, "cart");
 
-  await page.goto(`${BASE}/checkout`, { waitUntil: "networkidle" });
-  await page.locator("fieldset[aria-labelledby='h-rx'] input[value='whatsapp']").check();
+  await page.goto(BASE + "/checkout", { waitUntil: "networkidle" });
   await page.getByLabel("Nombre y apellido").fill("Ana Prueba");
   await page.getByLabel("Número de WhatsApp").fill("8888 1234");
   await page.getByLabel(/Correo electrónico/).fill("ana@example.com");
+  await shoot(page, s, "checkout-1-contacto");
+  await page.getByRole("button", { name: "Continuar a la entrega" }).click();
+  await page.getByLabel("Provincia").waitFor();
   await page.getByLabel("Provincia").selectOption("Cartago");
   await page.getByLabel("Cantón").selectOption("La Unión");
-  await shoot(page, s, "checkout");
+  await shoot(page, s, "checkout-2-entrega");
+  await page.getByRole("button", { name: "Revisar el pedido" }).click();
+  await page.getByRole("button", { name: "Confirmar pedido" }).waitFor();
+  await shoot(page, s, "checkout-3-confirmar");
 
   const popup = page.waitForEvent("popup", { timeout: 10000 }).catch(() => null);
   await page.getByRole("button", { name: "Confirmar pedido" }).click();

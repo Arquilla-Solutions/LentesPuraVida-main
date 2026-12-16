@@ -1,6 +1,10 @@
 // End-to-end orders through the real UI against the production build on the local Cloudflare runtime.
 //   npm run build && npm run start          (wrangler local, LOCAL D1 in .wrangler/state; log to a file)
 //   BASE=http://localhost:8787 START_LOG=/tmp/lpv-start.log npm run test:e2e
+// Ported 2026-12-16 to the EyeBuyDirect style flow: product page "Escoger lentes" -> lens panel (Uso, Receta,
+// Color, Grosor, Resumen) -> cart drawer -> 3 step checkout (Contacto, Entrega, Confirmar). Each pair carries its own
+// receta, chosen in the panel; the old checkout receta questions and the "antirreflejo for all" box are gone, so
+// antirreflejo is ticked on the panel's Grosor step and the pair with no receta uses "Sin receta".
 // Two orders: 1 pair, then 4 pairs on 3 lines ($30 and $45 frames, different lens options, the antirreflejo
 // add-on, and all three receta modes). Each goes product -> cart -> checkout (Turnstile test key) -> 201 ->
 // confirmation with the ref -> WhatsApp link checked. Then the rows are read back from LOCAL D1, the
@@ -49,18 +53,61 @@ async function newCtx() {
   return ctx;
 }
 
-async function addPair(page, slug, color, lensLabel, extraLabels) {
-  await page.goto(`${BASE}/lentes/${slug}${color ? `?color=${color}` : ""}`, { waitUntil: "networkidle" });
-  await page.locator(".pdp-info .lp-card", { has: page.locator(".lp-name", { hasText: new RegExp(`^${lensLabel}$`) }) }).first().click();
-  for (const x of extraLabels) await page.locator(".pdp-info .lp-check", { hasText: x }).first().click();
-  await page.getByRole("button", { name: "Agregar al carrito" }).click();
+const pause = (page, ms = 350) => page.waitForTimeout(ms);
+
+// Product page -> lens panel -> choices -> cart drawer.
+async function addPair(page, o) {
+  const panel = page.locator(".lx-panel");
+  const pick = async (name) => {
+    await panel.locator(".lx-opt", { has: page.locator(".lx-opt-name", { hasText: new RegExp("^" + name + "$") }) }).click();
+    await pause(page);
+  };
+  await page.goto(BASE + "/lentes/" + o.slug + (o.color ? "?color=" + o.color : ""), { waitUntil: "networkidle" });
+  await page.locator(".buy .btn-primary", { hasText: "Escoger lentes" }).click();
+  await panel.waitFor();
+  await pause(page);
+  await pick(o.uso);
+  if (o.uso !== "Sin receta") {
+    if (o.rx) {
+      await pick("Escribirla ahora");
+      for (const [label, value] of Object.entries(o.rx)) await panel.getByLabel(label).selectOption(value);
+      await panel.getByRole("button", { name: "Guardar receta y seguir" }).click();
+      await pause(page);
+    } else {
+      await pick("Enviarla después por WhatsApp");
+    }
+  }
+  await pick(o.tint);
+  if (o.uso !== "Sin receta") {
+    if (o.thick) await pick(o.thick);
+    if (o.ar) await panel.locator(".lx-check input").check();
+    await panel.getByRole("button", { name: "Seguir" }).click();
+    await pause(page);
+  }
+  await panel.getByRole("button", { name: "Agregar al carrito" }).click();
   await page.getByRole("dialog", { name: /Su carrito/ }).waitFor();
 }
 
-async function placeOrder(page, fill) {
+async function closeDrawer(page) {
+  await page.getByRole("button", { name: "Cerrar carrito" }).click();
+  await pause(page);
+}
+
+// 3 step checkout: Contacto -> Entrega -> Confirmar (payment) -> Confirmar pedido.
+async function placeOrder(page, c) {
   POSTS.length = 0;
+  await page.goto(BASE + "/checkout", { waitUntil: "networkidle" });
+  await page.getByLabel("Nombre y apellido").fill(c.name);
+  await page.getByLabel("Número de WhatsApp").fill(c.wa);
+  if (c.email) await page.getByLabel(/Correo electrónico/).fill(c.email);
+  await page.getByRole("button", { name: "Continuar a la entrega" }).click();
+  await page.getByLabel("Provincia").waitFor();
+  await page.getByLabel("Provincia").selectOption(c.prov);
+  await page.getByLabel("Cantón").selectOption(c.canton);
+  await page.getByRole("button", { name: "Revisar el pedido" }).click();
+  await page.getByRole("button", { name: "Confirmar pedido" }).waitFor();
+  if (c.payment) await page.getByLabel(c.payment).check();
   const popup = page.waitForEvent("popup", { timeout: 15000 }).catch(() => null);
-  await fill(page);
   await page.getByRole("button", { name: "Confirmar pedido" }).click();
   const pop = await popup;
   const popUrl = pop ? pop.url() : "";
@@ -73,14 +120,6 @@ async function placeOrder(page, fill) {
   return { ref, waHref, popUrl, post: POSTS[0], fbq };
 }
 
-async function fillContact(page, { name, wa, email, prov, canton }) {
-  await page.getByLabel("Nombre y apellido").fill(name);
-  await page.getByLabel("Número de WhatsApp").fill(wa);
-  if (email) await page.getByLabel(/Correo electrónico/).fill(email);
-  await page.getByLabel("Provincia").selectOption(prov);
-  await page.getByLabel("Cantón").selectOption(canton);
-}
-
 const msgOf = (href) => decodeURIComponent((href.split("text=")[1] ?? "").replace(/\+/g, " "));
 
 // ---------- Order 1: one pair ----------
@@ -90,75 +129,60 @@ log("\n# Order 1: 1 pair (Versus $45, verde mate, visión sencilla + antirreflej
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await addPair(page, "versus", "matte-green", "Visión sencilla", ["Antirreflejo"]);
-  await page.getByRole("link", { name: "Continuar con el pedido" }).click();
-  await page.waitForURL(/\/checkout/);
-  await page.getByRole("button", { name: "Confirmar pedido" }).waitFor();
-  const r = await placeOrder(page, async (p) => {
-    await p.locator("#f-od-sph").selectOption("-1.25");
-    await p.locator("#f-od-cyl").selectOption("-0.5");
-    await p.locator("#f-od-axis").selectOption("90");
-    await p.locator("#f-oi-sph").selectOption("-1");
-    await p.locator("#f-pd").selectOption("63");
-    await fillContact(p, { name: "María Prueba Uno", wa: "8888 7777", email: "maria.prueba@example.com", prov: "San José", canton: "Escazú" });
+  await addPair(page, {
+    slug: "versus", color: "matte-green", uso: "Visión sencilla", tint: "Transparente", ar: true,
+    rx: { "Esfera, ojo derecho": "-1.25", "Cilindro, ojo derecho": "-0.5", "Eje, ojo derecho": "90", "Esfera, ojo izquierdo": "-1", "Distancia pupilar": "63" },
   });
-  check(r.post?.status === 201 && r.post?.body?.ok === true && r.post?.body?.ref === r.ref, `POST /api/order -> ${r.post?.status} ${JSON.stringify(r.post?.body)}`);
-  check(/^LPV-[A-Z0-9]{5}$/.test(r.ref), `confirmation shows the ref ${r.ref}`);
+  const r = await placeOrder(page, { name: "María Prueba Uno", wa: "8888 7777", email: "maria.prueba@example.com", prov: "San José", canton: "Escazú" });
+  check(r.post?.status === 201 && r.post?.body?.ok === true && r.post?.body?.ref === r.ref, "POST /api/order -> " + r.post?.status + " " + JSON.stringify(r.post?.body));
+  check(/^LPV-[A-Z0-9]{5}$/.test(r.ref), "confirmation shows the ref " + r.ref);
   const m = msgOf(r.waHref);
   check(r.waHref.startsWith("https://wa.me/50685867060?text="), "WhatsApp button goes to wa.me/50685867060");
-  for (const s of [`Pedido ${r.ref}`, "Lentes Versus", "Color: Verde mate", "Lente: Visión sencilla", "Extras: Antirreflejo", "Sin graduación: $45", "Nombre: María Prueba Uno", "¿Me cotizan el total", "OD: Esf -1.25 · Cil -0.50 · Eje 90", "DP: 63", "Pago: SINPE Móvil"])
-    check(m.includes(s), `WhatsApp message has "${s}"`);
+  for (const s of ["Pedido " + r.ref, "Lentes Versus", "Color: Verde mate", "Lentes: Visión sencilla · Transparente · Estándar · Antirreflejo", "Sin graduación: $45", "Nombre: María Prueba Uno", "¿Me confirman el precio", "OD: Esf -1.25 Cil -0.50 Eje 90", "DP: 63", "Pago: SINPE Móvil"])
+    check(m.includes(s), 'WhatsApp message has "' + s + '"');
   check(msgOf(r.popUrl) === m, "WhatsApp also opened from the tap with the same message");
   const lead = r.fbq.find((a) => a[0] === "track" && a[1] === "Lead");
-  check(lead && lead[3]?.eventID === r.ref && lead[2]?.value === 45, `Pixel Lead after the save, eventID=${lead?.[3]?.eventID}`);
-  check(!errors.length, `no page errors ${errors.join(" | ")}`);
+  check(lead && lead[3]?.eventID === r.ref && lead[2]?.value === 45, "Pixel Lead after the save, eventID=" + lead?.[3]?.eventID);
+  check(!errors.length, "no page errors " + errors.join(" | "));
   globalThis.order1 = r.ref;
   await ctx.close();
 }
 
 // ---------- Order 2: 4 pairs on 3 lines ----------
-log("\n# Order 2: Bandon $30 x2 (progresivos + filtro azul), November $45 (lectura + fotocromáticos, own typed receta for Mamá), Drums $30 (no estoy seguro, own receta: none); antirreflejo for all; main receta by WhatsApp; no email; transferencia");
+log("\n# Order 2: Bandon $30 x2 (progresivos + filtro azul), November $45 (lectura + fotocromáticos, own typed receta), Drums $30 (sin receta); antirreflejo on the graduated pairs; main receta by WhatsApp; no email; transferencia");
 {
   const ctx = await newCtx();
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await addPair(page, "bandon", "", "Progresivos", ["Filtro de luz azul"]);
-  await page.getByRole("button", { name: /Para la casa/ }).click(); // second-pair nudge: same pair again (qty 2)
-  await addPair(page, "november", "tortoise", "Lectura", ["Fotocromáticos"]);
-  await addPair(page, "drums", "", "No estoy seguro", []);
-  await page.goto(`${BASE}/carrito`, { waitUntil: "networkidle" });
-  const cartText = await page.locator(".cart-grid").textContent();
+  await addPair(page, { slug: "bandon", uso: "Progresivos", tint: "Filtro de luz azul", ar: true });
+  const drawer = page.getByRole("dialog", { name: /Su carrito/ });
+  await drawer.getByRole("button", { name: "Uno más" }).first().click(); // second pair of the same line (qty 2)
+  await pause(page);
+  await closeDrawer(page);
+  await addPair(page, {
+    slug: "november", color: "tortoise", uso: "Lectura", tint: "Fotocromáticos", ar: true,
+    rx: { "Esfera, ojo derecho": "1.5", "Esfera, ojo izquierdo": "1.5", "Adición, ojo derecho": "2", "Adición, ojo izquierdo": "2" },
+  });
+  await closeDrawer(page);
+  await addPair(page, { slug: "drums", uso: "Sin receta", tint: "Transparente" });
+  await page.goto(BASE + "/carrito", { waitUntil: "networkidle" });
+  const cartText = await page.locator("main").textContent();
   check(/\$135/.test(cartText) && /4 pares/.test(cartText), "cart: 4 pairs, frame subtotal $135");
   check(!/20%|descuento/i.test(cartText), "cart shows no discount");
-  await page.getByRole("link", { name: "Continuar con el pedido" }).click();
-  await page.waitForURL(/\/checkout/);
-  const r = await placeOrder(page, async (p) => {
-    await p.getByLabel(/antirreflejo a todos sus pares/).check();
-    await p.locator("fieldset[aria-labelledby='h-rx'] input[value='whatsapp']").check();
-    const pairs = p.locator(".rx-pair");
-    await pairs.nth(1).getByLabel("Este par usa otra receta").check();
-    await pairs.nth(1).getByLabel(/Para quién/).fill("Mamá");
-    for (const eye of ["od", "oi"]) {
-      await pairs.nth(1).locator(`select[id$='-${eye}-sph']`).selectOption("1.5");
-      await pairs.nth(1).locator(`select[id$='-${eye}-add']`).selectOption("2");
-    }
-    await pairs.nth(2).getByLabel("Este par usa otra receta").check();
-    await pairs.nth(2).locator("input[value='none']").check();
-    await fillContact(p, { name: "José Prueba Dos", wa: "+506 6000-1234", prov: "Heredia", canton: "Belén" });
-    await p.getByLabel(/Transferencia bancaria/).check();
-  });
-  check(r.post?.status === 201 && r.post?.body?.ref === r.ref, `POST /api/order -> ${r.post?.status} ${JSON.stringify(r.post?.body)}`);
+  const r = await placeOrder(page, { name: "José Prueba Dos", wa: "+506 6000-1234", prov: "Heredia", canton: "Belén", payment: /Transferencia bancaria/ });
+  check(r.post?.status === 201 && r.post?.body?.ref === r.ref, "POST /api/order -> " + r.post?.status + " " + JSON.stringify(r.post?.body));
   const m = msgOf(r.waHref);
-  for (const s of [`Pedido ${r.ref}`, "*1. Lentes Bandon* (2 pares)", "Lente: Progresivos", "Extras: Filtro de luz azul, Antirreflejo", "Sin graduación: $30 c/u",
-    "*2. Lentes November*", "Color: Carey", "Lente: Lectura", "Extras: Fotocromáticos, Antirreflejo", "Sin graduación: $45", "Receta de este par (Mamá):", "Esf +1.50 · Adic +2.00",
-    "*3. Lentes Drums*", "No estoy seguro del tipo de lente", "Receta de este par: no tiene, ¿me ayudan?", "Subtotal sin graduación: $135", "Receta (par 1): se la mando por aquí",
-    "Nombre: José Prueba Dos", "Envío a: Belén, Heredia", "Pago: Transferencia bancaria", "¿Me cotizan el total"])
-    check(m.includes(s), `WhatsApp message has "${s}"`);
+  check(r.waHref.startsWith("https://wa.me/50685867060?text="), "WhatsApp button goes to wa.me/50685867060");
+  for (const s of ["Pedido " + r.ref, "*1. Lentes Bandon* (2 pares)", "Lentes: Progresivos · Filtro de luz azul · Estándar · Antirreflejo", "Sin graduación: $30 c/u", "Receta: se la mando por aquí",
+    "*2. Lentes November*", "Color: Carey", "Lentes: Lectura · Fotocromáticos · Estándar · Antirreflejo", "Sin graduación: $45", "OD: Esf +1.50 Adic +2.00",
+    "*3. Lentes Drums*", "Lentes: Sin receta · Transparente · Estándar", "Receta: no lleva receta", "Subtotal sin graduación: $135",
+    "Nombre: José Prueba Dos", "Envío a: Belén, Heredia", "Pago: Transferencia bancaria", "¿Me confirman el precio"])
+    check(m.includes(s), 'WhatsApp message has "' + s + '"');
   check(!/20%|descuento/i.test(m), "WhatsApp message has no discount line");
   const lead = r.fbq.find((a) => a[0] === "track" && a[1] === "Lead");
-  check(lead && lead[3]?.eventID === r.ref && lead[2]?.value === 135 && lead[2]?.num_items === 4, `Pixel Lead eventID=${lead?.[3]?.eventID} value=${lead?.[2]?.value}`);
-  check(!errors.length, `no page errors ${errors.join(" | ")}`);
+  check(lead && lead[3]?.eventID === r.ref && lead[2]?.value === 135 && lead[2]?.num_items === 4, "Pixel Lead eventID=" + lead?.[3]?.eventID + " value=" + lead?.[2]?.value);
+  check(!errors.length, "no page errors " + errors.join(" | "));
   globalThis.order2 = r.ref;
   await ctx.close();
 }
@@ -197,8 +221,9 @@ log("\n# LOCAL D1 rows");
   const i2 = items.filter((i) => i.order_id === b.id);
   check(items.filter((i) => i.order_id === a.id).length === 1 && i2.length === 3, "order_items: 1 + 3 lines");
   check(i2[0].slug === "bandon" && i2[0].qty === 2 && i2[0].frame_price === 30 && i2[1].frame_price === 45 && i2[2].frame_price === 30, "prices from the catalog: 30 x2, 45, 30");
-  check(i2.every((i) => JSON.parse(i.extras_json).includes("antirreflejo")), "antirreflejo add-on on every pair");
-  check(i2[0].rx_override_json === null && JSON.parse(i2[1].rx_override_json).for === "Mamá" && JSON.parse(i2[1].rx_override_json).rx.od.add === 2 && JSON.parse(i2[2].rx_override_json).prescription === "none", "per-pair recetas saved (pair 2 typed for Mamá, pair 3 none)");
+  check([i2[0], i2[1]].every((i) => JSON.parse(i.extras_json).includes("antirreflejo")), "antirreflejo add-on on the graduated pairs");
+  const ov = (i) => (i.rx_override_json ? JSON.parse(i.rx_override_json) : null);
+  check(ov(i2[0])?.prescription === "whatsapp" && ov(i2[1])?.prescription === "typed" && ov(i2[1]).rx.od.add === 2 && ov(i2[2])?.prescription === "none", "per-pair recetas saved (pair 1 by WhatsApp, pair 2 typed, pair 3 none)");
   const ev = d1(`SELECT order_id, kind, to_status, actor FROM order_events WHERE order_id IN (${a.id}, ${b.id})`);
   check(ev.length === 2 && ev.every((e) => e.kind === "created" && e.to_status === "no_pagado" && e.actor === "web"), "order_events: one 'created' per order");
 }

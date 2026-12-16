@@ -59,8 +59,16 @@ for (const path of ["/", "/lentes", "/lentes/versus", "/carrito", "/checkout"]) 
   const v = await page.evaluate(() => window.__csp);
   check(v.length === 0, `${path} no CSP violations ${v.length ? JSON.stringify(v) : ""}`);
   if (path === "/lentes/versus") {
-    await page.locator(".pdp-info .lp-card").first().click();
-    await page.getByRole("button", { name: "Agregar al carrito" }).click();
+    // New flow (2026-12-15): "Escoger lentes" opens the lens panel; a pair with no receta goes Uso, Color, Resumen.
+    await page.locator(".buy .btn-primary", { hasText: "Escoger lentes" }).click();
+    const panel = page.locator(".lx-panel");
+    await panel.waitFor();
+    for (const name of ["Sin receta", "Transparente"]) {
+      await page.waitForTimeout(350);
+      await panel.locator(".lx-opt", { has: page.locator(".lx-opt-name", { hasText: new RegExp("^" + name + "$") }) }).click();
+    }
+    await page.waitForTimeout(350);
+    await panel.getByRole("button", { name: "Agregar al carrito" }).click();
     const open = await page.getByRole("dialog", { name: /Su carrito/ }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(open, "hydrated: Agregar al carrito opens the cart drawer");
   }
