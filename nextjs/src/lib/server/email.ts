@@ -130,36 +130,27 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     "",
     `¿Preguntas? Escríbanos por WhatsApp al ${WHATSAPP_DISPLAY} con su número de pedido: ${waLink}`,
     "",
-    "Lentes Pura Vida · Costa Rica",
+    "Saludos,",
+    "Lentes Pura Vida",
   ].join("\n");
 
-  const font = "font-family:Arial,Helvetica,sans-serif;color:#13162a";
-  const h = (t: string) => `<p style="margin:24px 0 8px;font-size:16px;font-weight:bold;${font}">${esc(t)}</p>`;
+  // Plain, letter-style HTML: default fonts, no tables, cards, colors or images, so Gmail reads it
+  // like a personal message (the styled receipt version landed in Updates on Dec 16).
+  const br = "<br>";
   const html =
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>` +
-    `<body style="margin:0;padding:0;background:#ffffff;${font}">` +
-    `<div style="max-width:560px;margin:0 auto;padding:28px 22px;font-size:16px;line-height:1.5;${font}">` +
-    `<p style="margin:0 0 20px;font-family:Georgia,serif;font-size:22px;color:#06633c">Lentes Pura Vida</p>` +
-    `<p style="margin:0 0 16px">Hola, ${esc(first)}. Gracias por su pedido.</p>` +
-    `<div style="margin:0 0 8px;padding:14px 18px;background:#e8f3ed;border-radius:10px">` +
-    `<p style="margin:0;font-size:15px">Su número de pedido:</p>` +
-    `<p style="margin:2px 0 4px;font-size:30px;font-weight:bold;letter-spacing:1px;color:#06633c">${esc(order.ref)}</p>` +
-    `<p style="margin:0;font-size:15px">Guarde este número para cualquier consulta.</p>` +
-    `</div>` +
-    h("Sus lentes") +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">` +
-    pairs.map((p) =>
-      `<tr><td style="padding:10px 0;border-top:1px solid #e5e0d7;font-size:16px;${font}">` +
-      `<strong>${esc(p.title)}</strong><br>${esc(p.detail)}<br><span style="color:#484b5c">${esc(p.rx)}</span><br>${esc(p.price)}</td></tr>`,
-    ).join("") +
-    `<tr><td style="padding:10px 0;border-top:1px solid #e5e0d7;font-size:16px;${font}"><strong>Subtotal sin graduación: ${esc(usd(order.frame_subtotal))}</strong></td></tr>` +
-    `</table>` +
-    h("Envío a") +
-    `<p style="margin:0">${esc(address)}<br><span style="color:#484b5c">Pago: ${esc(order.payment)}, después de la cotización</span></p>` +
-    h("Qué sigue") +
-    `<ol style="margin:0;padding-left:22px">` + next.map((t) => `<li style="margin:0 0 8px">${esc(t)}</li>`).join("") + `</ol>` +
-    `<p style="margin:24px 0 0">¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}" style="color:#06633c">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.</p>` +
-    `<p style="margin:24px 0 0;color:#5d6070;font-size:13px">Lentes Pura Vida · Costa Rica</p>` +
+    `<body style="margin:0;padding:16px">` +
+    `<div style="max-width:560px">` +
+    `<p><strong>Lentes Pura Vida</strong></p>` +
+    `<p>Hola, ${esc(first)}. Gracias por su pedido.</p>` +
+    `<p>Su número de pedido es <strong style="font-size:22px">${esc(order.ref)}</strong>.<br>Guarde este número para cualquier consulta.</p>` +
+    `<p><strong>Sus lentes</strong><br>` +
+    pairs.map((q) => `<strong>${esc(q.title)}</strong><br>${esc(q.detail)}<br>${esc(q.rx)}<br>${esc(q.price)}`).join("<br><br>") +
+    `<br><br><strong>Subtotal sin graduación: ${esc(usd(order.frame_subtotal))}</strong></p>` +
+    `<p><strong>Envío a</strong><br>${esc(address)}<br>Pago: ${esc(order.payment)}, después de la cotización</p>` +
+    `<p><strong>Qué sigue</strong><br>` + next.map((t, n) => `${n + 1}. ${esc(t)}`).join(br) + `</p>` +
+    `<p>¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.</p>` +
+    `<p>Saludos,<br>Lentes Pura Vida</p>` +
     `</div></body></html>`;
   return { subject, html, text };
 }
