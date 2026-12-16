@@ -55,5 +55,5 @@ test("/lentes/ninos is a page, not a redirect", () => {
 
 test("llms.txt covers the store basics", () => {
   const t = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
-  for (const s of ["SINPE Móvil", "2 a 3 semanas", "+506 7003 0553", "/guias/distancia-pupilar", "Limón", "laboratorio óptico certificado"]) assert.ok(t.includes(s), `llms.txt lacks ${s}`);
+  for (const s of ["SINPE Móvil", "2 a 3 semanas", "+506 8586 7060", "/guias/distancia-pupilar", "Limón", "laboratorio óptico certificado"]) assert.ok(t.includes(s), `llms.txt lacks ${s}`);
 });

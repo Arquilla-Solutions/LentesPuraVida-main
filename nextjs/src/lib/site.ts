@@ -10,9 +10,9 @@ export const absoluteUrl = (path = "/") => (path.startsWith("http") ? path : `${
 
 export const CR_PROVINCES = ["San José", "Alajuela", "Cartago", "Heredia", "Guanacaste", "Puntarenas", "Limón"] as const;
 
-// WhatsApp (real Lentes Pura Vida number, set 2026-11-20). Digits only, country code first.
-export const WHATSAPP_NUMBER = "50670030553";
-export const WHATSAPP_DISPLAY = "+506 7003 0553";
+// WhatsApp (dad's new Lentes Pura Vida number, +506 8586 7060, set 2026-12-16). Digits only, country code first.
+export const WHATSAPP_NUMBER = "50685867060";
+export const WHATSAPP_DISPLAY = "+506 8586 7060";
 
 /** Store rating shown on the site and in the Organization JSON-LD. Backed by 127 store reviews. */
 export const STORE_RATING = { score: 4.9, count: 127 };

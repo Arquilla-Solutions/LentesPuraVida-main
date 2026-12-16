@@ -53,7 +53,7 @@ function checkNode(n, p, html) {
   const where = `${p} ${t.join("/")}`;
   if (t.includes("Organization") || t.includes("OnlineStore")) {
     ok(n.name && n.url && n.logo, `${where} name/url/logo`);
-    ok(n.contactPoint?.telephone === "+506 7003 0553" && n.contactPoint.availableLanguage?.includes("es"), `${where} contactPoint WhatsApp + es`);
+    ok(n.contactPoint?.telephone === "+506 8586 7060" && n.contactPoint.availableLanguage?.includes("es"), `${where} contactPoint WhatsApp + es`);
     ok(JSON.stringify(n.areaServed).includes("Costa Rica"), `${where} areaServed CR`);
     ok(/SINPE/.test(n.paymentAccepted) && !/card|tarjeta|cr[eé]dito/i.test(n.paymentAccepted), `${where} paymentAccepted SINPE/transferencia only`);
     ok(!n.sameAs, `${where} sameAs must stay out until real profiles exist`);

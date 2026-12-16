@@ -10,7 +10,7 @@ export interface OutEmail { from: string; to: string[]; subject: string; html: s
 
 export const RESEND_URL = "https://api.resend.com/emails";
 export const DELIVERY = "2 a 3 semanas";
-const WHATSAPP_DISPLAY = "+506 7003 0553";
+const WHATSAPP_DISPLAY = "+506 8586 7060";
 const TIMEOUT_MS = 5000;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

@@ -30,7 +30,7 @@ and is the reference for copy, data, components, the /api/order contract, D1 sch
   "woman" files.
 
 ## Business facts
-- WhatsApp business +506 7003 0553 (wa.me/50670030553). Pixel 3281712312220105.
+- WhatsApp business +506 8586 7060 (wa.me/50685867060). Pixel 3281712312220105.
 - Cloudflare account a3f0e749a17a6c76456d96070552f767, current prod = Pages project `lentespuravida`, D1 binding `DB`,
   Turnstile site key 0x4AAAAAAGToILnqb02P0HY0 (secret TURNSTILE_SECRET), RATE_SALT, META_CAPI_TOKEN,
   ACCESS_TEAM_DOMAIN / ACCESS_AUD / ADMIN_EMAILS for /admin and /api/admin.

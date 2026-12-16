@@ -105,7 +105,7 @@ Priority: A = build/defend first, B = next, C = long tail (estimates).
 ## 6. Off-site checklist (for Sebastian; nothing here was done)
 
 1. **Google Business Profile.** None exists (checked 2026-11-18). Create as a *service-area business*: category
-   "Óptica" (or "Tienda de anteojos"), hide the address, service area = the 7 provinces, phone/WhatsApp +506 7003 0553,
+   "Óptica" (or "Tienda de anteojos"), hide the address, service area = the 7 provinces, phone/WhatsApp +506 8586 7060,
    website lentespuravida.com, hours as he actually answers WhatsApp. Google verifies by video or postcard; he does it.
 2. **Google Search Console** (after the site is live on the new build): verify the domain with a DNS TXT record in
    Cloudflare, submit `https://lentespuravida.com/sitemap.xml`, request indexing for `/lentes/ninos` and the 5 guides.

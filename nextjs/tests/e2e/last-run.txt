@@ -3,7 +3,7 @@ E2E 2026-12-10T18:33:30.962Z BASE=http://localhost:8787
 # Order 1: 1 pair (Versus $45, verde mate, visión sencilla + antirreflejo), receta typed, email given
   ok   POST /api/order -> 201 {"ok":true,"ref":"LPV-4YHZE"}
   ok   confirmation shows the ref LPV-4YHZE
-  ok   WhatsApp button goes to wa.me/50670030553
+  ok   WhatsApp button goes to wa.me/50685867060
   ok   WhatsApp message has "Pedido LPV-4YHZE"
   ok   WhatsApp message has "Lentes Versus"
   ok   WhatsApp message has "Color: Verde mate"

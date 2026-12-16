@@ -62,7 +62,7 @@ Cloudflare commands, local D1 only, no secret values printed.
   their own localStorage (self-XSS at most, and React 19 already blocks `javascript:` links), but there is no reason
   to trust it.
 - **Where:** `src/components/checkout/Confirmation.tsx`.
-- **Fix:** the saved link is used only if it starts with `https://wa.me/50670030553?`; otherwise the general WhatsApp
+- **Fix:** the saved link is used only if it starts with `https://wa.me/50685867060?`; otherwise the general WhatsApp
   link. No visual change.
 - **Test:** E2E checks the confirmation WhatsApp button carries the full order message (passes).
 
@@ -147,7 +147,7 @@ Cloudflare commands, local D1 only, no secret values printed.
   415, malformed JSON 400 "bad json", array 400, 20 KB 400, 40 KB chunked 400, bad slug 400, admin without Access 403
   "Acceso denegado.", unknown page the real 404 page. No stack traces or internal messages.
 - **Other:** no open redirect (no redirect target is ever read from the URL); quote links and the confirmation link
-  always point to `wa.me/50670030553`; the admin board writes only with `textContent`; `X-Robots-Tag: noindex` and
+  always point to `wa.me/50685867060`; the admin board writes only with `textContent`; `X-Robots-Tag: noindex` and
   `no-store` on `/admin` and `/api`, robots.txt disallows `/admin` and `/api/`.
 
 ## Decisions for Sebastian

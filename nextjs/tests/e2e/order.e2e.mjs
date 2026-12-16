@@ -105,7 +105,7 @@ log("\n# Order 1: 1 pair (Versus $45, verde mate, visión sencilla + antirreflej
   check(r.post?.status === 201 && r.post?.body?.ok === true && r.post?.body?.ref === r.ref, `POST /api/order -> ${r.post?.status} ${JSON.stringify(r.post?.body)}`);
   check(/^LPV-[A-Z0-9]{5}$/.test(r.ref), `confirmation shows the ref ${r.ref}`);
   const m = msgOf(r.waHref);
-  check(r.waHref.startsWith("https://wa.me/50670030553?text="), "WhatsApp button goes to wa.me/50670030553");
+  check(r.waHref.startsWith("https://wa.me/50685867060?text="), "WhatsApp button goes to wa.me/50685867060");
   for (const s of [`Pedido ${r.ref}`, "Lentes Versus", "Color: Verde mate", "Lente: Visión sencilla", "Extras: Antirreflejo", "Sin graduación: $45", "Nombre: María Prueba Uno", "¿Me cotizan el total", "OD: Esf -1.25 · Cil -0.50 · Eje 90", "DP: 63", "Pago: SINPE Móvil"])
     check(m.includes(s), `WhatsApp message has "${s}"`);
   check(msgOf(r.popUrl) === m, "WhatsApp also opened from the tap with the same message");
