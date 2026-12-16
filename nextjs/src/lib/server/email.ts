@@ -83,16 +83,19 @@ function replyTo(env: EmailEnv): string | undefined {
 }
 
 /**
- * Customer email "Recibimos su pedido" (redesigned 2026-12-16): a simple, personal, one column receipt.
- * Wordmark as text (no images), the order number big, the pairs, the address, what happens next.
- * No banners, promos or discounts, so it reads like a personal message and lands in Primary.
+ * Customer email "Recibimos su pedido" (branded, Dec 16, 2026): subtle and calm. Cream page, white card,
+ * small logo, navy text, a thin green accent. Table based, 600px max, inline styles only, so it holds up
+ * in Gmail, Apple Mail and Outlook. With images blocked the alt text and the brand name still read.
  */
+export const EMAIL_LOGO_URL = "https://lentespuravida.com/email/logo-email.png";
+
 export function customerEmail(order: CleanOrder): { subject: string; html: string; text: string } {
   const first = order.name.split(/\s+/)[0];
   const address = [order.address_line, order.district, order.canton, order.province].filter(Boolean).join(", ");
   const waDigits = "50685867060";
-  const waLink = `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hola, tengo una consulta sobre mi pedido ${order.ref}.`)}`;
-  const pairs = order.items.map((i, n) => {
+  const waLink = `https://wa.me/${waDigits}?text=${encodeURIComponent("Hola, tengo una consulta sobre mi pedido " + order.ref + ".")}`;
+  const site = "https://lentespuravida.com";
+  const pairs = order.items.map((i) => {
     const qty = i.qty > 1 ? ` (${i.qty} pares)` : "";
     return {
       title: `Lentes ${i.frame}${qty}`,
@@ -132,26 +135,82 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     "",
     "Saludos,",
     "Lentes Pura Vida",
+    "",
+    `lentespuravida.com`,
   ].join("\n");
 
-  // Plain, letter-style HTML: default fonts, no tables, cards, colors or images, so Gmail reads it
-  // like a personal message (the styled receipt version landed in Updates on Dec 16).
-  const br = "<br>";
+  const F = "font-family:'Figtree',Arial,Helvetica,sans-serif;";
+  const navy = "color:#13162A;";
+  const muted = "color:#5B5E6E;";
+  const label = `${F}font-size:12px;line-height:16px;letter-spacing:1.2px;color:#06633C;font-weight:600;`;
+  const td = (pad: string, inner: string, extra = "") =>
+    `<tr><td class="px" style="padding:${pad};background-color:#FFFFFF;${extra}">${inner}</td></tr>`;
+
+  const pairRows = pairs.map((p) =>
+    `<tr><td style="padding:14px 0;border-bottom:1px solid #ECE8E1;${F}font-size:15px;line-height:22px;${navy}">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
+    `<td valign="top" style="${F}font-size:16px;line-height:22px;font-weight:600;${navy}">${esc(p.title)}</td>` +
+    `<td valign="top" align="right" style="${F}font-size:15px;line-height:22px;white-space:nowrap;padding-left:12px;${navy}">${esc(p.price)}</td>` +
+    `</tr></table>` +
+    `<div style="${muted}">${esc(p.detail)}</div><div style="${muted}">${esc(p.rx)}</div></td></tr>`,
+  ).join("");
+
   const html =
-    `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>` +
-    `<body style="margin:0;padding:16px">` +
-    `<div style="max-width:560px">` +
-    `<p><strong>Lentes Pura Vida</strong></p>` +
-    `<p>Hola, ${esc(first)}. Gracias por su pedido.</p>` +
-    `<p>Su número de pedido es <strong style="font-size:22px">${esc(order.ref)}</strong>.<br>Guarde este número para cualquier consulta.</p>` +
-    `<p><strong>Sus lentes</strong><br>` +
-    pairs.map((q) => `<strong>${esc(q.title)}</strong><br>${esc(q.detail)}<br>${esc(q.rx)}<br>${esc(q.price)}`).join("<br><br>") +
-    `<br><br><strong>Subtotal sin graduación: ${esc(usd(order.frame_subtotal))}</strong></p>` +
-    `<p><strong>Envío a</strong><br>${esc(address)}<br>Pago: ${esc(order.payment)}, después de la cotización</p>` +
-    `<p><strong>Qué sigue</strong><br>` + next.map((t, n) => `${n + 1}. ${esc(t)}`).join(br) + `</p>` +
-    `<p>¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.</p>` +
-    `<p>Saludos,<br>Lentes Pura Vida</p>` +
-    `</div></body></html>`;
+    `<!doctype html><html lang="es" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">` +
+    `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only">` +
+    `<title>${esc(subject)}</title>` +
+    `<!--[if mso]><style>table,td,div,p,a{font-family:Arial,Helvetica,sans-serif !important;}</style><![endif]-->` +
+    `<style>@media only screen and (max-width:620px){.px{padding-left:22px !important;padding-right:22px !important;}.outer{padding:16px 8px !important;}}</style>` +
+    `</head>` +
+    `<body style="margin:0;padding:0;background-color:#F7F4EF;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">` +
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Su número de pedido es ${esc(order.ref)}. Guarde este número para cualquier consulta.</div>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F4EF" style="background-color:#F7F4EF;"><tr><td class="outer" align="center" style="padding:32px 12px;">` +
+    `<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;">` +
+    // Logo
+    `<tr><td class="px" align="center" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:32px 40px 24px;border-radius:12px 12px 0 0;">` +
+    `<a href="${site}" style="text-decoration:none;${F}font-size:20px;font-weight:600;color:#06633C;">` +
+    `<img src="${EMAIL_LOGO_URL}" width="150" height="48" alt="Lentes Pura Vida" style="display:block;width:150px;height:48px;border:0;outline:none;text-decoration:none;${F}font-size:20px;font-weight:600;color:#06633C;"></a></td></tr>` +
+    // Green hairline
+    `<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:0 40px;" class="px"><div style="height:2px;line-height:2px;font-size:0;background-color:#06633C;">&nbsp;</div></td></tr>` +
+    td("32px 40px 0", `<p style="margin:0;${F}font-size:16px;line-height:25px;${navy}">Hola, ${esc(first)}. Gracias por su pedido.</p>`) +
+    // Order number
+    `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:24px 40px 0;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F4EF" style="background-color:#F7F4EF;border-radius:10px;"><tr><td align="center" style="padding:20px 16px;">` +
+    `<div style="${F}font-size:14px;line-height:20px;${muted}">Su número de pedido</div>` +
+    `<div style="${F}font-size:32px;line-height:40px;font-weight:700;letter-spacing:2px;color:#06633C;padding:4px 0;">${esc(order.ref)}</div>` +
+    `<div style="${F}font-size:14px;line-height:20px;${navy}">Guarde este número para cualquier consulta.</div>` +
+    `</td></tr></table></td></tr>` +
+    // Pairs
+    `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:32px 40px 0;"><div style="${label}">Sus lentes</div>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:4px;">${pairRows}` +
+    `<tr><td style="padding:14px 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
+    `<td style="${F}font-size:15px;line-height:22px;font-weight:600;${navy}">Subtotal sin graduación</td>` +
+    `<td align="right" style="${F}font-size:15px;line-height:22px;font-weight:600;${navy}">${esc(usd(order.frame_subtotal))}</td>` +
+    `</tr></table></td></tr></table></td></tr>` +
+    // Address
+    `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 40px 0;"><div style="${label}">Envío a</div>` +
+    `<p style="margin:6px 0 0;${F}font-size:15px;line-height:23px;${navy}">${esc(address)}</p>` +
+    `<p style="margin:2px 0 0;${F}font-size:15px;line-height:23px;${muted}">Pago: ${esc(order.payment)}, después de la cotización</p></td></tr>` +
+    // Next
+    `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 40px 0;"><div style="${label}">Qué sigue</div>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">` +
+    next.map((t, n) =>
+      `<tr><td valign="top" width="26" style="padding:0 0 10px;${F}font-size:15px;line-height:23px;font-weight:600;color:#06633C;">${n + 1}.</td>` +
+      `<td valign="top" style="padding:0 0 10px;${F}font-size:15px;line-height:23px;${navy}">${esc(t)}</td></tr>`,
+    ).join("") +
+    `</table></td></tr>` +
+    // Sign off
+    `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:22px 40px 36px;border-radius:0 0 12px 12px;">` +
+    `<p style="margin:0;${F}font-size:15px;line-height:23px;${navy}">Saludos,<br>Lentes Pura Vida</p></td></tr>` +
+    // Footer
+    `<tr><td align="center" style="padding:22px 24px 8px;${F}font-size:13px;line-height:20px;${muted}">` +
+    `¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}" style="color:#06633C;text-decoration:underline;">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.<br>` +
+    `<a href="${site}" style="color:#5B5E6E;text-decoration:underline;">lentespuravida.com</a> · Costa Rica</td></tr>` +
+    `</table>` +
+    `<!--[if mso]></td></tr></table><![endif]-->` +
+    `</td></tr></table></body></html>`;
   return { subject, html, text };
 }
 

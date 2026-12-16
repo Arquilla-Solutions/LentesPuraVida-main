@@ -64,7 +64,7 @@ test("two emails: customer + internal, right payload and headers", async () => {
     assert.match(t, /2 a 3 semanas/);
     assert.match(t, /SINPE Móvil o transferencia/);
     assert.doesNotMatch(t, /rastre|tarjeta|montura|armaz|—|–|10 a 14|descuento|promo/i);
-    assert.doesNotMatch(t, /<img/i);
+    if (t === internal.html) assert.doesNotMatch(t, /<img/i);
   }
   assert.equal(customer.reply_to, "seb@example.com"); // replies go to the internal inbox we read
   assert.match(customer.html, /<a href="https:\/\/wa\.me\/50685867060\?text=/);
@@ -125,4 +125,27 @@ test("internal copy goes to both inbox addresses from wrangler.jsonc (comma list
   assert.deepEqual(internal.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
   const [spaced] = buildOrderEmails(order(""), { ...ENV, ORDER_EMAIL_TO: " sebastian@lentespuravida.com , jarceq@lentespuravida.com ," });
   assert.deepEqual(spaced.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
+});
+
+test("branded customer email: one hosted logo with alt text, tables, inline styles, safe links, small size", () => {
+  const [customer, internal] = buildOrderEmails(order(), ENV);
+  const h = customer.html;
+  const imgs = h.match(/<img\b[^>]*>/gi) ?? [];
+  assert.equal(imgs.length, 1);
+  assert.match(imgs[0], /src="https:\/\/lentespuravida\.com\/email\/logo-email\.png"/);
+  assert.match(imgs[0], /alt="Lentes Pura Vida"/);
+  assert.match(imgs[0], /width="150"/);
+  assert.match(h, /<table role="presentation"/);
+  assert.doesNotMatch(h, /<link|@import|<script/i);
+  assert.doesNotMatch(internal.html, /<img/i);
+  for (const m of h.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    assert.ok(/^https:\/\/(lentespuravida\.com|wa\.me)(\/|$)/.test(m[1]), "unexpected link " + m[1]);
+  }
+  assert.doesNotMatch(h, /gold|#d4af37|#c9a227|descuento|promo|oferta|gratis|rastre/i);
+  assert.match(h, /#F7F4EF/i);
+  assert.match(h, /#06633C/i);
+  assert.match(h, /Guarde este número/);
+  assert.match(h, /Saludos,<br>Lentes Pura Vida/);
+  assert.match(customer.text, /lentespuravida\.com/);
+  assert.ok(Buffer.byteLength(h) < 30_000, "html stays far below Gmail 102KB clipping");
 });
