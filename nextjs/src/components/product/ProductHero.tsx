@@ -101,6 +101,7 @@ export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; cru
         <div className="pdp-price">
           <p><span className="pdp-amount num">${frame.price}</span> <span className="muted">sin graduación</span></p>
           <p className="small muted">En una óptica local, desde ${frame.comparePrice}. Usted ahorra <strong className="text-brand">${savings}</strong>.</p>
+          <p className="small muted">Los lentes graduados se cotizan aparte, según su receta.</p>
         </div>
 
         <div className="pdp-colors">

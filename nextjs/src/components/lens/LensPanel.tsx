@@ -270,7 +270,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
                 ))}
                 {kept.length > 0 && <li className="lx-row lx-row--static"><span className="lx-row-k">Además</span><span className="lx-row-v">{kept.map(extraLabel).join(", ")}</span></li>}
               </ul>
-              <p className="lx-price">Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar.</p>
+              <p className="lx-price">El precio de arriba es sin graduación. Una persona revisa su receta y le confirma el precio final por WhatsApp antes de cobrar.</p>
             </>
           )}
           </div>

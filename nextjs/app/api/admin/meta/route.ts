@@ -2,7 +2,8 @@
 import { guardAdminApi } from "@/lib/server/admin";
 import { harden, json } from "@/lib/server/http";
 import { STATUSES } from "@/lib/server/validate";
-import { EXTRAS, LENSES, PROVINCES } from "@/lib/store";
+import { EXTRAS, LENSES } from "@/lib/store";
+import { PROVINCES } from "@/lib/provinces";
 
 export const dynamic = "force-dynamic";
 

@@ -52,8 +52,8 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     id: "precio",
-    q: "¿El precio incluye los lentes graduados?",
-    a: "No. Los $30 o $45 son sin graduación. Los lentes graduados dependen de su receta y de los extras que escoja. Con su receta, una persona le manda el precio total por WhatsApp, sin paquetes cerrados.",
+    q: "¿El precio de la página es el precio final?",
+    a: "No. El precio que ve en la página es sin graduación. Cada persona ve distinto, así que una persona de nuestro equipo revisa su receta a mano y la pasa al laboratorio óptico para cotizar los lentes graduados que usted necesita. Así le damos exactamente lo que sus ojos necesitan, con todo el cuidado. Le mandamos el precio total por WhatsApp antes de cobrar, y no se cobra nada antes.",
   },
   {
     id: "envio",
@@ -98,7 +98,7 @@ export const INCLUDES: string[] = [
 export const INCLUDES_EXTRAS_NOTE =
   "Los extras (antirreflejo, filtro de luz azul, fotocromáticos, sol y lentes más delgados) se escogen con sus lentes y se cotizan aparte.";
 /** The one "incluye" line next to "Escoger lentes" on product pages. */
-export const PDP_INCLUDES = "Incluye lentes con anti-rayones y protección UV, estuche y paño.";
+export const PDP_INCLUDES = "Incluye tratamiento anti-rayones y protección UV, estuche y paño.";
 
 // The fit promise (../src/data/trust.ts FIT). No return window is promised.
 export const FIT = [

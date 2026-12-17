@@ -230,7 +230,7 @@ test("WhatsApp: Costa Rican 8 digits or international with + (2026-12-16)", () =
 
 test("distritos data: 7 provincias, 84 cantones, every cantón has distritos", async () => {
   const { DISTRITOS } = await import("../src/data/distritos.ts");
-  const { PROVINCES } = await import("../src/lib/store.ts");
+  const { PROVINCES } = await import("../src/lib/provinces.ts");
   assert.equal(Object.keys(DISTRITOS).length, 7);
   let n = 0;
   for (const [prov, cantons] of Object.entries(PROVINCES)) {

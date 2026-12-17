@@ -4,7 +4,8 @@
 // `district` and `address_line` (existing columns), lens use "sinreceta", lens color/thickness extras, and a
 // per-pair receta mode "photo" (only inside rx_override, which is JSON; the orders.prescription CHECK is unchanged).
 import { distritosOf } from "../../data/distritos.ts";
-import { EXTRAS, LENSES, PAYMENTS, PROVINCES, RX, lensIndexFor, thickAllowed, thickLabel, thickOf, type LensIndex } from "../store.ts";
+import { EXTRAS, LENSES, PAYMENTS, RX, lensIndexFor, thickAllowed, thickLabel, thickOf, type LensIndex } from "../store.ts";
+import { PROVINCES } from "../provinces.ts";
 import { PRICE_LIST } from "../../data/price-list.generated.ts";
 
 const findBySlug = (slug: string) => {

@@ -10,7 +10,8 @@ import {
   LAST_ORDER, adSource, clearCart, countItems, describeLens, describeRx, frameSubtotal, makeCode, money, orderLead,
   orderMessage, rxByWhatsapp, thumbOf, useCart, useMounted, type CartItem, type Order,
 } from "@/lib/cart";
-import { PAYMENTS, PROVINCES } from "@/lib/store";
+import { PAYMENTS } from "@/lib/store";
+import { PROVINCES } from "@/lib/provinces";
 import { cartParams, orderWasSaved, track } from "@/lib/tracking";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { distritosOf } from "@/data/distritos";
@@ -337,7 +338,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
             </fieldset>
             <div className="co-total">
               <div className="sum-row"><span>Subtotal <span className="muted">sin graduación</span></span><strong className="num">{money(frameSubtotal(items))}</strong></div>
-              <p className="co-price">Le confirmamos el precio final de los lentes por WhatsApp antes de cobrar.</p>
+              <p className="co-price">Este subtotal es sin graduación. Una persona revisa su receta y le confirma el precio final por WhatsApp antes de cobrar.</p>
             </div>
             <button type="submit" className="btn btn-primary btn-block btn-lg co-submit" aria-busy={sending || undefined} disabled={sending}>
               <WaIcon size={20} className="wa-on-dark" /> {sending ? "Enviando su pedido…" : "Confirmar pedido"}
@@ -352,6 +353,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
         <h2 id="h-co-sum" className="summary-title">Su pedido</h2>
         <Mini items={items} />
         <div className="sum-row"><span>Subtotal <span className="muted">sin graduación</span></span><strong className="num">{money(frameSubtotal(items))}</strong></div>
+        <div className="sum-row sum-row--soft"><span>Lentes graduados</span><span>Se cotizan por WhatsApp</span></div>
       </aside>
     </form>
   );
