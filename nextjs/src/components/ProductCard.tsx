@@ -1,45 +1,12 @@
-// Catalog card, retail style: photo on a light panel (side view on hover or swipe), name and frame price on one
-// line, color dots, and the óptica comparison. `deal` adds the "Ahorre $X" badge from the same comparison data
-// (never an invented discount).
-import Link from "next/link";
-import { altShot, frameAlt, mainShot, type Frame } from "@/lib/catalog";
-import { FramePhoto } from "./FramePhoto";
+// Catalog card, Warby style: a large cream photo box, then the model name (serif) and the frame price on one row,
+// round color swatches (tap one to preview that color right on the card; the links then carry ?color=), and one
+// outline "Escoger lentes" button. Server wrapper: it passes only the small front photo and swatch per color.
+import { frameAlt, mainShot, type Frame } from "@/lib/catalog";
+import { CardView, type CardColor } from "./ProductCardView";
 
-const SIZES = "(min-width: 1240px) 240px, (min-width: 900px) 22vw, 46vw";
+const SIZES = "(min-width: 1240px) 300px, (min-width: 900px) 30vw, 46vw";
 
-export function ProductCard({ frame, eager, deal, sizes = SIZES }: { frame: Frame; eager?: boolean; deal?: boolean; sizes?: string }) {
-  const first = frame.colors[0];
-  const front = mainShot(first);
-  const side = altShot(first);
-  const shown = frame.colors.slice(0, 5);
-  return (
-    <Link href={`/lentes/${frame.slug}`} className="card">
-      <div className="card-media">
-        {deal && <span className="card-badge">Ahorre ${frame.comparePrice - frame.price}</span>}
-        <div className="card-track">
-          {front && (
-            <div className="card-shot">
-              <FramePhoto shot={front} alt={frameAlt(frame, first, "vista frontal")} sizes={sizes} eager={eager} />
-            </div>
-          )}
-          {side && (
-            <div className="card-shot">
-              <FramePhoto shot={side} alt={frameAlt(frame, first, "vista de lado")} sizes={sizes} />
-            </div>
-          )}
-        </div>
-        {side && <div className="card-dots" aria-hidden="true"><span /><span /></div>}
-      </div>
-      <div className="card-body">
-        <h3 className="card-name">{frame.name} <span className="price-now num">${frame.price}</span></h3>
-        <span className="swatches" aria-label={`${frame.colors.length} ${frame.colors.length === 1 ? "color" : "colores"}: ${frame.colors.map((c) => c.name).join(", ")}`}>
-          {shown.map((c) => (
-            <span key={c.slug} className="swatch" style={{ background: c.swatch.bg }} title={c.name} />
-          ))}
-          {frame.colors.length > shown.length && <span className="swatch-more">+{frame.colors.length - shown.length}</span>}
-        </span>
-        <p className="card-compare">En óptica <span className={deal ? "price-was" : undefined}>${frame.comparePrice}+</span></p>
-      </div>
-    </Link>
-  );
+export function ProductCard({ frame, eager, sizes = SIZES, badge = false }: { frame: Frame; eager?: boolean; sizes?: string; badge?: boolean }) {
+  const colors: CardColor[] = frame.colors.map((c) => ({ name: c.name, slug: c.slug, sw: c.swatch.bg, shot: mainShot(c), alt: frameAlt(frame, c, "vista frontal") }));
+  return <CardView slug={frame.slug} name={frame.name} price={frame.price} colors={colors} badge={badge && frame.featured ? "Favorito" : undefined} eager={eager} sizes={sizes} />;
 }

@@ -1,4 +1,4 @@
-// Retail footer on the brand green: brand + WhatsApp + rating, link columns (Comprar, Guías, Ayuda, La tienda,
+// Airy footer on the deep brand green: serif brand line + rating, link columns (Comprar, Guías, Ayuda, La tienda,
 // Contacto), payment methods as text badges (SINPE Móvil, transferencia), and the trust line.
 import Link from "next/link";
 import { CATEGORIES, modelCount } from "@/lib/catalog";
@@ -54,6 +54,7 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <img src="/logo-white.svg" alt="Lentes Pura Vida" width={163} height={44} loading="lazy" />
+            <p className="footer-tag">Lentes recetados para toda Costa Rica.</p>
             <p>Lentes recetados hechos en EE.UU. por un laboratorio óptico certificado, con envío a las 7 provincias de Costa Rica.</p>
             <p className="footer-rating"><span className="stars" aria-hidden="true">★★★★★</span> <strong>{ratingText(STORE_RATING.score)} de 5</strong> · {REVIEWS_LABEL}</p>
           </div>

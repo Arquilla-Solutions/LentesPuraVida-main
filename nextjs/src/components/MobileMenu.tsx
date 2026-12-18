@@ -1,6 +1,7 @@
 "use client";
-// Phone and tablet menu (under 1024px): a full-height sheet from the left. The same sections as the desktop
-// menu; "Todos los lentes" and "Tipos de lentes" fold open (one at a time). Big tap targets, Esc and the
+// Phone and tablet menu (under 1024px): a full-height drawer from the left. The same sections as the desktop
+// menu; "Lentes" and "Lentes de sol" fold open as accordions (one at a time), then "Cómo funciona", "Preguntas",
+// the smaller links and the WhatsApp button. Big tap targets, Esc and the
 // backdrop close it, page scroll locks while open, focus goes back to the menu button.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -66,15 +67,8 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
                         {it.groups.map((g) => (
                           <div key={g.title} className="menu-group">
                             <p className="menu-group-title">{g.title}</p>
-                            <ul className={g.kind === "pills" ? "menu-pills" : g.kind === "thumbs" ? "menu-thumbs" : "menu-sub"}>
-                              {g.links.map((l) => (
-                                <li key={l.label}>
-                                  <Link href={l.href} onClick={close}>
-                                    {l.img && <img src={l.img} alt="" width={64} height={32} loading="lazy" />}
-                                    <span>{l.label}</span>
-                                  </Link>
-                                </li>
-                              ))}
+                            <ul className="menu-sub">
+                              {g.links.map((l) => <li key={l.label}><Link href={l.href} onClick={close}>{l.label}</Link></li>)}
                             </ul>
                           </div>
                         ))}
@@ -87,8 +81,8 @@ export function MobileMenu({ items }: { items: MenuItem[] }) {
                 {MENU_MORE.map((l) => <li key={l.href}><Link href={l.href} onClick={close}>{l.label}</Link></li>)}
               </ul>
             </nav>
-            <a className="btn btn-secondary btn-block menu-wa" {...waProps({ msg: MESSAGES.general, place: "menu" })}>
-              <WaIcon /> WhatsApp {WHATSAPP_DISPLAY}
+            <a className="btn btn-primary btn-block menu-wa" {...waProps({ msg: MESSAGES.general, place: "menu" })}>
+              <WaIcon className="wa-on-dark" /> WhatsApp {WHATSAPP_DISPLAY}
             </a>
           </div>
         </div>

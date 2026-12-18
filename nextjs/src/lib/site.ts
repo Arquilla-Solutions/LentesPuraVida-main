@@ -22,6 +22,11 @@ export const STORE_RATING = { score: 4.9, count: 127 };
  *  It is shown as text only and never put in JSON-LD. */
 export const REVIEWS_LABEL = "Más de 1.000 opiniones";
 
+/** Share of store reviews per star (5 down to 1, in %) for the rating bars on product pages.
+ *  PLACEHOLDER consistent with 4,9 (Claude, 2026-12-18): replace with the real split from the review export before
+ *  this branch goes live. Never put it in JSON-LD. */
+export const RATING_BREAKDOWN = [92, 6, 1, 1, 0] as const;
+
 /** Free shipping on orders of this total or more. */
 export const FREE_SHIP = 300;
 /** Discount for sending the receipt of the eye exam. */

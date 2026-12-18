@@ -326,3 +326,12 @@ Plan, keyword map, competitors, risks, off-site checklist and decisions: `SEO_PL
   `tests/seo-last-run.txt`. Phone screenshots (390): `/workspace/out/lentes-seo/shots/`.
 - Found on the way: the old local server kept port 8797 after a rebuild and the new one exited silently, so checks hit
   stale pages. Check the start time of whatever holds the port before trusting a re-run.
+
+## 2026-12-18: consumer-first redesign (branch redesign/warby-consumer-first)
+- Tokens: Newsreader 400/500 self-hosted (metric-matched fallback) for h1, h2, model names, FAQ and product accordions; Figtree for UI. Slate #5C6170, hairline #E6E2DA, green hover #054F30. Section spacing clamp(56px, 5vw, 96px). New styles live in src/styles/redesign.css (loaded after globals.css and seo.css).
+- Header: cream promo bar, white 72px header, "Lentes" and "Lentes de sol" 4-column mega menus (src/lib/menu.ts), "Cómo funciona", "Preguntas". Phone drawer with accordions.
+- Catalog: sidebar with heading + accordion filters (categoría, forma, color, material, precio, tipo de lente), "Ocultar filtros" toggle, sort pill, phone filter drawer. ?lente= never hides models, it shows a dismissible note. ?destacados=1 shows favorites. /catalogo = /lentes (canonical /lentes). SEO essay + category FAQ removed from catalog pages (CATEGORY_COPY still in guides.ts, unused).
+- ProductCard: cream photo box, serif name + price, swatches that preview the color and add ?color= to the links, outline "Escoger lentes".
+- Product page: vertical thumbnails, buy box with store rating, price + "se cotizan aparte" line, 28px swatches, green pill CTA, "Qué incluye" card; accordions; Modelos similares; reviews with rating bars.
+- OPEN: RATING_BREAKDOWN in src/lib/site.ts (92/6/1/1/0 %) is a placeholder, needs the real split before go-live.
+- OPEN: home no longer shows the hombre-barba and senor-sonrie banner photos (carousel removed per the brief). mujer-rizos (hero), mujer-lentes and joven-sonrie (promo tiles) still show. Needs Sebastian's call vs the Dec 15 "keep the people photos" rule.

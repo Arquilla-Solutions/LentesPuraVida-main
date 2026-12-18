@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
-/* Lentes Pura Vida design system (retail edition 2026-12-10, polish pass 2026-12-15, see UI_POLISH_PLAN.md).
-   Brand: logo green #06633C for buttons, active states and accents (white text on green); navy #13162a for text;
-   cream #f7f4ef and white for surfaces; gold ONLY for review stars. One sans (Figtree, self-hosted), weights
-   400/600/700. Base text 17px, nothing under 14px. */
+/* Lentes Pura Vida design system (retail edition 2026-12-10, polish pass 2026-12-15, consumer-first redesign
+   2026-12-18, see src/styles/redesign.css). Brand: logo green #06633C for buttons, active states and accents
+   (white text on green); navy #13162A for text, slate #5C6170 for secondary text; white canvas and cream #F7F4EF
+   surfaces; hairlines #E6E2DA; gold ONLY for review stars. Editorial serif (Newsreader 400/500, self-hosted) for
+   h1, h2 and model names; Figtree for everything else. Base text 17px, nothing under 14px. */
 
 @font-face {
   font-family: "Figtree";
@@ -12,7 +13,29 @@
   font-style: normal;
   font-display: swap;
 }
-/* Metric-matched fallback so the font swap does not move layout. */
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/fonts/newsreader-latin-500-normal.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+/* Metric-matched fallbacks so the font swap does not move layout (Newsreader measured against Times/Liberation Serif). */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Times New Roman"), local("Liberation Serif"), local("Georgia");
+  size-adjust: 104.9%;
+  ascent-override: 70.05%;
+  descent-override: 25.26%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: "Figtree Fallback";
   src: local("Arial"), local("Helvetica"), local("Liberation Sans");
@@ -25,20 +48,23 @@
 @theme {
   --color-paper: #ffffff;
   --color-cream: #f7f4ef;
-  --color-photo: #f4f2ed;
+  --color-photo: #f7f4ef;
   --color-ink: #13162a;
-  --color-ink-soft: #484b5c;
-  --color-ink-subtle: #5d6070;
-  --color-line: #e5e0d7;
+  --color-ink-soft: #5c6170;
+  --color-ink-subtle: #5c6170;
+  --color-line: #e6e2da;
+  --color-line-btn: #d6d3cd;
   --color-line-strong: #8c877e;
+  --color-track: #ece9e2;
   --color-brand: #06633c;
-  --color-brand-dark: #044a2c;
+  --color-brand-dark: #054f30;
   --color-brand-deep: #03371f;
   --color-brand-tint: #e8f3ed;
   --color-star: #b07a0a;        /* review stars only */
   --color-star-light: #e8c97a;  /* stars on the dark green footer */
   --color-error: #b3261e;
-  --font-display: "Figtree", "Figtree Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
+  --font-display: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
   --font-sans: "Figtree", "Figtree Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
@@ -54,7 +80,7 @@
   --fs-caption: 0.875rem;                                 /* 14, the smallest text on the site */
 
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
-  --section-y: clamp(40px, 1.8rem + 2.6vw, 72px);
+  --section-y: clamp(56px, 5vw, 96px);
   --gutter: clamp(20px, 0.9rem + 1.4vw, 32px);
   --maxw: 1240px;
 
@@ -89,8 +115,10 @@ body {
   line-height: 1.55; -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, .h2, .h3 { font-family: var(--font-sans); margin: 0; text-wrap: balance; color: var(--color-ink); }
-h1 { font-size: var(--fs-h1); line-height: 1.12; font-weight: 700; letter-spacing: -0.012em; }
-h2, .h2 { font-size: var(--fs-h2); line-height: 1.18; font-weight: 700; letter-spacing: -0.01em; }
+/* Editorial serif for page headlines and section titles (Newsreader ships 400 and 500 only: never bold). */
+h1, h2, .h2 { font-family: var(--font-serif); font-weight: 500; }
+h1 { font-size: var(--fs-h1); line-height: 1.1; letter-spacing: -0.015em; }
+h2, .h2 { font-size: var(--fs-h2); line-height: 1.15; letter-spacing: -0.01em; }
 h3, .h3 { font-size: var(--fs-h3); line-height: 1.3; font-weight: 700; }
 p { margin: 0; }
 /* "pretty" only on long reading text; on short helper and price lines it pulled words down early and left the

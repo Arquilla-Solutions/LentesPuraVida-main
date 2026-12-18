@@ -1,11 +1,11 @@
 "use client";
-// Desktop menu (from 1024px): centered top links, "Todos los lentes" and "Tipos de lentes" open a mega panel.
-// Opens on hover (short delay so passing over does not flash it) and on click; Enter/Space/ArrowDown open it
-// from the keyboard; Esc closes and returns focus; a click outside, or focus leaving the menu, closes it.
+// Desktop menu (from 1024px): "Lentes" and "Lentes de sol" open a full-width 4-column mega panel under the header,
+// "Cómo funciona" and "Preguntas" are plain links. Opens on hover (short delay so passing over does not flash it)
+// and on click; Enter/Space/ArrowDown open it from the keyboard; Esc closes and returns focus; a click outside,
+// focus leaving the menu, or a click on any link inside closes it.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { MenuItem } from "@/lib/menu";
-import { ArrowIcon } from "./Icons";
 
 export function MainNav({ items }: { items: MenuItem[] }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -41,37 +41,23 @@ export function MainNav({ items }: { items: MenuItem[] }) {
                 <button ref={(el) => { btns.current[i] = el; }} type="button" className="main-nav-top" aria-expanded={open === i} aria-controls={`mega-${i}`}
                   onClick={() => setOpen(open === i ? null : i)}
                   onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(i); requestAnimationFrame(() => document.querySelector<HTMLElement>(`#mega-${i} a`)?.focus()); } }}>
-                  {it.label}<svg className="main-nav-caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  {it.label}
                 </button>
                 <div id={`mega-${i}`} className="mega" hidden={open !== i}>
                   <div className="wrap mega-inner">
                     {it.groups.map((g) => (
-                      <div key={g.title} className={`mega-col${g.kind ? ` mega-col--${g.kind}` : ""}`}>
+                      <div key={g.title} className="mega-col">
                         <p className="mega-title">{g.title}</p>
                         <ul>
-                          {g.links.map((l) => (
-                            <li key={l.label}>
-                              <Link href={l.href} onClick={close}>
-                                {l.img && <span className="mega-thumb"><img src={l.img} alt="" width={80} height={40} loading="lazy" /></span>}
-                                <span className="mega-link"><span>{l.label}</span>{l.hint && <small>{l.hint}</small>}</span>
-                              </Link>
-                            </li>
-                          ))}
+                          {g.links.map((l) => <li key={l.label}><Link href={l.href} onClick={close}>{l.label}</Link></li>)}
                         </ul>
                       </div>
                     ))}
-                    {it.feature && (
-                      <Link href={it.feature.href} className="mega-feature" onClick={close}>
-                        {it.feature.img && <span className="mega-feature-img"><img src={it.feature.img} alt="" width={320} height={160} loading="lazy" /></span>}
-                        <span className="mega-feature-title">{it.feature.title} <ArrowIcon size={18} /></span>
-                        <span className="mega-feature-text">{it.feature.text}</span>
-                      </Link>
-                    )}
                   </div>
                 </div>
               </>
             ) : (
-              <Link href={it.href} className="main-nav-top">{it.label}</Link>
+              <Link href={it.href} className="main-nav-top" onClick={close}>{it.label}</Link>
             )}
           </li>
         ))}

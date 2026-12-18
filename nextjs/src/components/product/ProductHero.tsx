@@ -1,14 +1,16 @@
 "use client";
-// Product top: angle gallery (front, side, top; swipe + thumbnails + tap to zoom), color swap (?color=),
-// frame price, one "incluye" line and ONE main button, "Escoger lentes", which opens the lens panel
-// (src/components/lens). A small WhatsApp text link for questions, and a sticky phone bar.
+// Product top, Warby style: gallery (vertical thumbnails on desktop, a strip under the photo on phones; swipe and
+// tap to zoom) on a cream stage, and the buy box: breadcrumb, serif title, store rating, frame price with the
+// "se cotizan aparte" line, color swatches (?color=), ONE main button, "Escoger lentes", which opens the lens panel
+// (src/components/lens), a small WhatsApp link and one compact "Qué incluye" card. Sticky phone bar.
 import { useEffect, useRef, useState } from "react";
 import type { Shot } from "@/lib/catalog";
 import type { CartColor } from "@/lib/cart";
 import { openLensPanel, preloadLensPanel } from "@/lib/lens-panel";
 import { track } from "@/lib/tracking";
+import { EXAM_DISCOUNT, FREE_SHIP, REVIEWS_LABEL, STORE_RATING, ratingText } from "@/lib/site";
 import { FramePhoto } from "../FramePhoto";
-import { CloseIcon } from "../Icons";
+import { ChatIcon, CloseIcon, RxIcon, ShieldIcon, TruckIcon } from "../Icons";
 import { waProps } from "../Button";
 
 export interface HeroColor { name: string; slug: string; sw: string; shots: { view: string; label: string; alt: string; shot: Shot }[] }
@@ -16,7 +18,7 @@ export interface HeroFrame { slug: string; name: string; price: number; compareP
 
 const idle = (cb: () => void) => ("requestIdleCallback" in window ? (window as any).requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2000));
 
-export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; crumbs: React.ReactNode; includes: string }) {
+export function ProductHero({ frame, crumbs }: { frame: HeroFrame; crumbs: React.ReactNode }) {
   const [ci, setCi] = useState(0);
   const [view, setView] = useState(0);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -42,7 +44,7 @@ export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; cru
     if (!el) return;
     let raf = 0;
     // Shown whenever the main button is off screen (above or below), so "Escoger lentes" is always one tap away on phones.
-    const check = () => { raf = 0; const r = el.getBoundingClientRect(); setBar(r.bottom < 0 || r.top > window.innerHeight); };
+    const check = () => { raf = 0; const r = el.getBoundingClientRect(); setBar(r.bottom < 0); };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
@@ -71,7 +73,6 @@ export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; cru
   const choose = () => openLensPanel({ slug: frame.slug, name: frame.name, price: frame.price, colors: frame.cartColors, color: color.name });
 
   const shots = color.shots;
-  const savings = frame.comparePrice - frame.price;
   return (
     <div className="pdp-grid">
       <div className="pdp-gallery">
@@ -79,11 +80,10 @@ export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; cru
           <div className="pdp-track" ref={track_} onScroll={onScroll} aria-label={`Fotos de los lentes ${frame.name}`}>
             {shots.map((s, i) => (
               <button key={`${color.slug}-${s.view}`} type="button" className="pdp-shot" aria-label={`Ampliar foto: ${s.label}`} onClick={() => setZoom(i)}>
-                <FramePhoto shot={s.shot} alt={s.alt} sizes="(min-width: 1024px) 620px, 100vw" eager={i === 0} priority={i === 0 && ci === 0} />
+                <FramePhoto shot={s.shot} alt={s.alt} sizes="(min-width: 1024px) 640px, 100vw" eager={i === 0} priority={i === 0 && ci === 0} />
               </button>
             ))}
           </div>
-          <div className="pdp-dots" aria-hidden="true">{shots.map((s, i) => <span key={s.view} className={i === view ? "is-on" : ""} />)}</div>
         </div>
         <div className="pdp-thumbs" role="group" aria-label="Ángulos">
           {shots.map((s, i) => (
@@ -96,16 +96,19 @@ export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; cru
 
       <div className="pdp-info">
         {crumbs}
-        <p className="pdp-kicker">{frame.kicker}</p>
         <h1 className="pdp-title">{frame.name}</h1>
+        <a className="pdp-rating" href="#opiniones">
+          <span className="stars" aria-hidden="true">★★★★★</span>
+          <strong className="num">{ratingText(STORE_RATING.score)}</strong>
+          <span className="pdp-rating-link">{REVIEWS_LABEL}</span>
+        </a>
         <div className="pdp-price">
-          <p><span className="pdp-amount num">${frame.price}</span> <span className="muted">sin graduación</span></p>
-          <p className="small muted">En una óptica local, desde ${frame.comparePrice}. Usted ahorra <strong className="text-brand">${savings}</strong>.</p>
-          <p className="small muted">Los lentes graduados se cotizan aparte, según su receta.</p>
+          <p className="pdp-price-row"><span className="pdp-amount num">${frame.price}</span> <span className="pdp-compare num">En óptica ~${frame.comparePrice}+</span></p>
+          <p className="pdp-rx-note">Los lentes graduados se cotizan aparte, según su receta.</p>
         </div>
 
         <div className="pdp-colors">
-          <p className="lp-legend" id="color-label">Color: <span className="muted">{color.name}</span></p>
+          <p className="pdp-color-label" id="color-label">Color: <strong>{color.name}</strong></p>
           <div className="sw-row" role="radiogroup" aria-labelledby="color-label">
             {frame.colors.map((c, i) => (
               <button key={c.slug} type="button" role="radio" aria-checked={i === ci} aria-label={c.name} title={c.name}
@@ -117,11 +120,19 @@ export function ProductHero({ frame, crumbs, includes }: { frame: HeroFrame; cru
         </div>
 
         <div className="buy">
-          <p className="pdp-incl">{includes}</p>
-          <button ref={addRef} type="button" className="btn btn-primary btn-block btn-lg" onClick={choose}>Escoger lentes</button>
+          <button ref={addRef} type="button" className="btn btn-primary btn-block btn-lg btn-pill" onClick={choose}>Escoger lentes</button>
           <p className="pdp-ask">
-            <a {...waProps({ msg: `Hola, me interesan los lentes ${frame.name} en color ${color.name}. Tengo una duda.`, place: "product", frame: frame.name, color: color.name, slug: frame.slug, price: frame.price })}>¿Dudas? Escríbanos por WhatsApp</a>
+            <a {...waProps({ msg: `Hola, me interesan los lentes ${frame.name} en color ${color.name}. Tengo una duda.`, place: "product", frame: frame.name, color: color.name, slug: frame.slug, price: frame.price })}>¿Prefiere cotizar o preguntar por WhatsApp?</a>
           </p>
+          <div className="pdp-incl-card">
+            <p className="pdp-incl-title">Qué incluye</p>
+            <ul>
+              <li><ShieldIcon size={20} /> Tratamiento anti-rayones, protección UV, estuche y paño</li>
+              <li><ChatIcon size={20} /> Cotización sin compromiso por WhatsApp</li>
+              <li><TruckIcon size={20} /> Envío gratis en pedidos de ${FREE_SHIP}+</li>
+              <li><RxIcon size={20} /> ${EXAM_DISCOUNT} de descuento en examen de la vista</li>
+            </ul>
+          </div>
         </div>
       </div>
 
