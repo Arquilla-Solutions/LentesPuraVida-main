@@ -12,7 +12,7 @@ import { Reviews } from "@/components/Reviews";
 import { waProps } from "@/components/Button";
 import { BANNERS, PEOPLE, PROMO_TILES } from "@/data/merch";
 import { HOME_FAQ, faqJsonLd } from "@/data/content";
-import { FRAMES, featuredFrames, modelCount } from "@/lib/catalog";
+import { FRAMES, homeFavorites, modelCount } from "@/lib/catalog";
 import { EXAM_DISCOUNT, FREE_SHIP, SITE_URL, STORE_RATING, ratingText } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
 import { OG_BASE, alternatesFor } from "@/lib/seo";
@@ -24,7 +24,7 @@ export const metadata = {
   openGraph: { ...OG_BASE, url: "/", title: "Lentes recetados hasta 60% menos que en la óptica", description: "Lentes recetados hechos en EE.UU., con envío a toda Costa Rica. Le cotizamos por WhatsApp." },
 };
 
-const FAVORITES = featuredFrames(6);
+const FAVORITES = homeFavorites(6);
 const CARD_SIZES = "(min-width: 1240px) 380px, (min-width: 900px) 30vw, 46vw";
 const CATEGORY_LINKS = [
   { href: "/lentes/mujer", label: "Mujer" },
@@ -80,9 +80,9 @@ export default function Home() {
               <Link className="btn btn-secondary btn-lg btn-pill" href="/como-funciona">Cómo funciona</Link>
             </div>
             <ul className="home-trust">
-              <li><span className="stars" aria-hidden="true">★★★★★</span> <strong className="num">{ratingText(STORE_RATING.score)}</strong></li>
-              <li><AwardIcon size={20} /> Hecho en EE.UU.</li>
-              <li><TruckIcon size={20} /> Envío a toda Costa Rica</li>
+              <li><span className="home-trust-ic stars" aria-hidden="true">★★★★★</span> <span className="home-trust-l"><strong className="num">{ratingText(STORE_RATING.score)}</strong> de 5</span></li>
+              <li><AwardIcon size={20} className="home-trust-ic" /> <span className="home-trust-l">Hecho en EE.UU.</span></li>
+              <li><TruckIcon size={20} className="home-trust-ic" /> <span className="home-trust-l"><span className="ht-full">Envío a toda Costa Rica</span><span className="ht-short">Envío nacional</span></span></li>
             </ul>
           </div>
           <div className="home-hero-art">
@@ -97,11 +97,12 @@ export default function Home() {
           <div className="sec-head sec-head--row">
             <div>
               <h2 id="h-fav">Modelos favoritos</h2>
-              <p className="sec-lead">Los que más piden. $30 o $45 sin graduación.</p>
+              <p className="sec-lead"><span className="nowrap">Nuestros modelos más buscados.</span> <span className="nowrap">Precio sin graduación.</span></p>
             </div>
-            <Link className="btn btn-secondary btn-pill" href="/lentes">Ver todos los modelos</Link>
+            <Link className="btn btn-secondary btn-pill fav-all fav-all--top" href="/lentes">Ver todos los modelos</Link>
           </div>
           <div className="card-grid card-grid--3">{FAVORITES.map((f) => <ProductCard key={f.slug} frame={f} sizes={CARD_SIZES} />)}</div>
+          <div className="fav-all-bottom"><Link className="btn btn-secondary btn-pill fav-all" href="/lentes">Ver todos los modelos</Link></div>
           <nav className="home-cats" aria-labelledby="h-cats">
             <h3 id="h-cats" className="home-cats-h">Explorar por categoría</h3>
             <ul>{CATEGORY_LINKS.map((c) => <li key={c.href}><Link href={c.href}>{c.label} <ArrowIcon size={18} /></Link></li>)}</ul>
@@ -141,9 +142,9 @@ export default function Home() {
           <div className="save">
             <div className="save-table" role="table" aria-label="Precio de los lentes sin graduación">
               <div className="save-row save-row--head" role="row">
-                <span role="columnheader">Lentes sin graduación</span>
-                <span role="columnheader">Lentes Pura Vida</span>
-                <span role="columnheader">Óptica local</span>
+                <span role="columnheader"><span className="save-full">Lentes sin graduación</span><span className="save-short">Sin graduación</span></span>
+                <span role="columnheader"><span className="save-full">Lentes Pura Vida</span><span className="save-short">Pura Vida</span></span>
+                <span role="columnheader"><span className="save-full">Óptica local</span><span className="save-short">Óptica</span></span>
               </div>
               {SAVINGS.map((s) => (
                 <div key={s.ours} className="save-row" role="row">

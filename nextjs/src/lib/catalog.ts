@@ -60,6 +60,10 @@ export const framesIn = (id: CategoryId) => FRAMES.filter((f) => f.categories.in
 /** Favorites first (frames the supplier data marks as popular), then spreadsheet order. */
 export const featuredFrames = (n: number) => [...FRAMES].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, n);
 
+/** Home "Modelos favoritos": the $45 models only (Sebastian 2026-12-18), favorites first, then spreadsheet order. */
+export const FAVORITE_PRICE = 45;
+export const homeFavorites = (n = 6) => featuredFrames(FRAMES.length).filter((f) => f.price === FAVORITE_PRICE).slice(0, n);
+
 /** Frame + color picks for composed photo tiles (frame-only shots, no people). */
 export const pick = (slug: string, colorSlug?: string) => {
   const f = frameBySlug(slug) ?? FRAMES[0];

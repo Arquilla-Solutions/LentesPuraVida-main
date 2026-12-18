@@ -201,7 +201,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
         <div className="lx-body" ref={body}>
           <div className="lx-frame">
             {thumb && <img src={thumb} alt="" width={120} height={60} />}
-            <p><strong>Lentes {target.name}</strong><span>{target.color} · {money(target.price)} sin graduación</span></p>
+            <p><strong>Lentes {target.name}</strong><span>{target.color}</span><span>{money(target.price)} sin graduación</span></p>
           </div>
           <div className="lx-step" key={view} data-dir={moved.current.dir}>
           <h2 id="lx-title" className="lx-title" ref={title} tabIndex={-1}>{TITLES[view]}</h2>

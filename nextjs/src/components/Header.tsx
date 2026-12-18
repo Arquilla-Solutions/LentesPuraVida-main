@@ -1,4 +1,4 @@
-// Header: a slim promo bar, then one crisp white sticky row (72px on desktop). Phone: menu, centered logo, WhatsApp
+// Header: a slim green promo bar (one line at every width: short labels under 640px), then one crisp white sticky row (72px on desktop). Phone: menu, centered logo, WhatsApp
 // and cart. Desktop: logo left, the menu with 4-column mega panels (MainNav), a small WhatsApp link and the cart.
 import Link from "next/link";
 import { MENU } from "@/lib/menu";
@@ -16,9 +16,15 @@ export function Header() {
       <a className="skip" href="#contenido">Saltar al contenido</a>
       <div className="promo-bar">
         <p className="wrap promo-bar-inner">
-          <Link href="/lentes" className="promo-1"><strong>Envío gratis</strong> en pedidos de ${FREE_SHIP} o más</Link>
-          <span className="promo-sep" aria-hidden="true" />
-          <Link href="/como-funciona#receta" className="promo-2"><strong>${EXAM_DISCOUNT} de descuento</strong> en su examen de la vista</Link>
+          <Link href="/lentes" className="promo-1">
+            <span className="pb-full"><strong>Envío gratis</strong> en pedidos de ${FREE_SHIP} o más</span>
+            <span className="pb-short"><strong>Envío gratis</strong> en ${FREE_SHIP}+</span>
+          </Link>
+          <span className="promo-dot" aria-hidden="true">·</span>
+          <Link href="/como-funciona#receta" className="promo-2">
+            <span className="pb-full"><strong>${EXAM_DISCOUNT} de descuento</strong> en su examen de la vista</span>
+            <span className="pb-short"><strong>${EXAM_DISCOUNT} menos</strong> en su examen</span>
+          </Link>
         </p>
       </div>
       <header className="site-header">

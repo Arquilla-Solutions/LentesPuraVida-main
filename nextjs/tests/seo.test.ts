@@ -93,3 +93,18 @@ test("product page: no rating bars, delivery 7 to 21 days in JSON-LD", () => {
   assert.doesNotMatch(readFileSync(path.join(ROOT, "src/lib/site.ts"), "utf8"), /RATING_BREAKDOWN/);
   assert.doesNotMatch(readFileSync(path.join(ROOT, "src/components/Reviews.tsx"), "utf8"), /rv-bar|RATING_BREAKDOWN/);
 });
+
+test("home Modelos favoritos: six $45 models only, no $30 models", () => {
+  const home = readFileSync(path.join(ROOT, "app/page.tsx"), "utf8");
+  assert.match(home, /const FAVORITES = homeFavorites\(6\);/);
+  assert.doesNotMatch(home, /\$30 o \$45 sin graduaci/);
+  const cat = readFileSync(path.join(ROOT, "src/lib/catalog.ts"), "utf8");
+  assert.match(cat, /export const FAVORITE_PRICE = 45;/);
+  assert.match(cat, /export const homeFavorites = \(n = 6\) => featuredFrames\(FRAMES\.length\)\.filter\(\(f\) => f\.price === FAVORITE_PRICE\)\.slice\(0, n\);/);
+  // Same rule over the real catalog data: favorites first, then spreadsheet order, $45 only.
+  const { frames } = JSON.parse(readFileSync(path.join(ROOT, "src/data/catalog.generated.json"), "utf8")) as { frames: { slug: string; price: number; featured: boolean }[] };
+  const picks = [...frames].sort((a, b) => Number(b.featured) - Number(a.featured)).filter((f) => f.price === 45).slice(0, 6);
+  assert.equal(picks.length, 6);
+  assert.ok(picks.every((f) => f.price === 45 && f.featured), picks.map((f) => `${f.slug} $${f.price}`).join(", "));
+  assert.deepEqual(picks.map((f) => f.slug), ["november", "versus", "milo", "sutherlin", "delaware", "danny"]);
+});
