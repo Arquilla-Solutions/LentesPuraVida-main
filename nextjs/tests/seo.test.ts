@@ -63,20 +63,28 @@ test("llms.txt covers the store basics", () => {
   for (const s of ["SINPE Móvil", "1 a 3 semanas", "+506 8586 7060", "/guias/distancia-pupilar", "Limón", "laboratorio óptico certificado"]) assert.ok(t.includes(s), `llms.txt lacks ${s}`);
 });
 
-// Locked Brand Style Guide (2026-12-18): no cream or beige, no serif, gold only on stars.
+// Locked Brand Style Guide (2026-12-18, white + green): no blue, no cream or beige, no serif, gold only on stars.
 test("locked palette and one sans family across styles and components", () => {
   const WARM = /#(F7F4EF|F6F2EA|F2EDE4|E6E2DA|FAF8F5|F4F2ED|E5E0D7|ECE9E2|D6D3CD|13162A|F7F3EC|ECE8E1)\b|rgb\(19 22 42/i;
   const SERIF = /newsreader|fraunces|georgia|--font-serif|font-display:\s*var|(?<!sans-)\bserif\b/i;
+  // The V2 navy (#163A5F, hover #0F2B47), its tokens, and blue-tinted slate grays are gone for good.
+  const BLUE = /163a5f|0f2b47|--color-navy|--navy\b|azul marino suave|#1f2937|#cbd5e1|#94a3b8|#e8eef5|rgba?\(15,? 23,? 42/i;
   const hits: string[] = [];
   for (const f of [...FILES, path.join(ROOT, "admin/board.css")].filter((f) => !f.endsWith(".gen.ts") && !f.endsWith(".json"))) {
     readFileSync(f, "utf8").split("\n").forEach((line, i) => {
       if (WARM.test(line)) hits.push(`${path.relative(ROOT, f)}:${i + 1} warm/cream color`);
       if (SERIF.test(line)) hits.push(`${path.relative(ROOT, f)}:${i + 1} serif font`);
+      if (BLUE.test(line)) hits.push(`${path.relative(ROOT, f)}:${i + 1} blue color`);
     });
   }
   assert.deepEqual(hits, []);
   assert.ok(!existsSync(path.join(ROOT, "public/fonts/newsreader-latin-400-normal.woff2")));
-  assert.match(readFileSync(path.join(ROOT, "app/globals.css"), "utf8"), /--color-navy: #163a5f/i);
+  const css = readFileSync(path.join(ROOT, "app/globals.css"), "utf8");
+  assert.match(css, /--color-ink: #1d1d1f;/i);
+  assert.match(css, /--color-brand: #06633c;/i);
+  assert.match(css, /\.site-footer \{ background: var\(--color-brand\)/);
+  assert.match(readFileSync(path.join(ROOT, "src/styles/redesign.css"), "utf8"), /\.site-footer \{ background: var\(--color-brand\)/);
+  assert.doesNotMatch(readFileSync(path.join(ROOT, "src/lib/server/admin-assets.gen.ts"), "utf8"), BLUE);
 });
 
 test("product page: no rating bars, delivery 7 to 21 days in JSON-LD", () => {

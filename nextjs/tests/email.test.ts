@@ -127,6 +127,17 @@ test("internal copy goes to both inbox addresses from wrangler.jsonc (comma list
   assert.deepEqual(spaced.to, ["sebastian@lentespuravida.com", "jarceq@lentespuravida.com"]);
 });
 
+test("chosen coatings show in both emails; no coating, no mention", () => {
+  const o = order();
+  o.items[1] = { ...o.items[1], extras: ["antirayones", "uv"] };
+  const [customer, internal] = buildOrderEmails(o, ENV);
+  for (const t of [customer.html, customer.text, internal.text]) {
+    assert.match(t, /Visión sencilla · Transparente · Estándar · Anti-rayones · Protección UV/);
+    assert.match(t, /Progresivos · Filtro de luz azul · Más delgado · Antirreflejo/);
+  }
+  const [plain] = buildOrderEmails(order(), ENV);
+  assert.doesNotMatch(plain.text, /Anti-rayones|Protección UV/);
+});
 test("branded customer email: one hosted logo with alt text, tables, inline styles, safe links, small size", () => {
   const [customer, internal] = buildOrderEmails(order(), ENV);
   const h = customer.html;

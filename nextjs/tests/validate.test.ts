@@ -34,6 +34,19 @@ test("every lens panel choice passes, and the older extras too", () => {
   for (const lens of ["sencilla", "lectura", "progresivos", "nose"]) validateOrder({ ...base(), items: [{ ...item, lens }] });
   rejects({ ...base(), items: [{ ...item, extras: ["delgados"] }] }, /extras/);
 });
+test("optional coatings (antirreflejo, anti-rayones, UV) pass with any color and thickness, alone or together", () => {
+  const item = base().items[0];
+  for (const coats of [["antirayones"], ["uv"], ["antirreflejo", "antirayones", "uv"]]) {
+    const extras = ["fotocromaticos", "delgado", ...coats];
+    const o = validateOrder({ ...base(), items: [{ ...item, extras }] });
+    assert.deepEqual(o.items[0].extras, extras);
+    assert.equal(o.frame_subtotal, validateOrder(base()).frame_subtotal, "coatings never change the frame subtotal");
+  }
+  // Coatings are not a color or a thickness: three of them never trip the "only one" checks.
+  validateOrder({ ...base(), items: [{ ...item, extras: ["sol", "ultradelgado", "antirreflejo", "antirayones", "uv"] }] });
+  rejects({ ...base(), items: [{ ...item, extras: ["uv", "uv"] }] }, /extras/);
+  rejects({ ...base(), items: [{ ...item, extras: ["anti-rayones"] }] }, /extras/);
+});
 test("one lens color and one thickness per pair", () => {
   const item = base().items[0];
   rejects({ ...base(), items: [{ ...item, extras: ["azul", "fotocromaticos"] }] }, /extras color/);

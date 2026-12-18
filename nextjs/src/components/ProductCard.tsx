@@ -1,4 +1,4 @@
-// Catalog card, Warby style: a large cool-gray photo tile, then the model name (navy sans) and the frame price on one row,
+// Catalog card, Warby style: a large cool-gray photo tile, then the model name (charcoal sans) and the frame price on one row,
 // round color swatches (tap one to preview that color right on the card; the links then carry ?color=), and one
 // outline "Escoger lentes" button. Server wrapper: it passes only the small front photo and swatch per color.
 import { frameAlt, mainShot, type Frame } from "@/lib/catalog";

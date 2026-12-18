@@ -1,13 +1,14 @@
 "use client";
 // The lens panel, step by step like EyeBuyDirect's: 1 Uso, 2 Receta (escribirla, foto o después por WhatsApp),
-// 3 Color del lente, 4 Grosor, 5 Resumen, then Agregar al carrito. Right side panel on desktop, full screen on
-// phones. "Sin receta" skips the receta and the thickness. No lens prices anywhere: the summary says once that
-// the lens price is confirmed by WhatsApp. Loaded on the first open by LensPanelHost.
+// 3 Color del lente, 4 Grosor (plus optional antirreflejo, anti-rayones, UV), 5 Resumen, then Agregar al carrito.
+// Right side panel on desktop, full screen on phones. "Sin receta" skips the receta and the Grosor step, so its
+// coatings too. No lens prices anywhere: the summary says once that the lens price is confirmed by WhatsApp.
+// Loaded on the first open by LensPanelHost.
 import { useEffect, useRef, useState } from "react";
 import { RxText, keepDots } from "../RxText";
 import { addItem, describeRx, getItems, money, updateItem, type PairRx } from "@/lib/cart";
 import type { LensTarget } from "@/lib/lens-panel";
-import { LENSES, LENSES_WITH_ADD, THICKNESS, TINTS, extraLabel, lensExtras, lensIndexFor, thickAllowed, lensLabel, otherExtras, thickLabel, thickOf, tintLabel, tintOf, type RxMode } from "@/lib/store";
+import { COATINGS, LENSES, LENSES_WITH_ADD, THICKNESS, TINTS, coatingsOf, extraLabel, lensExtras, lensIndexFor, thickAllowed, lensLabel, otherExtras, thickLabel, thickOf, tintLabel, tintOf, type RxMode } from "@/lib/store";
 import { prunePhotos, savePhoto, getPhoto } from "@/lib/rx-photo";
 import { track } from "@/lib/tracking";
 import { MESSAGES } from "@/lib/whatsapp";
@@ -26,6 +27,12 @@ const TITLES: Record<View, string> = {
   grosor: "Grosor del lente",
   resumen: "Resumen de sus lentes",
 };
+// Optional coatings on the Grosor step (ids in COATINGS, lib/store). Quoted by WhatsApp with the lenses, no price here.
+const COAT_OPTS: { id: (typeof COATINGS)[number]; label: string; hint: string }[] = [
+  { id: "antirreflejo", label: "Agregar antirreflejo", hint: "Opcional. Menos reflejos de noche, al manejar y en pantallas." },
+  { id: "antirayones", label: "Agregar tratamiento anti-rayones", hint: "Opcional. Protege el lente de los rayones del día a día." },
+  { id: "uv", label: "Agregar protección UV", hint: "Opcional. Bloquea los rayos ultravioleta del sol." },
+];
 const RX_METHODS: { id: Exclude<RxMode, "none">; label: string; hint: string }[] = [
   { id: "typed", label: "Escribirla ahora", hint: "Copie los números de su receta. Toma un minuto." },
   { id: "photo", label: "Subir foto de la receta", hint: "Tómele una foto clara. Nos la manda por WhatsApp al terminar." },
@@ -46,7 +53,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
   const [lens, setLens] = useState(target.lens ?? "");
   const [tint, setTint] = useState(tintOf(target.extras ?? []));
   const [thick, setThick] = useState(thickOf(target.extras ?? []));
-  const [ar, setAr] = useState((target.extras ?? []).includes("antirreflejo"));
+  const [coats, setCoats] = useState<string[]>(coatingsOf(target.extras ?? []));
   const [mode, setMode] = useState<RxMode | "">(target.rx && target.lens !== "sinreceta" ? target.rx.prescription : "");
   const [rx, setRx] = useState<RxState>(rxToState(target.rx?.rx));
   const [rxErr, setRxErr] = useState<string[]>([]);
@@ -59,7 +66,9 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
   const body = useRef<HTMLDivElement>(null);
 
   const noRx = lens === "sinreceta";
-  const kept = otherExtras(target.extras ?? []).filter((e) => e !== "antirreflejo");
+  const kept = otherExtras(target.extras ?? []).filter((e) => !(COATINGS as readonly string[]).includes(e));
+  const coatsNow = noRx ? [] : coatingsOf(coats);
+  const toggleCoat = (id: string, on: boolean) => setCoats((c) => (on ? [...c.filter((x) => x !== id), id] : c.filter((x) => x !== id)));
   const needAdd = LENSES_WITH_ADD.includes(lens);
   // A typed receta decides the thinnest lens (EyeBuyDirect's index rule, lensIndexFor in lib/store). The pick is
   // raised to it without overwriting what the customer chose, so a weaker receta later brings their choice back.
@@ -154,7 +163,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
     return { prescription: m, rx: m === "typed" ? readRx(rx, needAdd) : null, for: target.rx?.for ?? "" };
   };
   const finish = async () => {
-    const extras = lensExtras(tint, noRx ? "estandar" : thickNow, [...kept, ...(ar && !noRx ? ["antirreflejo"] : [])]);
+    const extras = lensExtras(tint, noRx ? "estandar" : thickNow, [...kept, ...coatsNow]);
     const r = pairRx();
     let id = target.itemId ?? "";
     if (id) updateItem(id, { lens, extras, rx: r });
@@ -172,7 +181,8 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
     { v: "uso", k: "Uso", val: lens === "nose" ? "No estoy seguro" : lensLabel(lens) },
     ...(noRx ? [] : [{ v: "receta" as View, k: "Receta", val: rxSummary() }]),
     { v: "color", k: "Color del lente", val: tintLabel(tint) },
-    ...(noRx ? [] : [{ v: "grosor" as View, k: "Grosor", val: `${thickLabel(thickNow)}${ar ? " · con antirreflejo" : ""}` }]),
+    ...(noRx ? [] : [{ v: "grosor" as View, k: "Grosor", val: thickLabel(thickNow) }]),
+    ...(coatsNow.length ? [{ v: "grosor" as View, k: "Tratamientos", val: coatsNow.map(extraLabel).join(", ") }] : []),
   ];
 
   return (
@@ -249,10 +259,14 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
               </div>
               {forced && <p className="lx-price">Por su receta le recomendamos lentes más delgados.</p>}
               {mode !== "typed" && <p className="lx-note">Las recetas fuertes pueden necesitar un lente más delgado. Se lo confirmamos por WhatsApp.</p>}
-              <label className="lx-check">
-                <input type="checkbox" checked={ar} onChange={(e) => setAr(e.currentTarget.checked)} />
-                <span><strong>Agregar antirreflejo</strong><small>Opcional. Menos reflejos de noche, al manejar y en pantallas.</small></span>
-              </label>
+              <div className="lx-opts" role="group" aria-label="Tratamientos opcionales">
+                {COAT_OPTS.map((c) => (
+                  <label key={c.id} className="lx-check">
+                    <input type="checkbox" checked={coats.includes(c.id)} onChange={(e) => toggleCoat(c.id, e.currentTarget.checked)} />
+                    <span><strong>{c.label}</strong><small>{c.hint}</small></span>
+                  </label>
+                ))}
+              </div>
             </>
           )}
 

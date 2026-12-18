@@ -33,8 +33,11 @@ export const EXTRAS = [
   { id: "sol", label: "Sol / tinte", hint: "Lentes de sol con su graduación" },
   { id: "delgado", label: "Más delgado", hint: "Lente más delgado y liviano" },
   { id: "ultradelgado", label: "Ultra delgado", hint: "El lente más delgado" },
-  // Older options: carts and orders made before the lens panel can still carry them.
+  // Optional coatings (checkboxes on the Grosor step). Independent of color and thickness, quoted by WhatsApp.
   { id: "antirreflejo", label: "Antirreflejo", hint: "Menos reflejos de noche y en pantallas" },
+  { id: "antirayones", label: "Anti-rayones", hint: "Protege el lente de los rayones del día a día" },
+  { id: "uv", label: "Protección UV", hint: "Bloquea los rayos ultravioleta del sol" },
+  // Older options: carts and orders made before the lens panel can still carry them.
   { id: "polarizados", label: "Polarizados", hint: "Lentes de sol con su graduación" },
   { id: "altoindice", label: "Alto índice (más delgados)", hint: "Más livianos, para recetas fuertes" },
 ] as const;
@@ -59,7 +62,10 @@ export const thickOf = (extras: readonly string[]) => {
 };
 export const tintLabel = (id: string) => TINTS.find((t) => t.id === id)?.label ?? "";
 export const thickLabel = (id: string) => THICKNESS.find((t) => t.id === id)?.label ?? "";
-/** Extras the panel does not manage (antirreflejo on old carts), kept as they are. */
+/** Optional coatings, in the order the panel shows them. Not available for "sin receta" (no Grosor step). */
+export const COATINGS = ["antirreflejo", "antirayones", "uv"] as const;
+export const coatingsOf = (extras: readonly string[]) => COATINGS.filter((c) => extras.includes(c));
+/** Extras that are not a lens color or thickness (the coatings, plus anything older), kept as they are. */
 export const otherExtras = (extras: readonly string[]) => extras.filter((e) => !TINT_IDS.includes(e) && !THICK_IDS.includes(e));
 /** The extras list for a tint + thickness, keeping any other extras. */
 export const lensExtras = (tint: string, thick: string, keep: readonly string[] = []) => [
@@ -67,7 +73,7 @@ export const lensExtras = (tint: string, thick: string, keep: readonly string[] 
   ...(thick !== "estandar" ? [thick] : []),
   ...otherExtras(keep),
 ];
-/** "Visión sencilla · Fotocromáticos · Más delgado" (plus older extras, if any). */
+/** "Visión sencilla · Fotocromáticos · Más delgado · Anti-rayones" (coatings and older extras, if any). */
 export function lensSummary(lens: string, extras: readonly string[]): string {
   const parts = [lens === "nose" ? "Uso por definir" : lensLabel(lens) || "Uso por definir"];
   parts.push(tintLabel(tintOf(extras)), thickLabel(thickOf(extras)));

@@ -39,9 +39,9 @@ function render(title: string, intro: string[], lines: string[], after: string[]
   const text = [title, "", ...intro, "", ...lines, "", ...after].join("\n");
   const p = (t: string) => `<p style="margin:0 0 12px">${esc(t)}</p>`;
   const html =
-    `<!doctype html><html lang="es"><body style="margin:0;background:#F5F5F7;font-family:Arial,Helvetica,sans-serif;color:#1F2937">` +
+    `<!doctype html><html lang="es"><body style="margin:0;background:#F5F5F7;font-family:Arial,Helvetica,sans-serif;color:#1D1D1F">` +
     `<div style="max-width:560px;margin:0 auto;padding:28px 22px;background:#ffffff">` +
-    `<h1 style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:24px;margin:0 0 16px;color:#163A5F">${esc(title)}</h1>` +
+    `<h1 style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:24px;margin:0 0 16px;color:#1D1D1F">${esc(title)}</h1>` +
     intro.map(p).join("") +
     `<ul style="padding-left:18px;margin:16px 0">${lines.map((l) => `<li style="margin:0 0 8px">${esc(l)}</li>`).join("")}</ul>` +
     after.map(p).join("") +
@@ -140,17 +140,17 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
   ].join("\n");
 
   const F = "font-family:'Figtree',Arial,Helvetica,sans-serif;";
-  const navy = "color:#1F2937;";
+  const ink = "color:#1D1D1F;";
   const muted = "color:#5B6472;";
   const label = `${F}font-size:12px;line-height:16px;letter-spacing:1.2px;color:#06633C;font-weight:600;`;
   const td = (pad: string, inner: string, extra = "") =>
     `<tr><td class="px" style="padding:${pad};background-color:#FFFFFF;${extra}">${inner}</td></tr>`;
 
   const pairRows = pairs.map((p) =>
-    `<tr><td style="padding:14px 0;border-bottom:1px solid #E5E7EB;${F}font-size:15px;line-height:22px;${navy}">` +
+    `<tr><td style="padding:14px 0;border-bottom:1px solid #E5E7EB;${F}font-size:15px;line-height:22px;${ink}">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
-    `<td valign="top" style="${F}font-size:16px;line-height:22px;font-weight:600;${navy}">${esc(p.title)}</td>` +
-    `<td valign="top" align="right" style="${F}font-size:15px;line-height:22px;white-space:nowrap;padding-left:12px;${navy}">${esc(p.price)}</td>` +
+    `<td valign="top" style="${F}font-size:16px;line-height:22px;font-weight:600;${ink}">${esc(p.title)}</td>` +
+    `<td valign="top" align="right" style="${F}font-size:15px;line-height:22px;white-space:nowrap;padding-left:12px;${ink}">${esc(p.price)}</td>` +
     `</tr></table>` +
     `<div style="${muted}">${esc(p.detail)}</div><div style="${muted}">${esc(p.rx)}</div></td></tr>`,
   ).join("");
@@ -174,36 +174,36 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     `<img src="${EMAIL_LOGO_URL}" width="150" height="48" alt="Lentes Pura Vida" style="display:block;width:150px;height:48px;border:0;outline:none;text-decoration:none;${F}font-size:20px;font-weight:600;color:#06633C;"></a></td></tr>` +
     // Green hairline
     `<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:0 40px;" class="px"><div style="height:2px;line-height:2px;font-size:0;background-color:#06633C;">&nbsp;</div></td></tr>` +
-    td("32px 40px 0", `<p style="margin:0;${F}font-size:16px;line-height:25px;${navy}">Hola, ${esc(first)}. Gracias por su pedido.</p>`) +
+    td("32px 40px 0", `<p style="margin:0;${F}font-size:16px;line-height:25px;${ink}">Hola, ${esc(first)}. Gracias por su pedido.</p>`) +
     // Order number
     `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:24px 40px 0;">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F5F5F7" style="background-color:#F5F5F7;border-radius:10px;"><tr><td align="center" style="padding:20px 16px;">` +
     `<div style="${F}font-size:14px;line-height:20px;${muted}">Su número de pedido</div>` +
     `<div style="${F}font-size:32px;line-height:40px;font-weight:700;letter-spacing:2px;color:#06633C;padding:4px 0;">${esc(order.ref)}</div>` +
-    `<div style="${F}font-size:14px;line-height:20px;${navy}">Guarde este número para cualquier consulta.</div>` +
+    `<div style="${F}font-size:14px;line-height:20px;${ink}">Guarde este número para cualquier consulta.</div>` +
     `</td></tr></table></td></tr>` +
     // Pairs
     `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:32px 40px 0;"><div style="${label}">Sus lentes</div>` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:4px;">${pairRows}` +
     `<tr><td style="padding:14px 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
-    `<td style="${F}font-size:15px;line-height:22px;font-weight:600;${navy}">Subtotal sin graduación</td>` +
-    `<td align="right" style="${F}font-size:15px;line-height:22px;font-weight:600;${navy}">${esc(usd(order.frame_subtotal))}</td>` +
+    `<td style="${F}font-size:15px;line-height:22px;font-weight:600;${ink}">Subtotal sin graduación</td>` +
+    `<td align="right" style="${F}font-size:15px;line-height:22px;font-weight:600;${ink}">${esc(usd(order.frame_subtotal))}</td>` +
     `</tr></table></td></tr></table></td></tr>` +
     // Address
     `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 40px 0;"><div style="${label}">Envío a</div>` +
-    `<p style="margin:6px 0 0;${F}font-size:15px;line-height:23px;${navy}">${esc(address)}</p>` +
+    `<p style="margin:6px 0 0;${F}font-size:15px;line-height:23px;${ink}">${esc(address)}</p>` +
     `<p style="margin:2px 0 0;${F}font-size:15px;line-height:23px;${muted}">Pago: ${esc(order.payment)}, después de la cotización</p></td></tr>` +
     // Next
     `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 40px 0;"><div style="${label}">Qué sigue</div>` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">` +
     next.map((t, n) =>
       `<tr><td valign="top" width="26" style="padding:0 0 10px;${F}font-size:15px;line-height:23px;font-weight:600;color:#06633C;">${n + 1}.</td>` +
-      `<td valign="top" style="padding:0 0 10px;${F}font-size:15px;line-height:23px;${navy}">${esc(t)}</td></tr>`,
+      `<td valign="top" style="padding:0 0 10px;${F}font-size:15px;line-height:23px;${ink}">${esc(t)}</td></tr>`,
     ).join("") +
     `</table></td></tr>` +
     // Sign off
     `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:22px 40px 36px;border-radius:0 0 12px 12px;">` +
-    `<p style="margin:0;${F}font-size:15px;line-height:23px;${navy}">Saludos,<br>Lentes Pura Vida</p></td></tr>` +
+    `<p style="margin:0;${F}font-size:15px;line-height:23px;${ink}">Saludos,<br>Lentes Pura Vida</p></td></tr>` +
     // Footer
     `<tr><td align="center" style="padding:22px 24px 8px;${F}font-size:13px;line-height:20px;${muted}">` +
     `¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}" style="color:#06633C;text-decoration:underline;">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.<br>` +
