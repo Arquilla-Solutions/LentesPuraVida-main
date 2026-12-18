@@ -5,7 +5,7 @@ import { CheckIcon, PlusIcon, WaIcon } from "@/components/Icons";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHead } from "@/components/PageHead";
 import { Reveal } from "@/components/Reveal";
-import { LENS_INCLUDED } from "@/data/content";
+import { LENS_COATINGS } from "@/data/content";
 import { LENS_PAGES } from "@/data/guides";
 import { SITE_URL } from "@/lib/site";
 import { OG_BASE, alternatesFor } from "@/lib/seo";
@@ -55,17 +55,20 @@ export default function Page() {
           </ul>
         </div>
       </section>
-      <section className="section section--cream" aria-labelledby="h-treat">
+      <section className="section section--gray" aria-labelledby="h-treat">
         <div className="wrap">
-          <div className="section-head"><h2 id="h-treat">Tratamientos</h2><p className="lead">Dos vienen siempre. Los demás son opcionales y se cotizan aparte, solo si los quiere.</p></div>
+          <div className="section-head"><h2 id="h-treat">Tratamientos</h2><p className="lead">Todos los tratamientos son opcionales: se escogen al configurar sus lentes y se cotizan aparte, solo si los quiere.</p></div>
           <div className="treat-grid">
             <div className="treat-col">
-              <h3 className="treat-title"><CheckIcon className="text-brand" /> Vienen con todos nuestros lentes</h3>
-              <dl>{LENS_INCLUDED.map((l) => <div key={l.h}><dt>{l.h}</dt><dd>{l.p}</dd></div>)}</dl>
+              <h3 className="treat-title"><CheckIcon className="text-brand" /> Viene con cada pedido</h3>
+              <dl>
+                <div><dt>Bolsita de microfibra</dt><dd>Para guardar y limpiar sus lentes.</dd></div>
+                <div><dt>Hecho en EE.UU.</dt><dd>En un laboratorio óptico certificado, con su receta exacta.</dd></div>
+              </dl>
             </div>
             <div className="treat-col">
               <h3 className="treat-title"><PlusIcon /> Opcionales, se cotizan aparte</h3>
-              <dl>{OPTIONAL.map((l) => <div key={l.h}><dt>{l.h}</dt><dd>{l.p} {more(l.h)}</dd></div>)}</dl>
+              <dl>{[...LENS_COATINGS, ...OPTIONAL].map((l) => <div key={l.h}><dt>{l.h}</dt><dd>{l.p} {more(l.h)}</dd></div>)}</dl>
             </div>
           </div>
         </div>

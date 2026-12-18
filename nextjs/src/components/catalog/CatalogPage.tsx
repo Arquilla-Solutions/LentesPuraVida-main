@@ -1,4 +1,4 @@
-// /lentes, /catalogo and /lentes/mujer|hombre|unisex: the filter sidebar (breadcrumb + serif heading on top),
+// /lentes, /catalogo and /lentes/mujer|hombre|unisex: the filter sidebar (breadcrumb + heading on top),
 // utility bar, grid, and one compact WhatsApp help strip. JSON-LD: CollectionPage + ItemList, BreadcrumbList.
 import Link from "next/link";
 import { CATEGORIES, COLOR_FAMILIES, FRAMES, breadcrumbJsonLd, filterData, framesIn, type Category } from "@/lib/catalog";

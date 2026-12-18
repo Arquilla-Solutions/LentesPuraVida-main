@@ -49,7 +49,7 @@ export function ShapePage({ id }: { id: string }) {
         </nav>
         <div className="card-grid card-grid--cat mt-6">{list.map((f, i) => <ProductCard key={f.slug} frame={f} eager={i < 2} />)}</div>
       </div>
-      <section className="section section--cream" aria-label={`Sobre los ${s.h1.toLowerCase()}`}>
+      <section className="section section--gray" aria-label={`Sobre los ${s.h1.toLowerCase()}`}>
         <div className="wrap cat-copy-grid">
           <div className="guide-body">{s.sections.map((x) => <GuideBlock key={x.id} s={x} />)}</div>
           <div>

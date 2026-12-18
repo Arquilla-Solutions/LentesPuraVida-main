@@ -17,7 +17,7 @@ export const metadata = {
 
 const SHIP_FAQ: FaqItem[] = [
   { id: "todo-el-pais", q: "¿Envían lentes a todo Costa Rica?", a: `Sí. Enviamos a las 7 provincias: ${CR_PROVINCES.slice(0, -1).join(", ")} y ${CR_PROVINCES[CR_PROVINCES.length - 1]}. Igual a la ciudad que a la playa o la montaña, a su casa, oficina o sucursal de Correos de Costa Rica.` },
-  { id: "cuanto-tarda", q: "¿Cuánto tardan en llegar los lentes?", a: `${DELIVERY[0].toUpperCase()}${DELIVERY.slice(1)}, contadas desde que hacemos el pedido al laboratorio. Le avisamos cuando esté en camino.` },
+  { id: "cuanto-tarda", q: "¿Cuánto tardan en llegar los lentes?", a: `${DELIVERY[0].toUpperCase()}${DELIVERY.slice(1)}, contados desde que hacemos el pedido al laboratorio. Le avisamos cuando esté en camino.` },
   { id: "costo", q: "¿Cuánto cuesta el envío?", a: `El envío va incluido en el precio total que le cotizamos por WhatsApp. En pedidos de $${FREE_SHIP} o más, el envío es gratis.` },
   { id: "donde-va", q: "¿Cómo sé cuándo llegan mis lentes?", a: "Le escribimos por WhatsApp, en el mismo chat del pedido, cuando sus lentes estén en camino. Si tiene una duda en cualquier momento, escríbanos ahí." },
   { id: "defecto", q: "¿Qué pasa si llegan con un defecto?", a: "Tienen garantía de fábrica: si llegan con un defecto de fabricación, se los reemplazamos sin costo. Escríbanos por WhatsApp con una foto del problema." },
@@ -45,10 +45,10 @@ export default function Page() {
         <div className="wrap">
           <div className="section-head"><h2 id="h-ship">Del pedido a su puerta</h2><p className="lead">Así viajan sus lentes. Una persona le atiende por WhatsApp en cada paso.</p></div>
           <ol className="timeline timeline--wide">{TIMELINE.map((t) => <li key={t.h}><strong>{t.h}</strong><span>{t.p}</span></li>)}</ol>
-          <p className="small muted mt-6">Los {DELIVERY} cuentan desde que hacemos el pedido al laboratorio.</p>
+          <p className="small muted mt-6">El plazo de {DELIVERY} cuenta desde que hacemos el pedido al laboratorio.</p>
         </div>
       </section>
-      <section className="section section--cream" aria-labelledby="h-reach">
+      <section className="section section--gray" aria-labelledby="h-reach">
         <div className="wrap split">
           <div className="grid gap-4 content-start">
             <h2 id="h-reach">Envío a todo Costa Rica: llegamos a las 7 provincias</h2>
@@ -79,7 +79,7 @@ export default function Page() {
           </div>
         </div>
       </section>
-      <section className="section section--cream" aria-labelledby="h-pay">
+      <section className="section section--gray" aria-labelledby="h-pay">
         <div className="wrap">
           <div className="section-head"><h2 id="h-pay">Pago</h2><p className="lead">En colones, desde su banco. Sin cuentas que crear.</p></div>
           <div className="lens-grid">

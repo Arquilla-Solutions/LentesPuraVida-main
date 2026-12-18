@@ -3,20 +3,23 @@
 import { CR_PROVINCES, EXAM_DISCOUNT, FREE_SHIP, REVIEWS_LABEL, STORE_RATING, ratingText } from "@/lib/site";
 export { REVIEWS, type Review } from "./reviews";
 
+// Delivery time, the one figure used everywhere (confirmed 2026-12-18). Also in src/lib/server/email.ts.
+export const DELIVERY = "1 a 3 semanas (7 a 21 días)";
+
 export type TrustIcon = "star" | "award" | "lab" | "truck" | "wallet" | "chat" | "shield";
 /** Trust badges under the hero: a line icon, a bold line and a short second line each. */
 export const TRUST_ITEMS: { icon: TrustIcon; text: string; sub: string }[] = [
   { icon: "star", text: `${ratingText(STORE_RATING.score)} de 5 en opiniones`, sub: REVIEWS_LABEL },
   { icon: "award", text: "Hecho en EE.UU.", sub: "Con su receta exacta" },
   { icon: "lab", text: "Receta revisada", sub: "Laboratorio óptico certificado" },
-  { icon: "truck", text: "Entrega en 2 a 3 semanas", sub: "A las 7 provincias" },
+  { icon: "truck", text: "Entrega en 1 a 3 semanas", sub: "A las 7 provincias" },
   { icon: "wallet", text: "Pago por SINPE Móvil", sub: "o transferencia" },
   { icon: "chat", text: "Soporte por WhatsApp", sub: "Le atiende una persona" },
 ];
 /** Same icons next to the buy button and in the cart. "Garantía de fábrica" is what /envios-y-garantia backs. */
 export const TRUST_BUY: { icon: TrustIcon; text: string; sub: string }[] = [
   { icon: "wallet", text: "Pago por SINPE Móvil o transferencia", sub: "Solo cuando ya tiene el precio total." },
-  { icon: "truck", text: "Entrega en 2 a 3 semanas", sub: "A las 7 provincias. Le avisamos cuando esté en camino." },
+  { icon: "truck", text: "Entrega en 1 a 3 semanas", sub: "A las 7 provincias. Le avisamos cuando esté en camino." },
   { icon: "chat", text: "Soporte por WhatsApp", sub: "Le atiende una persona, antes y después del pedido." },
   { icon: "shield", text: "Garantía de fábrica", sub: "Si llegan con un defecto, se los reemplazamos sin costo." },
 ];
@@ -29,7 +32,8 @@ export const STEPS: Step[] = [
 ];
 
 export interface LensOption { h: string; p: string; tag?: string }
-export const LENS_INCLUDED: LensOption[] = [
+/** Coatings that are optional paid extras (never included for free), chosen when configuring the lenses. */
+export const LENS_COATINGS: LensOption[] = [
   { h: "Anti-rayones", p: "Protege el lente de los rayones del día a día." },
   { h: "Protección UV", p: "Bloquea los rayos ultravioleta del sol, que con los años dañan los ojos." },
 ];
@@ -58,7 +62,7 @@ export const HOME_FAQ: FaqItem[] = [
   {
     id: "envio",
     q: "¿Hacen envíos a todo Costa Rica?",
-    a: `Sí. Enviamos a las 7 provincias: ${provinces}. Su pedido llega en 2 a 3 semanas a su casa, oficina o sucursal de Correos de Costa Rica. Le avisamos cuando esté en camino. El envío es gratis en pedidos de $${FREE_SHIP} o más.`,
+    a: `Sí. Enviamos a las 7 provincias: ${provinces}. Su pedido llega en ${DELIVERY} a su casa, oficina o sucursal de Correos de Costa Rica. Le avisamos cuando esté en camino. El envío es gratis en pedidos de $${FREE_SHIP} o más.`,
   },
   {
     id: "pago",
@@ -83,22 +87,19 @@ export const faqJsonLd = (items: FaqItem[]) => ({
   mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
 });
 
-// Delivery time, the one figure used everywhere (Sebastian 2026-12-10).
-export const DELIVERY = "2 a 3 semanas";
 
 // "Su cotización incluye" (same list as ../src/data/includes.ts). Change only with Sebastian's OK.
 export const INCLUDES_TITLE = "Su cotización incluye";
 export const INCLUDES: string[] = [
   "Lentes graduados hechos con su receta exacta",
-  "Tratamiento anti-rayones y protección UV",
-  "Estuche y paño",
+  "Bolsita de microfibra",
   "Envío a su casa, en todo el país",
   "Ayuda por WhatsApp antes y después del pedido",
 ];
 export const INCLUDES_EXTRAS_NOTE =
-  "Los extras (antirreflejo, filtro de luz azul, fotocromáticos, sol y lentes más delgados) se escogen con sus lentes y se cotizan aparte.";
+  "Los tratamientos (anti-rayones, protección UV, antirreflejo, filtro de luz azul, fotocromáticos, sol y lentes más delgados) son opcionales: se escogen con sus lentes y se cotizan aparte.";
 /** The one "incluye" line next to "Escoger lentes" on product pages. */
-export const PDP_INCLUDES = "Incluye tratamiento anti-rayones y protección UV, estuche y paño.";
+export const PDP_INCLUDES = "Incluye bolsita de microfibra. Tratamientos como anti-rayones, protección UV o filtro de luz azul se eligen al configurar sus lentes.";
 
 // The fit promise (../src/data/trust.ts FIT). No return window is promised.
 export const FIT = [

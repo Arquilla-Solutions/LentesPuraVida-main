@@ -9,7 +9,7 @@ export interface EmailEnv { RESEND_API_KEY?: string; ORDER_EMAIL_FROM?: string; 
 export interface OutEmail { from: string; to: string[]; subject: string; html: string; text: string; reply_to?: string }
 
 export const RESEND_URL = "https://api.resend.com/emails";
-export const DELIVERY = "2 a 3 semanas";
+export const DELIVERY = "1 a 3 semanas (7 a 21 días)";
 const WHATSAPP_DISPLAY = "+506 8586 7060";
 const TIMEOUT_MS = 5000;
 
@@ -39,13 +39,13 @@ function render(title: string, intro: string[], lines: string[], after: string[]
   const text = [title, "", ...intro, "", ...lines, "", ...after].join("\n");
   const p = (t: string) => `<p style="margin:0 0 12px">${esc(t)}</p>`;
   const html =
-    `<!doctype html><html lang="es"><body style="margin:0;background:#f7f3ec;font-family:Arial,Helvetica,sans-serif;color:#13162a">` +
+    `<!doctype html><html lang="es"><body style="margin:0;background:#F5F5F7;font-family:Arial,Helvetica,sans-serif;color:#1F2937">` +
     `<div style="max-width:560px;margin:0 auto;padding:28px 22px;background:#ffffff">` +
-    `<h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 16px">${esc(title)}</h1>` +
+    `<h1 style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:24px;margin:0 0 16px;color:#163A5F">${esc(title)}</h1>` +
     intro.map(p).join("") +
     `<ul style="padding-left:18px;margin:16px 0">${lines.map((l) => `<li style="margin:0 0 8px">${esc(l)}</li>`).join("")}</ul>` +
     after.map(p).join("") +
-    `<p style="margin:24px 0 0;color:#4f5263;font-size:13px">Lentes Pura Vida · Costa Rica · WhatsApp ${esc(WHATSAPP_DISPLAY)}</p>` +
+    `<p style="margin:24px 0 0;color:#5B6472;font-size:13px">Lentes Pura Vida · Costa Rica · WhatsApp ${esc(WHATSAPP_DISPLAY)}</p>` +
     `</div></body></html>`;
   return { html, text };
 }
@@ -83,8 +83,8 @@ function replyTo(env: EmailEnv): string | undefined {
 }
 
 /**
- * Customer email "Recibimos su pedido" (branded, Dec 16, 2026): subtle and calm. Cream page, white card,
- * small logo, navy text, a thin green accent. Table based, 600px max, inline styles only, so it holds up
+ * Customer email "Recibimos su pedido" (branded, Dec 16, 2026; palette Dec 18): subtle and calm. Cool gray
+ * #F5F5F7 page, white card, small logo, dark neutral text, a thin green accent. Table based, 600px max, inline styles only, so it holds up
  * in Gmail, Apple Mail and Outlook. With images blocked the alt text and the brand name still read.
  */
 export const EMAIL_LOGO_URL = "https://lentespuravida.com/email/logo-email.png";
@@ -140,14 +140,14 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
   ].join("\n");
 
   const F = "font-family:'Figtree',Arial,Helvetica,sans-serif;";
-  const navy = "color:#13162A;";
-  const muted = "color:#5B5E6E;";
+  const navy = "color:#1F2937;";
+  const muted = "color:#5B6472;";
   const label = `${F}font-size:12px;line-height:16px;letter-spacing:1.2px;color:#06633C;font-weight:600;`;
   const td = (pad: string, inner: string, extra = "") =>
     `<tr><td class="px" style="padding:${pad};background-color:#FFFFFF;${extra}">${inner}</td></tr>`;
 
   const pairRows = pairs.map((p) =>
-    `<tr><td style="padding:14px 0;border-bottom:1px solid #ECE8E1;${F}font-size:15px;line-height:22px;${navy}">` +
+    `<tr><td style="padding:14px 0;border-bottom:1px solid #E5E7EB;${F}font-size:15px;line-height:22px;${navy}">` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>` +
     `<td valign="top" style="${F}font-size:16px;line-height:22px;font-weight:600;${navy}">${esc(p.title)}</td>` +
     `<td valign="top" align="right" style="${F}font-size:15px;line-height:22px;white-space:nowrap;padding-left:12px;${navy}">${esc(p.price)}</td>` +
@@ -163,9 +163,9 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     `<!--[if mso]><style>table,td,div,p,a{font-family:Arial,Helvetica,sans-serif !important;}</style><![endif]-->` +
     `<style>@media only screen and (max-width:620px){.px{padding-left:22px !important;padding-right:22px !important;}.outer{padding:16px 8px !important;}}</style>` +
     `</head>` +
-    `<body style="margin:0;padding:0;background-color:#F7F4EF;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">` +
+    `<body style="margin:0;padding:0;background-color:#F5F5F7;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">` +
     `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Su número de pedido es ${esc(order.ref)}. Guarde este número para cualquier consulta.</div>` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F4EF" style="background-color:#F7F4EF;"><tr><td class="outer" align="center" style="padding:32px 12px;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F5F5F7" style="background-color:#F5F5F7;"><tr><td class="outer" align="center" style="padding:32px 12px;">` +
     `<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;">` +
     // Logo
@@ -177,7 +177,7 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     td("32px 40px 0", `<p style="margin:0;${F}font-size:16px;line-height:25px;${navy}">Hola, ${esc(first)}. Gracias por su pedido.</p>`) +
     // Order number
     `<tr><td class="px" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:24px 40px 0;">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F4EF" style="background-color:#F7F4EF;border-radius:10px;"><tr><td align="center" style="padding:20px 16px;">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F5F5F7" style="background-color:#F5F5F7;border-radius:10px;"><tr><td align="center" style="padding:20px 16px;">` +
     `<div style="${F}font-size:14px;line-height:20px;${muted}">Su número de pedido</div>` +
     `<div style="${F}font-size:32px;line-height:40px;font-weight:700;letter-spacing:2px;color:#06633C;padding:4px 0;">${esc(order.ref)}</div>` +
     `<div style="${F}font-size:14px;line-height:20px;${navy}">Guarde este número para cualquier consulta.</div>` +
@@ -207,7 +207,7 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     // Footer
     `<tr><td align="center" style="padding:22px 24px 8px;${F}font-size:13px;line-height:20px;${muted}">` +
     `¿Preguntas? Escríbanos por WhatsApp al <a href="${esc(waLink)}" style="color:#06633C;text-decoration:underline;">${esc(WHATSAPP_DISPLAY)}</a> con su número de pedido.<br>` +
-    `<a href="${site}" style="color:#5B5E6E;text-decoration:underline;">lentespuravida.com</a> · Costa Rica</td></tr>` +
+    `<a href="${site}" style="color:#5B6472;text-decoration:underline;">lentespuravida.com</a> · Costa Rica</td></tr>` +
     `</table>` +
     `<!--[if mso]></td></tr></table><![endif]-->` +
     `</td></tr></table></body></html>`;

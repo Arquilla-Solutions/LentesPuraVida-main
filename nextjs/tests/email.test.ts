@@ -61,7 +61,7 @@ test("two emails: customer + internal, right payload and headers", async () => {
     assert.match(t, /\$60 sin graduación/);
     assert.match(t, /Frente al parque, San Antonio, Belén, Heredia/);
     assert.match(t, /WhatsApp/);
-    assert.match(t, /2 a 3 semanas/);
+    assert.match(t, /1 a 3 semanas/);
     assert.match(t, /SINPE Móvil o transferencia/);
     assert.doesNotMatch(t, /rastre|tarjeta|montura|armaz|—|–|10 a 14|descuento|promo/i);
     if (t === internal.html) assert.doesNotMatch(t, /<img/i);
@@ -142,7 +142,8 @@ test("branded customer email: one hosted logo with alt text, tables, inline styl
     assert.ok(/^https:\/\/(lentespuravida\.com|wa\.me)(\/|$)/.test(m[1]), "unexpected link " + m[1]);
   }
   assert.doesNotMatch(h, /gold|#d4af37|#c9a227|descuento|promo|oferta|gratis|rastre/i);
-  assert.match(h, /#F7F4EF/i);
+  assert.match(h, /#F5F5F7/i);
+  assert.doesNotMatch(h, /#F7F4EF|#13162A|Georgia/i);
   assert.match(h, /#06633C/i);
   assert.match(h, /Guarde este número/);
   assert.match(h, /Saludos,<br>Lentes Pura Vida/);

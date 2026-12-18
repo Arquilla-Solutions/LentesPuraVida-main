@@ -1,6 +1,6 @@
 "use client";
 // Product top, Warby style: gallery (vertical thumbnails on desktop, a strip under the photo on phones; swipe and
-// tap to zoom) on a cream stage, and the buy box: breadcrumb, serif title, store rating, frame price with the
+// tap to zoom) on a cool-gray stage, and the buy box: breadcrumb, navy title, store rating, frame price with the
 // "se cotizan aparte" line, color swatches (?color=), ONE main button, "Escoger lentes", which opens the lens panel
 // (src/components/lens), a small WhatsApp link and one compact "Qué incluye" card. Sticky phone bar.
 import { useEffect, useRef, useState } from "react";
@@ -127,7 +127,7 @@ export function ProductHero({ frame, crumbs }: { frame: HeroFrame; crumbs: React
           <div className="pdp-incl-card">
             <p className="pdp-incl-title">Qué incluye</p>
             <ul>
-              <li><ShieldIcon size={20} /> Tratamiento anti-rayones, protección UV, estuche y paño</li>
+              <li><ShieldIcon size={20} /> Bolsita de microfibra. Tratamientos como anti-rayones o protección UV se eligen al configurar sus lentes</li>
               <li><ChatIcon size={20} /> Cotización sin compromiso por WhatsApp</li>
               <li><TruckIcon size={20} /> Envío gratis en pedidos de ${FREE_SHIP}+</li>
               <li><RxIcon size={20} /> ${EXAM_DISCOUNT} de descuento en examen de la vista</li>

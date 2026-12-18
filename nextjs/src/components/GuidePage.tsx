@@ -90,7 +90,7 @@ export function GuidePage({ path }: { path: string }) {
           {!isCategory && <Button href="/lentes" variant="tertiary">Ver los lentes</Button>}
         </aside>
       </div>
-      <section className="section section--cream" aria-labelledby="preguntas">
+      <section className="section section--gray" aria-labelledby="preguntas">
         <div className="wrap faq-grid">
           <div className="grid gap-3 content-start">
             <h2 id="preguntas">Preguntas frecuentes</h2>

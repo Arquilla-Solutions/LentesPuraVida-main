@@ -1,7 +1,8 @@
 // SEO/AEO content pages (branch seo, 2026-12-10): lens-option pages under /lentes-y-tratamientos, guides under
 // /guias, the Niños page, shape landings and the copy blocks under the category grids. One list, rendered by
 // src/components/GuidePage.tsx, ShapePage.tsx and CatalogPage.tsx. Copy rules: usted, "lentes", no long dashes,
-// no medical promises, no invented numbers, SINPE Móvil or transferencia only, "2 a 3 semanas".
+// no medical promises, no invented numbers, SINPE Móvil or transferencia only, DELIVERY ("1 a 3 semanas"). Coatings (anti-rayones, UV) are optional paid
+// extras, never "included"; every order comes with a bolsita de microfibra (no hard case, no separate cloth).
 // Inline links use [texto](/ruta); FAQ answers stay plain text (they also go into FAQPage JSON-LD).
 import { EXAM_DISCOUNT, FREE_SHIP } from "@/lib/site";
 import { DELIVERY, type FaqItem } from "./content";
@@ -148,7 +149,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     faq: [
-      { id: "uv", q: "¿Los fotocromáticos protegen de los rayos UV?", a: "Todos nuestros lentes traen protección UV, sean fotocromáticos o no. Lo que agrega el fotocromático es que se oscurece con el sol." },
+      { id: "uv", q: "¿Los fotocromáticos protegen de los rayos UV?", a: "La protección UV es un tratamiento opcional: la puede escoger al configurar sus lentes, sean fotocromáticos o no, y se suma a la cotización. Lo que agrega el fotocromático es que se oscurece con el sol." },
       { id: "tiempo", q: "¿Cuánto tardan en oscurecerse y en aclararse?", a: "Al sol se oscurecen en pocos minutos. Al entrar tardan un poco más en aclararse del todo. El tiempo exacto cambia con la cantidad de sol y la temperatura." },
       { id: "manejar", q: "¿Sirven para manejar?", a: "Dentro del carro se oscurecen poco, porque el parabrisas bloquea casi toda la luz UV. Si maneja mucho de día, le conviene más un par de lentes de sol graduados." },
       { id: "combinar", q: "¿Se pueden pedir con filtro de luz azul?", a: "Sí. En el carrito puede marcar fotocromáticos junto con filtro de luz azul y antirreflejo. Le confirmamos la combinación y el precio total por WhatsApp." },
@@ -193,7 +194,7 @@ export const GUIDES: Guide[] = [
         id: "cuidado",
         h2: "Cómo cuidar un lente con antirreflejo",
         list: [
-          "Límpielo con agua y un poco de jabón suave, y séquelo con el paño que viene con sus lentes.",
+          "Límpielo con agua y un poco de jabón suave, y séquelo con la bolsita de microfibra que viene con sus lentes.",
           "No use alcohol, cloro, vinagre ni limpiavidrios.",
           "No lo limpie en seco con la camisa: el polvo y la arena rayan.",
           "No deje los lentes dentro del carro al sol: el calor fuerte puede dañar la capa.",
@@ -201,7 +202,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     faq: [
-      { id: "incluido", q: "¿El antirreflejo viene incluido?", a: "Todos nuestros lentes traen anti-rayones y protección UV. El antirreflejo es un extra opcional: lo marca al escoger sus lentes y se suma a la cotización." },
+      { id: "incluido", q: "¿El antirreflejo viene incluido?", a: "No. El antirreflejo es un tratamiento opcional, igual que el anti-rayones y la protección UV: lo marca al configurar sus lentes y se suma a la cotización." },
       { id: "noche", q: "¿El antirreflejo sirve para manejar de noche?", a: "Ayuda a ver con menos destellos de los focos y de las luces de la calle, por eso mucha gente lo pide para manejar de noche. No reemplaza una receta al día: si ve borroso de noche, hágase un examen de la vista." },
       { id: "combinar", q: "¿Se puede pedir con fotocromáticos o polarizados?", a: "Sí. El antirreflejo se puede combinar con filtro de luz azul, con fotocromáticos o con polarizados." },
     ],
@@ -253,7 +254,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     faq: [
-      { id: "rayan", q: "¿Los lentes de alto índice se rayan más?", a: "Todos nuestros lentes traen tratamiento anti-rayones. Cuídelos como cualquier lente: límpielos con el paño y guárdelos en su estuche." },
+      { id: "rayan", q: "¿Los lentes de alto índice se rayan más?", a: "Se cuidan como cualquier lente. Si le preocupa, puede agregar el tratamiento anti-rayones al configurar sus lentes; es un extra opcional que se suma a la cotización. Límpielos con la bolsita de microfibra que viene con su pedido." },
       { id: "astigmatismo", q: "¿El alto índice sirve si tengo astigmatismo?", a: "Sí. Se hace con su receta completa, incluidos el cilindro y el eje del astigmatismo." },
       { id: "modelo", q: "¿Qué lentes me conviene escoger si mi graduación es alta?", a: "Modelos de aro completo y de tamaño mediano o pequeño esconden mejor el borde del lente. Si nos manda su receta, le recomendamos modelos." },
       { id: "precio", q: "¿Cuánto cuesta el alto índice?", a: "Depende de su receta y del índice, 1.67 o 1.74. Se lo cotizamos por WhatsApp junto con el resto del pedido, antes de cobrarle." },
@@ -300,7 +301,7 @@ export const GUIDES: Guide[] = [
     faq: [
       { id: "progresivos", q: "¿Se pueden hacer lentes de sol con progresivos?", a: "En muchos casos sí. Mándenos su receta por WhatsApp y le confirmamos antes de pedir." },
       { id: "pantallas", q: "¿Los polarizados sirven para ver pantallas?", a: "Con algunas pantallas, como la del carro o la de algunos cajeros, el polarizado puede hacer que se vean oscuras según el ángulo. Es normal en este tipo de lente." },
-      { id: "uv", q: "¿Los lentes de sol graduados traen protección UV?", a: "Sí. Todos nuestros lentes traen protección UV, también los polarizados." },
+      { id: "uv", q: "¿Los lentes de sol graduados pueden llevar protección UV?", a: "La protección UV es un tratamiento opcional: la escoge al configurar sus lentes, también en los polarizados, y se suma a la cotización." },
     ],
     related: ["/lentes-y-tratamientos/fotocromaticos", "/lentes-y-tratamientos/antirreflejo", "/lentes/forma/cuadrados", "/guias/lentes-segun-su-cara"],
     cta: { msg: "Hola, quiero lentes de sol con mi graduación. ¿Me ayudan a cotizarlos?", label: "Cotizar lentes de sol graduados" },
@@ -534,7 +535,7 @@ export const GUIDES: Guide[] = [
         h2: "¿Por qué cuestan menos que en la óptica?",
         p: [
           "No tenemos local: sus lentes se hacen en un laboratorio óptico certificado en Estados Unidos y se los enviamos a su casa. Por eso pueden salirle hasta 60% menos que en la óptica.",
-          "En Costa Rica también hay combos básicos en ópticas y outlets. Antes de comparar, revise qué incluye cada precio: tipo de lente, antirreflejo, protección UV, estuche y envío.",
+          "En Costa Rica también hay combos básicos en ópticas y outlets. Antes de comparar, revise qué incluye cada precio: tipo de lente, antirreflejo, protección UV y envío.",
         ],
       },
       {
@@ -732,8 +733,8 @@ export const GUIDES: Guide[] = [
         h2: "Cómo cuidar los lentes de un niño",
         list: [
           "Enséñele a quitárselos con las dos manos.",
-          "Que los guarde siempre en el estuche, nunca boca abajo sobre el lente.",
-          "Límpielos con agua, jabón suave y el paño; nunca con la camisa.",
+          "Que los guarde siempre en su bolsita de microfibra, nunca boca abajo sobre el lente.",
+          "Límpielos con agua, jabón suave y la bolsita de microfibra; nunca con la camisa.",
           "Revise cada tanto que los tornillos estén firmes y que no le aprieten.",
           "Guarde una copia de la receta por si hay que reponerlos.",
         ],
@@ -748,7 +749,7 @@ export const GUIDES: Guide[] = [
       { id: "venden", q: "¿Venden lentes para niños?", a: "Todavía no tenemos modelos para niños en la tienda; vienen pronto. Si su hijo necesita lentes ya, escríbanos por WhatsApp y le ayudamos a elegir." },
       { id: "edad", q: "¿Desde qué edad pueden usar lentes los niños?", a: "No hay una edad mínima. Si el examen de la vista indica lentes, se pueden usar desde muy pequeños. Quien lo decide es el optometrista u oftalmólogo." },
       { id: "revision", q: "¿Cada cuánto hay que revisarle la vista a un niño?", a: "Con la frecuencia que le indique su optometrista u oftalmólogo. En los niños la graduación puede cambiar rápido, así que no deje pasar mucho tiempo, sobre todo si nota alguna señal." },
-      { id: "material", q: "¿Qué material de lente es mejor para niños?", a: "El policarbonato o un material igual de resistente a los golpes, con tratamiento anti-rayones. Y lentes de plástico flexible o con bisagras de resorte." },
+      { id: "material", q: "¿Qué material de lente es mejor para niños?", a: "El policarbonato o un material igual de resistente a los golpes, con tratamiento anti-rayones (un extra opcional). Y lentes de plástico flexible o con bisagras de resorte." },
       { id: "luz-azul", q: "¿Los lentes con filtro de luz azul son buenos para niños?", a: "Algunos niños sienten la vista menos cansada con pantallas, pero los estudios no han demostrado que el filtro proteja los ojos. Las pausas lejos de la pantalla también ayudan." },
     ],
     related: ["/guias/como-leer-su-receta", "/guias/distancia-pupilar", "/guias/materiales", "/lentes/unisex"],
@@ -881,7 +882,7 @@ export const PAGE_LABELS: Record<string, { label: string; blurb: string }> = {
   "/lentes/hombre": { label: "Lentes para hombre", blurb: "Sobrios, de plástico o de metal." },
   "/lentes/unisex": { label: "Lentes unisex", blurb: "Para cualquier cara y estilo." },
   "/como-funciona": { label: "Cómo funciona", blurb: "Los cuatro pasos para pedir sus lentes." },
-  "/envios-y-garantia": { label: "Envíos y garantía", blurb: "A las 7 provincias, en 2 a 3 semanas." },
+  "/envios-y-garantia": { label: "Envíos y garantía", blurb: "A las 7 provincias, en 1 a 3 semanas." },
   "/lentes-y-tratamientos": { label: "Tipos de lentes y tratamientos", blurb: "Todas las opciones, explicadas." },
   "/guias": { label: "Todas las guías", blurb: "Receta, medidas, precios y más." },
   ...Object.fromEntries(GUIDES.map((g) => [g.path, { label: g.crumb === "Niños" ? "Lentes para niños" : g.crumb, blurb: firstSentence(g.description) }])),

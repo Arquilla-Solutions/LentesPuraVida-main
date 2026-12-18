@@ -1,5 +1,22 @@
 # Lentes Pura Vida on Next.js (vinext, Cloudflare Workers): build notes
 
+> 2026-12-18, branch `redesign/warby-consumer-first`: locked Brand Style Guide + confirmed product truths.
+> - Palette: white canvas; cool gray #F5F5F7 bands, photo tiles and subtle cards (`--color-surface`, class
+>   `.section--gray`); hairlines #E5E7EB, button outlines #CBD5E1; body #1F2937, muted #5B6472; azul marino suave
+>   #163A5F (`--color-navy`, hover #0F2B47) for headings, links, secondary buttons, the footer and the bands; green
+>   #06633C (hover #054E2F, tint #EBF5F0) for primary buttons and active accents only; gold #C59B27 only on stars
+>   (#E8C97A on the footer). No cream or beige anywhere (also the order email and the /admin board).
+> - Type: Figtree only. Newsreader files, @font-face, preload and `--font-serif` removed. Headings 700/600 navy with
+>   negative tracking; body 400, 1.6 leading; prices 600 tabular navy.
+> - Truths: every order includes a bolsita de microfibra (no estuche, no paño); anti-rayones, UV and the rest are
+>   optional paid extras (`LENS_COATINGS`, never "included"); delivery `DELIVERY` = "1 a 3 semanas (7 a 21 días)",
+>   JSON-LD transitTime 7 to 21 days. `RATING_BREAKDOWN` and the rating bars are gone.
+> - Reviews (home + product page): one row, slow left-to-right CSS marquee (50s, translate3d, list rendered twice,
+>   copy aria-hidden), mask-image edge fades, pauses on hover/focus/touch hold; reduced motion = swipe scroller.
+> - Guards in `tests/seo.test.ts`: banned estuche/paño, old delivery times, "included coating" claims, warm hexes and
+>   serif fonts. Typecheck clean, `npm test` 98/98, build clean; 9 pages at 390 and 1440: no overflow, tap targets
+>   44px+, no text under 14px.
+
 > 2026-12-15, branch `ui-polish-dec15` (from `checkout-steps-dec15`): full visual polish pass. Plan, design system
 > and the numbered list of what was found and changed: `UI_POLISH_PLAN.md`. Look and motion only: no copy, flow,
 > order, API, Turnstile, email or tracking change.

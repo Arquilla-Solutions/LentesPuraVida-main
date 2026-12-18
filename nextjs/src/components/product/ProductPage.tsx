@@ -1,5 +1,5 @@
 // /lentes/<frame>: the client top (gallery, buy box, "Escoger lentes" into the lens panel), then full-width
-// accordions with serif headings (about the frame + sizes, what the order includes [open], lens types, receta),
+// accordions with bold sans headings (about the frame + sizes, what the order includes [open], lens types, receta),
 // similar models and the store reviews (#opiniones). Product + BreadcrumbList JSON-LD (no per-frame rating).
 import Link from "next/link";
 import { DELIVERY, PDP_INCLUDES } from "@/data/content";
@@ -11,13 +11,13 @@ import { waProps } from "../Button";
 import { JsonLd } from "../JsonLd";
 import { AwardIcon, ChatIcon, PlusIcon, ShieldIcon, TruckIcon, WaIcon, WalletIcon, RxIcon } from "../Icons";
 import { ProductCard } from "../ProductCard";
-import { ReviewList, ReviewSummary } from "../Reviews";
+import { Reviews } from "../Reviews";
 import { ProductHero, type HeroFrame } from "./ProductHero";
 
 /** "Qué incluye su pedido": icon, title, one line. The first line is the approved "incluye" text. */
 const ORDER_INCLUDES = [
-  { Icon: ShieldIcon, h: "Tratamiento anti-rayones y protección UV", p: PDP_INCLUDES },
-  { Icon: AwardIcon, h: "Hecho en EE.UU.", p: "Fabricados en un laboratorio óptico certificado en Estados Unidos." },
+  { Icon: ShieldIcon, h: "Bolsita de microfibra y tratamientos a elegir", p: PDP_INCLUDES },
+  { Icon: AwardIcon, h: "Hecho en EE.UU.", p: "En un laboratorio óptico certificado, con su receta exacta." },
   { Icon: ChatIcon, h: "Revisión humana por WhatsApp", p: "Una persona revisa su receta y le confirma el precio final antes de cobrar." },
   { Icon: TruckIcon, h: "Envío a toda Costa Rica", p: `Envío gratis en pedidos de $${FREE_SHIP} o más. Le avisamos cuando esté en camino.` },
   { Icon: RxIcon, h: `$${EXAM_DISCOUNT} de descuento en su examen`, p: `Mándenos el recibo de su examen de la vista y le rebajamos $${EXAM_DISCOUNT}.` },
@@ -94,7 +94,7 @@ export function ProductPage({ frame }: { frame: Frame }) {
           deliveryTime: {
             "@type": "ShippingDeliveryTime",
             handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
-            transitTime: { "@type": "QuantitativeValue", minValue: 14, maxValue: 21, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 7, maxValue: 21, unitCode: "DAY" },
           },
         },
       },
@@ -163,12 +163,8 @@ export function ProductPage({ frame }: { frame: Frame }) {
         </div>
       </section>
 
-      <section className="section section--cream" id="opiniones" aria-labelledby="h-opiniones">
-        <div className="wrap wrap--narrow">
-          <h2 id="h-opiniones" className="sec-title">Opiniones de clientes</h2>
-          <ReviewSummary />
-          <ReviewList />
-        </div>
+      <section className="section section--gray section--reviews" id="opiniones" aria-labelledby="h-opiniones">
+        <div className="wrap"><Reviews headingId="h-opiniones" /></div>
       </section>
       <JsonLd data={jsonLd} />
     </>

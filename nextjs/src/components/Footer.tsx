@@ -1,4 +1,4 @@
-// Airy footer on the deep brand green: serif brand line + rating, link columns (Comprar, Guías, Ayuda, La tienda,
+// Airy footer on azul marino suave (#163A5F): white logo, brand line + gold-star rating, link columns (Comprar, Guías, Ayuda, La tienda,
 // Contacto), payment methods as text badges (SINPE Móvil, transferencia), and the trust line.
 import Link from "next/link";
 import { CATEGORIES, modelCount } from "@/lib/catalog";

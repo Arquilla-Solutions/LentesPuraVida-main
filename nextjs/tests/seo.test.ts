@@ -26,6 +26,11 @@ const BANNED: [RegExp, string][] = [
   [/\baros\b/i, "aros (pending decision)"],
   [/10 a 14/, "old delivery time"],
   [/2do par|segundo par al/i, "2do par offer"],
+  // Confirmed product truths (2026-12-18): a bolsita de microfibra comes with every order (no hard case, no
+  // separate cloth); coatings are optional paid extras; delivery is 1 a 3 semanas.
+  [/estuche|\bpaño\b/i, "case or cloth (only the bolsita de microfibra is included)"],
+  [/2 a 3 semanas|14 a 21 d/i, "old delivery time"],
+  [/traen? (tratamiento )?(anti-?rayones|protecci[oó]n uv)|(vienen?|viene) (siempre|con todos)/i, "coating claimed as included"],
 ];
 
 test("no banned words in app/, src/ or public/llms.txt", () => {
@@ -55,5 +60,28 @@ test("/lentes/ninos is a page, not a redirect", () => {
 
 test("llms.txt covers the store basics", () => {
   const t = readFileSync(path.join(ROOT, "public/llms.txt"), "utf8");
-  for (const s of ["SINPE Móvil", "2 a 3 semanas", "+506 8586 7060", "/guias/distancia-pupilar", "Limón", "laboratorio óptico certificado"]) assert.ok(t.includes(s), `llms.txt lacks ${s}`);
+  for (const s of ["SINPE Móvil", "1 a 3 semanas", "+506 8586 7060", "/guias/distancia-pupilar", "Limón", "laboratorio óptico certificado"]) assert.ok(t.includes(s), `llms.txt lacks ${s}`);
+});
+
+// Locked Brand Style Guide (2026-12-18): no cream or beige, no serif, gold only on stars.
+test("locked palette and one sans family across styles and components", () => {
+  const WARM = /#(F7F4EF|F6F2EA|F2EDE4|E6E2DA|FAF8F5|F4F2ED|E5E0D7|ECE9E2|D6D3CD|13162A|F7F3EC|ECE8E1)\b|rgb\(19 22 42/i;
+  const SERIF = /newsreader|fraunces|georgia|--font-serif|font-display:\s*var|(?<!sans-)\bserif\b/i;
+  const hits: string[] = [];
+  for (const f of [...FILES, path.join(ROOT, "admin/board.css")].filter((f) => !f.endsWith(".gen.ts") && !f.endsWith(".json"))) {
+    readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+      if (WARM.test(line)) hits.push(`${path.relative(ROOT, f)}:${i + 1} warm/cream color`);
+      if (SERIF.test(line)) hits.push(`${path.relative(ROOT, f)}:${i + 1} serif font`);
+    });
+  }
+  assert.deepEqual(hits, []);
+  assert.ok(!existsSync(path.join(ROOT, "public/fonts/newsreader-latin-400-normal.woff2")));
+  assert.match(readFileSync(path.join(ROOT, "app/globals.css"), "utf8"), /--color-navy: #163a5f/i);
+});
+
+test("product page: no rating bars, delivery 7 to 21 days in JSON-LD", () => {
+  const pdp = readFileSync(path.join(ROOT, "src/components/product/ProductPage.tsx"), "utf8");
+  assert.match(pdp, /transitTime: \{ "@type": "QuantitativeValue", minValue: 7, maxValue: 21, unitCode: "DAY" \}/);
+  assert.doesNotMatch(readFileSync(path.join(ROOT, "src/lib/site.ts"), "utf8"), /RATING_BREAKDOWN/);
+  assert.doesNotMatch(readFileSync(path.join(ROOT, "src/components/Reviews.tsx"), "utf8"), /rv-bar|RATING_BREAKDOWN/);
 });

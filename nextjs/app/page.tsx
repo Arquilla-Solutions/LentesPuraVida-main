@@ -1,4 +1,4 @@
-// Home, consumer-first (Warby-like rhythm, white and cream sections): editorial hero -> favorite models + categories
+// Home, consumer-first (Warby-like rhythm, white and cool-gray sections): editorial hero -> favorite models + categories
 // -> how it works (3 steps) -> savings vs the local óptica (with the $10 exam and free shipping tiles) -> reviews
 // -> FAQ. The hero photo and promo tiles come from src/data/merch.ts (Pexels people photos kept, Sebastian 2026-12-15).
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { ArrowIcon, AwardIcon, CheckIcon, TruckIcon, WaIcon } from "@/components
 import { JsonLd } from "@/components/JsonLd";
 import { MerchPhoto } from "@/components/MerchPhoto";
 import { ProductCard } from "@/components/ProductCard";
-import { ReviewGrid, ReviewHead } from "@/components/Reviews";
+import { Reviews } from "@/components/Reviews";
 import { waProps } from "@/components/Button";
 import { BANNERS, PEOPLE, PROMO_TILES } from "@/data/merch";
 import { HOME_FAQ, faqJsonLd } from "@/data/content";
@@ -110,7 +110,7 @@ export default function Home() {
       </section>
 
       {/* 3. How it works */}
-      <section className="section section--cream" id="como-funciona" aria-labelledby="h-how">
+      <section className="section section--gray" id="como-funciona" aria-labelledby="h-how">
         <div className="wrap">
           <div className="sec-head sec-head--row">
             <div>
@@ -181,14 +181,8 @@ export default function Home() {
       </section>
 
       {/* 5. Reviews */}
-      <section className="section section--cream" aria-labelledby="h-voices">
-        <div className="wrap">
-          <div className="sec-head sec-head--center">
-            <h2 id="h-voices">Opiniones de clientes</h2>
-            <ReviewHead />
-          </div>
-          <ReviewGrid count={6} />
-        </div>
+      <section className="section section--gray section--reviews" aria-labelledby="h-voices">
+        <div className="wrap"><Reviews headingId="h-voices" /></div>
       </section>
 
       {/* 6. FAQ */}
