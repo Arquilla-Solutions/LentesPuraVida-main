@@ -11,7 +11,7 @@ import { useEffect } from "react";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { initPixel, track } from "@/lib/tracking";
 
-const REVEAL = "[data-reveal], .card-grid > *, .rail--cards .rail-item, .rail--reviews .rail-item, .shapes > li, .offers > li, .cats > li, .promos > *, .how > li, .steps > li, .lens-grid > li, .hub-grid > li, .related-grid > li, .treat-grid > *, .pdp-more > div";
+const REVEAL = "[data-reveal], .card-grid > *, .promos > *, .how > li, .steps > li, .lens-grid > li, .hub-grid > li, .related-grid > li, .treat-grid > *, .pdp-more > div";
 const KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
 const ABC = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const makeRef = () => {

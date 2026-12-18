@@ -6,7 +6,7 @@
   .notice p { margin: 0; font-weight: 600; }
 
   .guide { display: grid; gap: 28px; padding-block: 28px var(--section-y); }
-  @media (min-width: 1024px) { .guide { grid-template-columns: minmax(0, 1fr) 280px; gap: 56px; align-items: start; } .guide-side { position: sticky; top: 92px; } }
+  @media (min-width: 1024px) { .guide { grid-template-columns: minmax(0, 1fr) 280px; gap: 56px; align-items: start; } .guide-side { position: sticky; top: 92px; }}
   .guide-side { display: grid; gap: 12px; padding: 20px; border-radius: var(--radius-m); background: var(--color-surface); align-content: start; }
   .guide-side .legal-toc a { text-decoration: none; }
   .guide-side .legal-toc a:hover { text-decoration: underline; }
@@ -27,8 +27,8 @@
 
   .related { display: grid; gap: 16px; }
   .related-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  @media (min-width: 700px) { .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1100px) { .related-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 700px) { .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  @media (min-width: 1100px) { .related-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }}
   .related-card { position: relative; height: 100%; display: grid; gap: 4px; align-content: start; padding: 16px 40px 16px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-m); background: #fff; text-decoration: none; }
   .related-card:hover { border-color: var(--color-brand); }
   .related-card:hover strong { color: var(--color-brand); }
@@ -36,13 +36,11 @@
 
   .cat-copy { margin-top: var(--section-y); padding-top: 32px; border-top: 1px solid var(--color-line); display: grid; gap: 32px; }
   .cat-copy-grid { display: grid; gap: 32px; }
-  @media (min-width: 900px) { .cat-copy-grid { grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: start; } }
+  @media (min-width: 900px) { .cat-copy-grid { grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: start; }}
   .hub-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  @media (min-width: 700px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1100px) { .hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-}
+  @media (min-width: 700px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  @media (min-width: 1100px) { .hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }}}
 
 /* Footer gets a sixth column (Guías). */
 @layer components {
-  @media (min-width: 900px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr 0.8fr 1.1fr; gap: 28px; } }
-}
+  @media (min-width: 900px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr 0.8fr 1.1fr; gap: 28px; }}}
