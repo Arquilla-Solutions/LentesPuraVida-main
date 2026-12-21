@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { RxText, keepDots } from "../RxText";
 import { MAX_QTY, describeLens, describeRx, money, removeItem, restoreItem, thumbOf, updateItem, useCart, type CartItem } from "@/lib/cart";
 import { openLensPanel } from "@/lib/lens-panel";
+import { capture } from "@/lib/posthog";
 
 export const editLenses = (i: CartItem) =>
   openLensPanel({ slug: i.slug, name: i.name, price: i.price, colors: i.colors, color: i.color, itemId: i.id, lens: i.lens, extras: i.extras, rx: i.rx });
@@ -21,6 +22,7 @@ export function CartList({ onNavigate }: { onNavigate?: () => void }) {
 
   const remove = (i: CartItem, at: number) => {
     removeItem(i.id);
+    capture("cart_item_removed", { slug: i.slug, frame: i.name, lens_type: i.lens, qty: i.qty });
     setUndo({ item: i, at });
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setUndo(null), 7000);
@@ -44,7 +46,7 @@ export function CartList({ onNavigate }: { onNavigate?: () => void }) {
             </div>
             <dl className="ci-lens">
               <div><dt>Lentes</dt><dd>{keepDots(describeLens(i))}</dd></div>
-              {i.lens !== "sinreceta" && <div><dt>Receta</dt><dd className="num"><RxText text={describeRx(i)} /></dd></div>}
+              {i.lens !== "sinreceta" && <div><dt>Receta</dt><dd className="num ph-mask"><RxText text={describeRx(i)} /></dd></div>}
             </dl>
             <div className="ci-actions">
                 <div className="qty" role="group" aria-label={`Cantidad de lentes ${i.name}`}>

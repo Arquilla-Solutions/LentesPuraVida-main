@@ -2,7 +2,7 @@
 // Static `metadata` objects (not generateMetadata) on purpose: vinext prerenders with no User-Agent and then
 // streams generateMetadata into <body>; a static object always lands in <head> (BUILD_NOTES, vinext findings).
 import type { Metadata } from "next";
-import { categoryById, frameBySlug, mainShot, materialWords, shapePlural } from "./catalog";
+import { categoryById, frameBySlug, mainShot, materialWords, shapePlural, type Frame } from "./catalog";
 import { SHAPES, guideByPath } from "@/data/guides";
 import { OG_BASE, alternatesFor, pageMetadata } from "./seo";
 
@@ -15,6 +15,8 @@ export function categoryMetadata(id: string): Metadata {
     openGraph: { ...OG_BASE, url: cat.path, title: cat.h1, description: cat.description },
   };
 }
+
+const shareShot = (f: Frame) => mainShot(f.colors[0]);
 
 export function frameMetadata(slug: string): Metadata {
   const f = frameBySlug(slug)!;
@@ -30,7 +32,8 @@ export function frameMetadata(slug: string): Metadata {
       url: `/lentes/${f.slug}`,
       title: `Lentes ${f.name}`,
       description: `Lentes ${f.name} ${shape} de ${mat}, hasta 60% menos que en la óptica. Envío a toda Costa Rica.`,
-      images: [{ url: mainShot(f.colors[0]).avif, width: 640, height: 320, alt: `Lentes ${f.name} ${shape} de ${mat}` }],
+      // WebP, not AVIF: WhatsApp, Facebook and X often fail to preview AVIF.
+      images: [{ url: shareShot(f).webp ?? shareShot(f).avif, width: shareShot(f).w, height: shareShot(f).h, alt: `Lentes ${f.name} ${shape} de ${mat}` }],
     },
   };
 }

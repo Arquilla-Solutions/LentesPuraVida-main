@@ -3,6 +3,7 @@
 // without a lens choice never download it. Focus goes back to the button that opened it.
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { LENS_EVENT, type LensTarget } from "@/lib/lens-panel";
+import { capture } from "@/lib/posthog";
 import { usePresence } from "@/lib/use-presence";
 
 const LensPanel = lazy(() => import("./LensPanel"));
@@ -14,7 +15,9 @@ export function LensPanelHost() {
   useEffect(() => {
     const on = (e: Event) => {
       back.current = document.activeElement;
-      setTarget((e as CustomEvent<LensTarget>).detail);
+      const t = (e as CustomEvent<LensTarget>).detail;
+      capture("lens_builder_started", { slug: t.slug, frame: t.name, editing: !!t.itemId });
+      setTarget(t);
       setN((x) => x + 1);
     };
     window.addEventListener(LENS_EVENT, on);

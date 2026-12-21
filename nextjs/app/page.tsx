@@ -15,12 +15,13 @@ import { HOME_FAQ, faqJsonLd } from "@/data/content";
 import { FRAMES, homeFavorites, modelCount } from "@/lib/catalog";
 import { EXAM_DISCOUNT, FREE_SHIP, SITE_URL, STORE_RATING, ratingText } from "@/lib/site";
 import { MESSAGES } from "@/lib/whatsapp";
-import { OG_BASE, alternatesFor } from "@/lib/seo";
+import { HOME_URL, OG_BASE } from "@/lib/seo";
 
 export const metadata = {
-  title: { absolute: "Lentes recetados en Costa Rica, hasta 60% menos | Lentes Pura Vida" },
+  title: { absolute: "Lentes recetados online en Costa Rica | Lentes Pura Vida" },
   description: "Lentes recetados con envío a toda Costa Rica, hasta 60% menos que en la óptica. Escoja el modelo, mándenos su receta y le cotizamos el total por WhatsApp.",
-  alternates: alternatesFor("/"),
+  // No `alternates` here: vinext (like Next) always writes the root URL without its slash. The canonical and hreflang
+  // links are rendered below with HOME_URL instead; React hoists them into <head>.
   openGraph: { ...OG_BASE, url: "/", title: "Lentes recetados hasta 60% menos que en la óptica", description: "Lentes recetados hechos en EE.UU., con envío a toda Costa Rica. Le cotizamos por WhatsApp." },
 };
 
@@ -36,7 +37,7 @@ const CATEGORY_LINKS = [
 const HOW = [
   { h: "Escoja sus lentes", p: "Modelo y color. El precio que ve es sin graduación: $30 o $45." },
   { h: "Mándenos su receta o foto por WhatsApp", p: "O escríbala al escoger sus lentes. Una persona la revisa con cuidado." },
-  { h: "Confirme el precio y recíbalos en su casa", p: "Paga por SINPE Móvil o transferencia cuando esté de acuerdo. Le avisamos cuando esté en camino." },
+  { h: "Confirme el precio y recíbalos en su casa", p: "Paga por SINPE Móvil o transferencia cuando esté de acuerdo. Entregamos en 1 a 3 semanas en todo Costa Rica." },
 ];
 const minCompare = (price: number) => Math.min(...FRAMES.filter((f) => f.price === price).map((f) => f.comparePrice));
 const SAVINGS = [30, 45].filter((p) => FRAMES.some((f) => f.price === p)).map((p) => ({ ours: p, theirs: minCompare(p) }));
@@ -69,6 +70,9 @@ export default function Home() {
   if (first) preload(`/people/${first}-800.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: PEOPLE[first].widths.map((w) => `/people/${first}-${w}.avif ${w}w`).join(", "), imageSizes: HERO_SIZES });
   return (
     <>
+      <link rel="canonical" href={HOME_URL} />
+      <link rel="alternate" hrefLang="es-CR" href={HOME_URL} />
+      <link rel="alternate" hrefLang="x-default" href={HOME_URL} />
       {/* 1. Editorial hero */}
       <section className="home-hero" aria-labelledby="h-hero">
         <div className="wrap home-hero-grid">

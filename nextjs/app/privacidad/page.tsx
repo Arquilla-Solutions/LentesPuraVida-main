@@ -56,6 +56,7 @@ export default function Page() {
             <li>Si llega desde un anuncio, guardamos en su navegador, solo durante la visita, de qué anuncio vino, para saber qué publicidad funciona.</li>
             <li>Usamos el píxel de Meta (Facebook e Instagram) para medir las visitas y nuestros anuncios. No le enviamos datos personales como su nombre, su teléfono o su receta.</li>
             <li>Cuando usted hace un pedido, nuestro servidor también le avisa a Meta que hubo un pedido, con el código del pedido, el total de los lentes sin graduación, la IP y el navegador de su dispositivo, para medir nuestros anuncios. Nunca le enviamos su nombre, su teléfono ni su receta.</li>
+            <li>Usamos PostHog para entender cómo se usa el sitio y para ver grabaciones anónimas de las visitas, con sus datos personales y su receta ocultos.</li>
           </ul>
           <p><strong>¿Una consulta sobre sus datos?</strong> Escríbanos por WhatsApp.</p>
           <Button wa={{ msg: "Hola, tengo una consulta sobre mis datos.", place: "privacidad" }} variant="secondary">Escribir por WhatsApp</Button>

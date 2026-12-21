@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Shot } from "@/lib/catalog";
 import type { CartColor } from "@/lib/cart";
 import { openLensPanel, preloadLensPanel } from "@/lib/lens-panel";
+import { capture } from "@/lib/posthog";
 import { track } from "@/lib/tracking";
 import { EXAM_DISCOUNT, FREE_SHIP, REVIEWS_LABEL, STORE_RATING, ratingText } from "@/lib/site";
 import { FramePhoto } from "../FramePhoto";
@@ -32,6 +33,7 @@ export function ProductHero({ frame, crumbs }: { frame: HeroFrame; crumbs: React
     const want = new URLSearchParams(location.search).get("color");
     const i = frame.colors.findIndex((c) => c.slug === want);
     if (i > 0) setCi(i);
+    capture("frame_viewed", { slug: frame.slug, frame: frame.name, color: frame.colors[Math.max(i, 0)].name, price: frame.price });
     idle(() => {
       track("ViewContent", { content_ids: [frame.slug], content_name: frame.name, content_type: "product", value: frame.price, currency: "USD" });
       preloadLensPanel().catch(() => {});
@@ -53,6 +55,7 @@ export function ProductHero({ frame, crumbs }: { frame: HeroFrame; crumbs: React
   }, []);
 
   const pickColor = (i: number) => {
+    if (i !== ci) capture("frame_color_changed", { slug: frame.slug, color: frame.colors[i].name });
     setCi(i);
     setView(0);
     track_.current?.scrollTo({ left: 0 });
@@ -96,7 +99,7 @@ export function ProductHero({ frame, crumbs }: { frame: HeroFrame; crumbs: React
 
       <div className="pdp-info">
         {crumbs}
-        <h1 className="pdp-title">{frame.name}</h1>
+        <h1 className="pdp-title">{`Lentes ${frame.name}`}</h1>
         <a className="pdp-rating" href="#opiniones">
           <span className="stars" aria-hidden="true">★★★★★</span>
           <strong className="num">{ratingText(STORE_RATING.score)}</strong>

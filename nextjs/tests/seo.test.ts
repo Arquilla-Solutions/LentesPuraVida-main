@@ -31,6 +31,8 @@ const BANNED: [RegExp, string][] = [
   [/estuche|\bpaño\b/i, "case or cloth (only the bolsita de microfibra is included)"],
   [/2 a 3 semanas|14 a 21 d/i, "old delivery time"],
   [/traen? (tratamiento )?(anti-?rayones|protecci[oó]n uv)|(vienen?|viene) (siempre|con todos)/i, "coating claimed as included"],
+  // Brand Style Guide section 7: no tracking-style promise, delivery is "1 a 3 semanas" (Dec 20, 2026).
+  [/avisamos cuando est[eé] en camino|gu[ií]a de rastreo/i, "tracking-style delivery promise"],
 ];
 
 test("no banned words in app/, src/ or public/llms.txt", () => {

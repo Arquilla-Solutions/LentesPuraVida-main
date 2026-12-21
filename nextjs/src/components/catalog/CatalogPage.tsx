@@ -14,6 +14,9 @@ const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 const CATS: CatLink[] = [{ id: "all", label: "Todos", path: "/lentes" }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.label, path: c.path }))];
 
 export function CatalogPage({ cat }: { cat?: Category }) {
+  // Filtered here, on the server: a category page's HTML, ItemList and filter data hold only that category's frames.
+  // (Today every frame with photos is tagged "Hombre / Mujer", so the three lists come out the same until the
+  // catalog spreadsheet marks frames for one group only.)
   const list = cat ? framesIn(cat.id) : FRAMES;
   const data = filterData(list);
   const uniq = (vals: string[]) => [...new Set(vals)].map((v) => ({ id: slug(v), label: v }));
@@ -48,7 +51,7 @@ export function CatalogPage({ cat }: { cat?: Category }) {
         <ol>{crumbs.map((c, i) => <li key={c.path}>{i < crumbs.length - 1 ? <Link href={c.path}>{c.name}</Link> : <span aria-current="page">{c.name}</span>}</li>)}</ol>
       </nav>
       <h1>{cat?.h1 ?? "Lentes recetados"}</h1>
-      <p className="cat-lead">{cat ? "Escoja los que le gusten. Le cotizamos los lentes graduados según su receta." : "$30 o $45 sin graduación. Le cotizamos los lentes graduados según su receta."}</p>
+      <p className="cat-lead">{cat ? cat.intro : "$30 o $45 sin graduación. Le cotizamos los lentes graduados según su receta."}</p>
     </header>
   );
   return (

@@ -3,6 +3,8 @@
 // pair brings its own from the lens panel. Same submission as before: WhatsApp opens from the tap with the
 // order already written, the order is saved to /api/order (Turnstile), the Pixel Lead fires only after the
 // save is confirmed (eventID = order code), then /pedido-recibido. Nothing is charged here.
+// PostHog: checkout_started, checkout_step, checkout_error (field names only), order_submitted (order code, counts).
+// Name, phone, email and address on the Confirmar step carry .ph-mask so recordings never show them.
 import { RxText, keepDots } from "../RxText";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +14,7 @@ import {
 } from "@/lib/cart";
 import { PAYMENTS } from "@/lib/store";
 import { PROVINCES } from "@/lib/provinces";
+import { capture } from "@/lib/posthog";
 import { cartParams, orderWasSaved, track } from "@/lib/tracking";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { distritosOf } from "@/data/distritos";
@@ -63,7 +66,7 @@ export function PairList({ items }: { items: CartItem[] }) {
             <p className="co-item-top"><strong>{items.length > 1 ? `${n + 1}. ` : ""}Lentes {i.name}{i.qty > 1 ? ` × ${i.qty}` : ""}</strong><span className="num">{money(i.price * i.qty)}</span></p>
             <p className="co-item-meta">{keepDots(`${i.color} · ${describeLens(i)}`)}</p>
           </div>
-          {i.lens !== "sinreceta" && <p className="co-item-meta co-pair-rx num"><span>Receta:</span> <RxText text={describeRx(i)} /></p>}
+          {i.lens !== "sinreceta" && <p className="co-item-meta co-pair-rx num ph-mask"><span>Receta:</span> <RxText text={describeRx(i)} /></p>}
         </li>
       ))}
     </ul>
@@ -96,6 +99,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
   useEffect(() => {
     if (!mounted || started.current || !items.length) return;
     started.current = true;
+    capture("checkout_started", { pairs: countItems(items), frame_subtotal: frameSubtotal(items) });
     const run = () => track("InitiateCheckout", cartParams(items.map((i) => ({ slug: i.slug, price: i.price, qty: i.qty }))));
     "requestIdleCallback" in window ? (window as any).requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
   }, [mounted, items]);
@@ -121,6 +125,10 @@ export function Checkout({ tsKey }: { tsKey: string }) {
       document.head.append(s);
     }
   }, [mounted, tsKey, items.length]);
+
+  useEffect(() => {
+    if (mounted && items.length) capture("checkout_step", { step: STEPS[step].toLowerCase(), number: step + 1 });
+  }, [step, mounted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New step: to the top, focus its heading.
   useEffect(() => {
@@ -154,11 +162,15 @@ export function Checkout({ tsKey }: { tsKey: string }) {
     }),
     1: () => ({ prov: !prov, canton: !canton, district: !district || !distritosOf(prov, canton).includes(district), address: clean(address, 300).length < 5 }),
   };
+  const reportErrors = (s: number, e: Record<string, boolean>) => {
+    for (const [field, bad] of Object.entries(e)) if (bad) capture("checkout_error", { step: STEPS[s].toLowerCase(), field });
+  };
   const go = (to: number) => { moved.current = true; setStep(to); setDone((d) => Math.max(d, to)); };
   const advance = () => {
     const e = checks[step]?.() ?? {};
     setErrors(e);
     if (Object.values(e).some(Boolean)) {
+      reportErrors(step, e);
       requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
     }
@@ -172,7 +184,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
     // Steps 1 and 2 were checked on the way; check again in case the cart or a field changed.
     for (const s of [0, 1]) {
       const e = checks[s]();
-      if (Object.values(e).some(Boolean)) { setErrors(e); go(s); return; }
+      if (Object.values(e).some(Boolean)) { reportErrors(s, e); setErrors(e); go(s); return; }
     }
     const order: Order = {
       code,
@@ -203,6 +215,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
     } catch {}
     try { localStorage.setItem(LAST_ORDER, JSON.stringify({ order, message, waUrl, saved })); } catch {}
     if (saved) track("Lead", cartParams(items.map((i) => ({ slug: i.slug, price: i.price, qty: i.qty }))), order.code);
+    capture("order_submitted", { order_code: order.code, pairs: countItems(items), frame_subtotal: frameSubtotal(items), saved }, { transport: "sendBeacon" });
     clearCart();
     location.assign("/pedido-recibido");
   };
@@ -300,7 +313,7 @@ export function Checkout({ tsKey }: { tsKey: string }) {
               <p className="field-help" id="h-address">Así le llega su pedido sin problema. Si vive en condominio, ponga el número de casa.</p>
               {err("address", address.trim() ? "Escriba sus señas con un poco más de detalle, por favor." : "Escriba sus señas para la entrega.")}
             </div>
-            <p className="co-ship">Llega en {DELIVERY}. Le avisamos cuando esté en camino.</p>
+            <p className="co-ship">Llega en {DELIVERY}. Coordinamos la entrega con usted por WhatsApp.</p>
             <button type="submit" className="btn btn-primary btn-block btn-lg">Revisar el pedido</button>
           </section>
         )}
@@ -320,11 +333,11 @@ export function Checkout({ tsKey }: { tsKey: string }) {
             <div className="co-recap">
               <div>
                 <div className="co-block-head"><h3>Contacto</h3><button type="button" className="btn-tertiary" onClick={() => go(0)}>Editar</button></div>
-                <p>{name.trim()}<br />{prettyPhone(wa)}<br />{email.trim()}</p>
+                <p className="ph-mask">{name.trim()}<br />{prettyPhone(wa)}<br />{email.trim()}</p>
               </div>
               <div>
                 <div className="co-block-head"><h3>Entrega</h3><button type="button" className="btn-tertiary" onClick={() => go(1)}>Editar</button></div>
-                <p>{[clean(address, 300), clean(district, 80)].filter(Boolean).join(", ")}{address.trim() || district.trim() ? <br /> : null}{canton}, {prov}</p>
+                <p className="ph-mask">{[clean(address, 300), clean(district, 80)].filter(Boolean).join(", ")}{address.trim() || district.trim() ? <br /> : null}{canton}, {prov}</p>
               </div>
             </div>
             <fieldset className="pay">

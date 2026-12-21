@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FilterFrame } from "@/lib/catalog";
+import { capture } from "@/lib/posthog";
 import { usePresence } from "@/lib/use-presence";
 import { CloseIcon } from "../Icons";
 
@@ -113,7 +114,15 @@ export function CatalogBrowser({ frames, cards, groups, head, cats, current }: {
     setSt(next);
     history.replaceState(history.state, "", location.pathname + query(next));
   };
-  const toggle = (g: Group, id: string) => update({ ...st, [g]: st[g].includes(id) ? st[g].filter((x) => x !== id) : [...st[g], id] });
+  const toggle = (g: Group, id: string) => {
+    const on = !st[g].includes(id);
+    capture("catalog_filter_used", { group: g, value: id, on, page: current });
+    update({ ...st, [g]: on ? [...st[g], id] : st[g].filter((x) => x !== id) });
+  };
+  const pickLens = (id: string) => {
+    capture("catalog_filter_used", { group: "lente", value: id, on: !!id, page: current });
+    update({ ...st, lente: id });
+  };
   const togglePanel = (p: Panel, open: boolean) => setPanels((s) => { const n = new Set(s); if (open) n.add(p); else n.delete(p); return n; });
 
   const matches = (f: FilterFrame, skip?: Group | "destacados") =>
@@ -153,7 +162,7 @@ export function CatalogBrowser({ frames, cards, groups, head, cats, current }: {
             <Link key={c.id} href={catHref(c.path)} className={`flt-link${c.path === current && !st.destacados ? " is-on" : ""}`}
               aria-current={c.path === current ? "page" : undefined} onClick={() => setSheet(false)}>{c.label}</Link>
           ))}
-          <button type="button" className={`flt-link${st.destacados ? " is-on" : ""}`} aria-pressed={st.destacados} onClick={() => update({ ...st, destacados: !st.destacados })}>Favoritos</button>
+          <button type="button" className={`flt-link${st.destacados ? " is-on" : ""}`} aria-pressed={st.destacados} onClick={() => { capture("catalog_filter_used", { group: "destacados", value: "favoritos", on: !st.destacados, page: current }); update({ ...st, destacados: !st.destacados }); }}>Favoritos</button>
         </>
       ))}
       {GROUPS.filter((g) => groups[g].length).map((g) => (
@@ -174,8 +183,8 @@ export function CatalogBrowser({ frames, cards, groups, head, cats, current }: {
       ))}
       {group("lente", "Tipo de lente", LENSES.map((l) => (
         <label key={l.id} className={`flt-opt${st.lente === l.id ? " is-on" : ""}`}>
-          <input type="radio" checked={st.lente === l.id} onChange={() => update({ ...st, lente: l.id })}
-            onClick={() => { if (st.lente === l.id) update({ ...st, lente: "" }); }} />
+          <input type="radio" checked={st.lente === l.id} onChange={() => pickLens(l.id)}
+            onClick={() => { if (st.lente === l.id) pickLens(""); }} />
           <span>{l.label}</span>
         </label>
       )))}
@@ -202,7 +211,7 @@ export function CatalogBrowser({ frames, cards, groups, head, cats, current }: {
           <p className="cat-count" aria-live="polite"><span className="num">{n}</span> {n === 1 ? "modelo" : "modelos"}</p>
           <label className="cat-sort">
             <span className="cat-sort-label">Ordenar</span>
-            <select value={st.orden} onChange={(e) => update({ ...st, orden: e.currentTarget.value })}>
+            <select value={st.orden} onChange={(e) => { const orden = e.currentTarget.value; capture("catalog_sort_changed", { sort: orden, page: current }); update({ ...st, orden }); }}>
               {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </label>

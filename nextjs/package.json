@@ -5,6 +5,7 @@
   "packageManager": "npm@11.21.1",
   "dependencies": {
     "@vinext/cloudflare": "^1.5.1",
+    "posthog-js": "1.467.3",
     "react": "latest",
     "react-dom": "latest",
     "react-server-dom-webpack": "^19.3.1",

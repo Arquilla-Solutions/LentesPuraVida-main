@@ -54,7 +54,7 @@ export default function Page() {
             <span className="step-n num" aria-hidden="true">4</span>
             <h2 className="h2-sm">Lo que puede esperar</h2>
             <ul className="perks">
-              {["Laboratorio óptico certificado", "Pago por SINPE Móvil o transferencia", "Envío a todo Costa Rica. Le avisamos cuando esté en camino", "Garantía de fábrica, con reemplazo sin costo"].map((t) => (
+              {["Laboratorio óptico certificado", "Pago por SINPE Móvil o transferencia", "Envío a todo Costa Rica en 1 a 3 semanas", "Garantía de fábrica, con reemplazo sin costo"].map((t) => (
                 <li key={t}><CheckIcon className="text-brand" /> <span>{t}</span></li>
               ))}
             </ul>

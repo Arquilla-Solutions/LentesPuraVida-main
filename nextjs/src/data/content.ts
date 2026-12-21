@@ -19,7 +19,7 @@ export const TRUST_ITEMS: { icon: TrustIcon; text: string; sub: string }[] = [
 /** Same icons next to the buy button and in the cart. "Garantía de fábrica" is what /envios-y-garantia backs. */
 export const TRUST_BUY: { icon: TrustIcon; text: string; sub: string }[] = [
   { icon: "wallet", text: "Pago por SINPE Móvil o transferencia", sub: "Solo cuando ya tiene el precio total." },
-  { icon: "truck", text: "Entrega en 1 a 3 semanas", sub: "A las 7 provincias. Le avisamos cuando esté en camino." },
+  { icon: "truck", text: "Entrega en 1 a 3 semanas", sub: "A las 7 provincias de Costa Rica." },
   { icon: "chat", text: "Soporte por WhatsApp", sub: "Le atiende una persona, antes y después del pedido." },
   { icon: "shield", text: "Garantía de fábrica", sub: "Si llegan con un defecto, se los reemplazamos sin costo." },
 ];
@@ -62,7 +62,7 @@ export const HOME_FAQ: FaqItem[] = [
   {
     id: "envio",
     q: "¿Hacen envíos a todo Costa Rica?",
-    a: `Sí. Enviamos a las 7 provincias: ${provinces}. Su pedido llega en ${DELIVERY} a su casa, oficina o sucursal de Correos de Costa Rica. Le avisamos cuando esté en camino. El envío es gratis en pedidos de $${FREE_SHIP} o más.`,
+    a: `Sí. Enviamos a las 7 provincias: ${provinces}. Su pedido llega en ${DELIVERY} a su casa, oficina o sucursal de Correos de Costa Rica. Coordinamos la entrega con usted por WhatsApp. El envío es gratis en pedidos de $${FREE_SHIP} o más.`,
   },
   {
     id: "pago",
@@ -112,7 +112,7 @@ export const NEXT_STEPS: { h: string; p: string }[] = [
   { h: "Una persona le cotiza el total por WhatsApp", p: "Revisamos su receta y le mandamos el precio completo: lentes, extras y envío." },
   { h: "Paga por SINPE Móvil o transferencia cuando esté de acuerdo", p: "Antes de eso no se cobra nada." },
   { h: "Pedimos sus lentes", p: `Con su receta exacta. Llegan en ${DELIVERY}.` },
-  { h: "Le avisamos cuando esté en camino", p: "Por WhatsApp, en el mismo chat del pedido." },
+  { h: "Coordinamos la entrega por WhatsApp", p: "En el mismo chat del pedido, a su casa, oficina o sucursal de Correos de Costa Rica." },
 ];
 
 // The full FAQ for /como-funciona (../src/data/faq.ts ALL_FAQ, with the Next.js copy rules applied).
@@ -143,6 +143,15 @@ const EXTRA_FAQ: Record<string, FaqItem> = {
     a: `Sí. El envío es gratis en pedidos de $${FREE_SHIP} o más, por ejemplo cuando pide lentes para varias personas de la familia. Y si nos manda el recibo de su examen de la vista, le rebajamos hasta $${EXAM_DISCOUNT}.`,
   },
 };
+/** Shipping questions: /envios-y-garantia and /preguntas-frecuentes. */
+export const SHIP_FAQ: FaqItem[] = [
+  { id: "todo-el-pais", q: "¿Envían lentes a todo Costa Rica?", a: `Sí. Enviamos a las 7 provincias: ${CR_PROVINCES.slice(0, -1).join(", ")} y ${CR_PROVINCES[CR_PROVINCES.length - 1]}. Igual a la ciudad que a la playa o la montaña, a su casa, oficina o sucursal de Correos de Costa Rica.` },
+  { id: "cuanto-tarda", q: "¿Cuánto tardan en llegar los lentes?", a: `${DELIVERY[0].toUpperCase()}${DELIVERY.slice(1)}, contados desde que hacemos el pedido al laboratorio. Coordinamos la entrega con usted por WhatsApp.` },
+  { id: "costo", q: "¿Cuánto cuesta el envío?", a: `El envío va incluido en el precio total que le cotizamos por WhatsApp. En pedidos de $${FREE_SHIP} o más, el envío es gratis.` },
+  { id: "donde-va", q: "¿Cómo sé cuándo llegan mis lentes?", a: `Llegan en ${DELIVERY}. Coordinamos la entrega con usted por WhatsApp, en el mismo chat del pedido. Si tiene una duda en cualquier momento, escríbanos ahí.` },
+  { id: "defecto", q: "¿Qué pasa si llegan con un defecto?", a: "Tienen garantía de fábrica: si llegan con un defecto de fabricación, se los reemplazamos sin costo. Escríbanos por WhatsApp con una foto del problema." },
+];
+
 const byId = (id: string) => HOME_FAQ.find((f) => f.id === id)!;
 export const ALL_FAQ: FaqItem[] = [
   byId("receta"), EXTRA_FAQ.foto, byId("precio"), EXTRA_FAQ.tipos, EXTRA_FAQ.talla, EXTRA_FAQ.dp,
@@ -153,4 +162,25 @@ export const STEPS_FULL: Step[] = [
   { h: "Confirme con su receta", p: "Escríbala al escoger sus lentes o mándenos una foto por WhatsApp. ¿No tiene receta? Vea qué hacer más abajo." },
   { h: "Una persona le cotiza el total", p: "Por WhatsApp: lentes, extras y envío. Antes de cobrarle confirmamos receta, color, talla y monto." },
   { h: "Paga y se los enviamos", p: `Por SINPE Móvil o transferencia. Hacemos el pedido y llegan en ${DELIVERY} a su casa, oficina o sucursal de Correos de Costa Rica.` },
+];
+
+// /preguntas-frecuentes: every customer question in one place, grouped. Element ids stay unique across groups.
+const FAQ_EXTRA: Record<string, FaqItem> = {
+  incluye: {
+    id: "incluye",
+    q: "¿Qué incluye mi pedido?",
+    a: "Sus lentes graduados, hechos con su receta exacta, y una bolsita de microfibra para guardarlos. El envío va dentro del precio total que le cotizamos por WhatsApp.",
+  },
+  tratamientos: {
+    id: "tratamientos",
+    q: "¿El antirreflejo o el filtro UV vienen incluidos?",
+    a: "No. Antirreflejo, anti-rayones, filtro UV, filtro de luz azul y fotocromáticos son extras opcionales con costo. Usted escoge los que quiera al configurar sus lentes y se los cotizamos aparte, antes de cobrar.",
+  },
+};
+const shipById = (id: string) => SHIP_FAQ.find((f) => f.id === id)!;
+export const FAQ_GROUPS: { id: string; h: string; items: FaqItem[] }[] = [
+  { id: "receta-y-pedido", h: "Receta y pedido", items: [byId("receta"), EXTRA_FAQ.foto, EXTRA_FAQ.talla, EXTRA_FAQ.dp] },
+  { id: "precio-y-pago", h: "Precio y pago", items: [byId("precio"), FAQ_EXTRA.incluye, byId("pago"), EXTRA_FAQ.promos] },
+  { id: "envios-y-entrega", h: "Envíos y entrega", items: [shipById("todo-el-pais"), shipById("cuanto-tarda"), shipById("costo"), shipById("donde-va")] },
+  { id: "lentes-y-garantia", h: "Lentes, extras y garantía", items: [EXTRA_FAQ.tipos, FAQ_EXTRA.tratamientos, byId("fabrica"), byId("defecto")] },
 ];

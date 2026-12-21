@@ -6,7 +6,9 @@
 const BASE = process.env.BASE ?? "http://localhost:8787";
 const SITEMAP = ["/","/lentes","/lentes/mujer","/lentes/hombre","/lentes/unisex","/lentes/bandon","/lentes/november","/lentes/versus","/lentes/milo","/lentes/drums","/lentes/apollo","/lentes/structure","/lentes/chistopol","/lentes/soul","/lentes/glider","/lentes/craig","/lentes/robbie","/lentes/central","/lentes/adept","/lentes/jerauld","/lentes/saint-lou","/lentes/sutherlin","/lentes/delaware","/lentes/danny","/lentes/moody","/lentes/district","/lentes/grace","/lentes/warren","/lentes/yolo","/lentes/potter","/lentes/brodie","/lentes/corvallis","/lentes/legendary","/como-funciona","/lentes-y-tratamientos","/sobre-nosotros","/envios-y-garantia","/privacidad"];
 // Added by the SEO/AEO pass (branch seo). /lentes/ninos was a 302 to /lentes before; now a real page.
-const NEW = ["/lentes/ninos","/guias","/guias/como-leer-su-receta","/guias/distancia-pupilar","/guias/precio-de-lentes-graduados-en-costa-rica","/guias/lentes-segun-su-cara","/guias/materiales","/lentes-y-tratamientos/luz-azul","/lentes-y-tratamientos/fotocromaticos","/lentes-y-tratamientos/antirreflejo","/lentes-y-tratamientos/alto-indice","/lentes-y-tratamientos/lentes-de-sol-graduados","/lentes-y-tratamientos/progresivos","/lentes/forma/rectangulares","/lentes/forma/cuadrados","/lentes/forma/redondos"];
+const NEW = ["/lentes/ninos","/guias","/guias/como-leer-su-receta","/guias/distancia-pupilar","/guias/precio-de-lentes-graduados-en-costa-rica","/guias/lentes-segun-su-cara","/guias/materiales","/lentes-y-tratamientos/luz-azul","/lentes-y-tratamientos/fotocromaticos","/lentes-y-tratamientos/antirreflejo","/lentes-y-tratamientos/alto-indice","/lentes-y-tratamientos/lentes-de-sol-graduados","/lentes-y-tratamientos/progresivos","/lentes/forma/rectangulares","/lentes/forma/cuadrados","/lentes/forma/redondos",
+  // SEO Phase 1 (Dec 20, 2026): the FAQ hub.
+  "/preguntas-frecuentes"];
 const NOINDEX = ["/carrito", "/checkout", "/pedido-recibido"];
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };

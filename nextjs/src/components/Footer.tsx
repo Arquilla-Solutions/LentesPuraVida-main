@@ -1,5 +1,6 @@
 // Airy footer on logo green (#06633C): white logo, brand line + gold-star rating, link columns (Comprar, Guías, Ayuda, La tienda,
-// Contacto), payment methods as text badges (SINPE Móvil, transferencia), and the trust line.
+// Contacto), a slim row of shape and lens-guide links, payment methods as text badges (SINPE Móvil, transferencia),
+// and the trust line.
 import Link from "next/link";
 import { CATEGORIES, modelCount } from "@/lib/catalog";
 import { REVIEWS_LABEL, STORE_RATING, WHATSAPP_DISPLAY, ratingText } from "@/lib/site";
@@ -36,7 +37,7 @@ const COLS = [
     links: [
       { href: "/como-funciona", label: "Cómo funciona" },
       { href: "/como-funciona#receta", label: "No tengo receta" },
-      { href: "/como-funciona#preguntas", label: "Preguntas frecuentes" },
+      { href: "/preguntas-frecuentes", label: "Preguntas frecuentes" },
       { href: "/envios-y-garantia", label: "Envíos y garantía" },
       { href: "/carrito", label: "Su carrito" },
     ],
@@ -45,6 +46,17 @@ const COLS = [
     title: "La tienda",
     links: [{ href: "/sobre-nosotros", label: "Sobre nosotros" }, { href: "/privacidad", label: "Privacidad" }],
   },
+];
+
+/** One slim row under the columns: the shape pages and lens guides that had no link from any page template. */
+const MORE = [
+  { href: "/lentes/forma/rectangulares", label: "Lentes rectangulares" },
+  { href: "/lentes/forma/cuadrados", label: "Lentes cuadrados" },
+  { href: "/lentes/forma/redondos", label: "Lentes redondos" },
+  { href: "/lentes-y-tratamientos/alto-indice", label: "Lentes de alto índice" },
+  { href: "/lentes-y-tratamientos/antirreflejo", label: "Antirreflejo" },
+  { href: "/lentes-y-tratamientos/fotocromaticos", label: "Fotocromáticos" },
+  { href: "/guias/materiales", label: "Materiales de lentes" },
 ];
 
 export function Footer() {
@@ -77,6 +89,9 @@ export function Footer() {
             <p className="footer-small">Paga cuando ya tiene el precio total.</p>
           </div>
         </div>
+        <nav aria-label="Más lentes y guías">
+          <ul className="footer-more">{MORE.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}</ul>
+        </nav>
         <div className="footer-trust">
           <span><AwardIcon size={22} /> Hecho en EE.UU.</span>
           <span><LabIcon size={22} /> Laboratorio óptico certificado</span>

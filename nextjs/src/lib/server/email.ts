@@ -108,7 +108,7 @@ export function customerEmail(order: CleanOrder): { subject: string; html: strin
     "Una persona revisa su pedido y le escribe por WhatsApp con el precio final antes de cobrar. Antes de eso no se cobra nada.",
     "Cuando esté de acuerdo, paga por SINPE Móvil o transferencia bancaria.",
     `Pedimos sus lentes con su receta exacta. Llegan en ${DELIVERY}.`,
-    "Le avisamos cuando esté en camino.",
+    "Coordinamos la entrega con usted por WhatsApp.",
   ];
   const subject = `Recibimos su pedido ${order.ref}`;
 

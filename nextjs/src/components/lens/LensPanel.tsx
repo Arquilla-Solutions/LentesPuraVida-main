@@ -3,13 +3,15 @@
 // 3 Color del lente, 4 Grosor (plus optional antirreflejo, anti-rayones, UV), 5 Resumen, then Agregar al carrito.
 // Right side panel on desktop, full screen on phones. "Sin receta" skips the receta and the Grosor step, so its
 // coatings too. No lens prices anywhere: the summary says once that the lens price is confirmed by WhatsApp.
-// Loaded on the first open by LensPanelHost.
+// Loaded on the first open by LensPanelHost. PostHog: lens_builder_step on every view, lens_builder_closed when it
+// is closed without adding, added_to_cart next to the Pixel AddToCart (ids only, never the receta).
 import { useEffect, useRef, useState } from "react";
 import { RxText, keepDots } from "../RxText";
 import { addItem, describeRx, getItems, money, updateItem, type PairRx } from "@/lib/cart";
 import type { LensTarget } from "@/lib/lens-panel";
 import { COATINGS, LENSES, LENSES_WITH_ADD, THICKNESS, TINTS, coatingsOf, extraLabel, lensExtras, lensIndexFor, thickAllowed, lensLabel, otherExtras, thickLabel, thickOf, tintLabel, tintOf, type RxMode } from "@/lib/store";
 import { prunePhotos, savePhoto, getPhoto } from "@/lib/rx-photo";
+import { capture } from "@/lib/posthog";
 import { track } from "@/lib/tracking";
 import { MESSAGES } from "@/lib/whatsapp";
 import { waProps } from "../Button";
@@ -82,19 +84,31 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
   const moved = useRef({ view, n: stepN, dir: "fwd" });
   if (moved.current.view !== view) moved.current = { view, n: stepN, dir: stepN < moved.current.n ? "back" : "fwd" };
 
+  // Closing without adding (X, scrim, Esc) counts as lens_builder_closed, with the step it was on.
+  const added = useRef(false);
+  const lastView = useRef(view);
+  lastView.current = view;
+  const dismiss = useRef(() => {});
+  dismiss.current = () => {
+    if (!added.current) capture("lens_builder_closed", { slug: target.slug, last_step: lastView.current, editing });
+    onClose();
+  };
+  const close = () => dismiss.current();
+
   // Lock the page, Esc closes, focus the panel on open.
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss.current();
     window.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
-  }, [onClose]);
+  }, []);
   // New view: back to the top, focus its title (screen readers hear the step).
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
     title.current?.focus({ preventScroll: true });
-  }, [view]);
+    capture("lens_builder_step", { slug: target.slug, step: view, number: stepN, direction: moved.current.dir, editing });
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // A photo saved earlier for this line (editing).
   useEffect(() => {
     if (!target.itemId || target.rx?.prescription !== "photo") return;
@@ -170,7 +184,9 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
     else {
       id = addItem({ slug: target.slug, name: target.name, price: target.price, color: target.color, colors: target.colors, lens, extras, rx: r });
       track("AddToCart", { content_ids: [target.slug], content_name: `${target.name} · ${target.color} · ${lens}`, content_type: "product", value: target.price, currency: "USD" });
+      capture("added_to_cart", { slug: target.slug, frame: target.name, color: target.color, price: target.price, lens_type: lens, rx_method: r.prescription, extras });
     }
+    added.current = true;
     if (r.prescription === "photo" && photo) await savePhoto(id, photo);
     prunePhotos(getItems().map((i) => i.id)).catch(() => {});
     onClose();
@@ -187,14 +203,14 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
 
   return (
     <div className="lx" role="dialog" aria-modal="true" aria-labelledby="lx-title" data-closing={closing || undefined}>
-      <div className="lx-scrim" onClick={onClose} />
+      <div className="lx-scrim" onClick={close} />
       <div className="lx-panel">
         <div className="lx-top">
           {view !== "uso" ? (
             <button type="button" className="lx-back" onClick={back}><ChevronIcon dir="left" size={18} /> Atrás</button>
           ) : <span />}
           <p className="lx-count">Paso {stepN} de {steps.length}</p>
-          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}><CloseIcon /></button>
+          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={close}><CloseIcon /></button>
         </div>
         <div className="lx-bar" aria-hidden="true"><span style={{ width: `${(stepN / steps.length) * 100}%` }} /></div>
 
@@ -233,7 +249,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
                 <span className="btn btn-secondary btn-block">{photo ? "Cambiar la foto" : "Escoger o tomar la foto"}</span>
               </label>
               {photo && (
-                <div className="lx-photo-pick">
+                <div className="lx-photo-pick ph-no-capture">
                   {photoUrl ? <img src={photoUrl} alt="Foto de la receta que escogió" /> : null}
                   <p className="small"><strong>{photo.name}</strong><span className="muted"> · revise que se lean bien los números</span></p>
                 </div>
@@ -275,7 +291,7 @@ export default function LensPanel({ target, onClose, closing }: { target: LensTa
               <ul className="lx-sum">
                 {rows.map((r) => (
                   <li key={r.k}>
-                    <button type="button" className="lx-row" onClick={() => edit(r.v)} aria-label={`${r.k}: ${r.val}. Cambiar`}>
+                    <button type="button" className={`lx-row${r.v === "receta" ? " ph-no-capture" : ""}`} onClick={() => edit(r.v)} aria-label={`${r.k}: ${r.val}. Cambiar`}>
                       <span className="lx-row-k">{r.k}</span>
                       <span className="lx-row-v">{r.v === "receta" ? <RxText text={r.val} /> : keepDots(r.val)}</span>
                       <span className="lx-row-edit" aria-hidden="true">Cambiar</span>

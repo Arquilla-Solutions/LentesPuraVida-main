@@ -74,7 +74,8 @@ export function RxForm({ value, onChange, needAdd, errors }: { value: RxState; o
   const bad = (k: string) => errors.includes(k) || undefined;
   const warnings = rxWarnings(value);
   return (
-    <div className="rxf">
+    // ph-no-capture: the receta never shows up in PostHog recordings or click data.
+    <div className="rxf ph-no-capture">
       <div className="rxf-table" role="group" aria-label="Receta">
         <span aria-hidden="true" />
         <span className="rxf-col" aria-hidden="true">Esfera<small>SPH</small></span>

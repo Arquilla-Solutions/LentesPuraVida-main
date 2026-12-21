@@ -1,7 +1,9 @@
 "use client";
 // /carrito: the cart lines (lens choices, receta, Editar lentes, undo), one small "otro par" line, the summary.
 import Link from "next/link";
-import { useCart, useMounted } from "@/lib/cart";
+import { useEffect } from "react";
+import { countItems, useCart, useMounted } from "@/lib/cart";
+import { capture } from "@/lib/posthog";
 import { MESSAGES } from "@/lib/whatsapp";
 import { waProps } from "../Button";
 import { WaIcon } from "../Icons";
@@ -11,6 +13,9 @@ import { CartSummary } from "./CartSummary";
 export function CartPage() {
   const items = useCart();
   const mounted = useMounted();
+  useEffect(() => {
+    if (mounted) capture("cart_viewed", { pairs: countItems(items), where: "page" });
+  }, [mounted]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!mounted) return <div className="cart-wait" aria-busy="true" />;
   if (!items.length) {
     return (

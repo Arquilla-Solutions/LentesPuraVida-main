@@ -27,7 +27,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 const ORG = {
   "@context": "https://schema.org",
-  "@type": ["Organization", "OnlineStore", "Optician"],
+  // Online only, no storefront: Optician (a LocalBusiness) would expect a street address and opening hours.
+  "@type": ["Organization", "OnlineStore"],
   "@id": `${SITE_URL}/#business`,
   name: SITE_NAME,
   alternateName: ["Pura Vida Lentes", "Lentes Pura Vida Costa Rica"],

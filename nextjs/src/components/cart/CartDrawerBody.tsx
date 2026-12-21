@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { countItems, useCart } from "@/lib/cart";
+import { capture } from "@/lib/posthog";
 import { CloseIcon } from "../Icons";
 import { CartList, OtherPair } from "./CartList";
 import { CartSummary } from "./CartSummary";
@@ -10,11 +11,12 @@ export default function CartDrawerBody({ closing, onClose }: { closing: boolean;
   const items = useCart();
   const panel = useRef<HTMLDivElement>(null);
 
+  const n = countItems(items);
   useEffect(() => {
     panel.current?.focus();
-  }, []);
+    capture("cart_viewed", { pairs: n, where: "drawer" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const n = countItems(items);
   return (
     <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" data-closing={closing || undefined}>
       <div className="menu-scrim" onClick={onClose} />

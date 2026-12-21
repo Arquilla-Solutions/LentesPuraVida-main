@@ -3,9 +3,9 @@
 // similar models and the store reviews (#opiniones). Product + BreadcrumbList JSON-LD (no per-frame rating).
 import Link from "next/link";
 import { DELIVERY, PDP_INCLUDES } from "@/data/content";
-import { FRAMES, breadcrumbJsonLd, cartColors, frameAlt, mainCategory, mainShot, shapeGroup, type Frame } from "@/lib/catalog";
+import { FRAMES, breadcrumbJsonLd, cartColors, frameAlt, mainCategory, shapeGroup, type Frame } from "@/lib/catalog";
 import { EXAM_DISCOUNT, FREE_SHIP, SITE_URL, absoluteUrl } from "@/lib/site";
-import { priceValidUntil } from "@/lib/seo";
+import { OFFER_VALID_FROM, priceValidUntil } from "@/lib/seo";
 import { MESSAGES } from "@/lib/whatsapp";
 import { waProps } from "../Button";
 import { JsonLd } from "../JsonLd";
@@ -19,7 +19,7 @@ const ORDER_INCLUDES = [
   { Icon: ShieldIcon, h: "Bolsita de microfibra y tratamientos a elegir", p: PDP_INCLUDES },
   { Icon: AwardIcon, h: "Hecho en EE.UU.", p: "En un laboratorio óptico certificado, con su receta exacta." },
   { Icon: ChatIcon, h: "Revisión humana por WhatsApp", p: "Una persona revisa su receta y le confirma el precio final antes de cobrar." },
-  { Icon: TruckIcon, h: "Envío a toda Costa Rica", p: `Envío gratis en pedidos de $${FREE_SHIP} o más. Le avisamos cuando esté en camino.` },
+  { Icon: TruckIcon, h: "Envío a toda Costa Rica", p: `Llegan en 1 a 3 semanas. Envío gratis en pedidos de $${FREE_SHIP} o más.` },
   { Icon: RxIcon, h: `$${EXAM_DISCOUNT} de descuento en su examen`, p: `Mándenos el recibo de su examen de la vista y le rebajamos $${EXAM_DISCOUNT}.` },
   { Icon: WalletIcon, h: "Pago fácil por SINPE Móvil", p: "Pague por SINPE Móvil o transferencia bancaria cuando confirme su cotización." },
 ];
@@ -40,6 +40,18 @@ function Fold({ id, title, open, children }: { id: string; title: string; open?:
     </details>
   );
 }
+
+/**
+ * Same terms as /envios-y-garantia: lenses are made to the customer's receta, so there is no change-of-mind return
+ * window; a manufacturing defect is replaced at no cost (photo by WhatsApp). No return days are promised anywhere.
+ */
+const RETURN_POLICY = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "CR",
+  returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+  itemDefectReturnFees: "https://schema.org/FreeReturn",
+  url: `${SITE_URL}/envios-y-garantia`,
+};
 
 const VIEWS = [{ view: "front", label: "de frente", alt: "vista frontal" }, { view: "side", label: "de lado", alt: "vista de lado" }, { view: "top", label: "en ángulo", alt: "vista en ángulo" }] as const;
 
@@ -65,6 +77,7 @@ export function ProductPage({ frame }: { frame: Frame }) {
     .slice(0, 4);
   const crumbs = [{ name: "Inicio", path: "/" }, { name: "Lentes", path: "/lentes" }, { name: cat.label, path: cat.path }, { name: frame.name, path: `/lentes/${frame.slug}` }];
   const url = `${SITE_URL}/lentes/${frame.slug}`;
+  const first = frame.colors[0];
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -76,7 +89,8 @@ export function ProductPage({ frame }: { frame: Frame }) {
       brand: { "@type": "Brand", name: "Lentes Pura Vida" },
       material: frame.material,
       color: frame.colors.map((c) => c.name).join(", "),
-      image: frame.colors.map((c) => absoluteUrl(mainShot(c).avif)),
+      // Every view of the first color as WebP (Google Merchant listings read WebP; AVIF support is spotty).
+      image: VIEWS.map((v) => first.photos[v.view]).filter((s) => s?.webp).map((s) => absoluteUrl(s!.webp!)),
       url,
       offers: {
         "@type": "Offer",
@@ -84,12 +98,15 @@ export function ProductPage({ frame }: { frame: Frame }) {
         price: frame.price.toFixed(2),
         priceCurrency: "USD",
         priceValidUntil: priceValidUntil(),
+        validFrom: OFFER_VALID_FROM,
         availability: "https://schema.org/InStock",
         itemCondition: "https://schema.org/NewCondition",
         seller: { "@id": `${SITE_URL}/#business` },
         description: "Precio sin graduación. Los lentes graduados se cotizan según la receta.",
         shippingDetails: {
           "@type": "OfferShippingDetails",
+          // No separate shipping line: shipping is built into the total quoted by WhatsApp (/envios-y-garantia).
+          shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "USD" },
           shippingDestination: { "@type": "DefinedRegion", addressCountry: "CR" },
           deliveryTime: {
             "@type": "ShippingDeliveryTime",
@@ -97,6 +114,7 @@ export function ProductPage({ frame }: { frame: Frame }) {
             transitTime: { "@type": "QuantitativeValue", minValue: 7, maxValue: 21, unitCode: "DAY" },
           },
         },
+        hasMerchantReturnPolicy: RETURN_POLICY,
       },
     },
     breadcrumbJsonLd(SITE_URL, crumbs),

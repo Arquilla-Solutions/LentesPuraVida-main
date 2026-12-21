@@ -1,5 +1,26 @@
 # Lentes Pura Vida on Next.js (vinext, Cloudflare Workers): build notes
 
+> 2026-12-20, branch `seo-and-posthog-dec20`: SEO Phase 1 (cm-repo SEO_PLAN.md) + PostHog (POSTHOG_TRACKING_PLAN.md).
+> Not committed, not deployed.
+> - Edge cache: vinext keeps its page cache in each isolate's memory; a cold-isolate MISS went out as
+>   `no-store, must-revalidate`, which is why catalog/frame pages looked uncacheable. `src/lib/edge-cache.ts` (called by
+>   worker.ts) sets `public, s-maxage=3600, stale-while-revalidate=86400` by path on every public page and forces
+>   no-store on /carrito, /checkout, /pedido-recibido, /api, /admin, /pv-data.
+> - vinext always writes the root canonical without its slash; app/page.tsx renders its own canonical + hreflang links
+>   with `HOME_URL` (React hoists them into head) and sets no `alternates`.
+> - Product JSON-LD: WebP image array (3 views of the first color), `validFrom` (`OFFER_VALID_FROM`), `shippingRate` 0
+>   (shipping is inside the WhatsApp quote), `MerchantReturnPolicy` = MerchantReturnNotPermitted + free defect
+>   replacement (the site promises no return window). Organization is `["Organization", "OnlineStore"]`.
+> - Category pages still filter on the server (`framesIn`), but all 28 frames are tagged "Hombre / Mujer", so the three
+>   lists match until the spreadsheet marks frames for one group. Each category now shows its own intro line.
+> - PostHog: `src/lib/posthog.ts` (slim build + Analytics/SessionReplay extension bundles, lazy after idle, key from
+>   `NEXT_PUBLIC_POSTHOG_KEY` at build time, empty = no-op, never on /admin, props scrubbed of PII). Proxy
+>   `src/lib/posthog-proxy.ts` (/pv-data -> us.i / us-assets.i.posthog.com, cookies stripped). The two lazy chunks are
+>   about 59 KB + 65 KB gzip: extension-bundles.js is pre-minified without pure annotations, so unused extensions
+>   are not tree-shaken. CSP unchanged (all same origin); check the recorder in a browser once a real key exists.
+> - The catalog FAQ block (FAQPage) was dropped by the Warby redesign (d5980f4); seo.check.mjs no longer expects it.
+> - Results: typecheck clean, `npm test` 131/131, build clean, test:seo, test:urls, test:security all pass locally.
+
 > 2026-12-18, branch `redesign/warby-consumer-first`: locked Brand Style Guide + confirmed product truths.
 > - Palette: white canvas; cool gray #F5F5F7 bands, photo tiles and subtle cards (`--color-surface`, class
 >   `.section--gray`); hairlines #E5E7EB, button outlines #CBD5E1; body #1F2937, muted #5B6472; azul marino suave
