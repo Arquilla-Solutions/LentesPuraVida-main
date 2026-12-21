@@ -32,3 +32,4 @@ dist-ssr
 # Cloudflare local state and dev secrets
 .wrangler/
 .dev.vars
+.env.local
