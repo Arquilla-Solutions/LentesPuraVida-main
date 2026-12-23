@@ -44,6 +44,13 @@ export function track(event: string, params: Record<string, unknown> = {}, event
   } catch {}
 }
 
+/** PostHog capture via the snippet's global. Never throws, and is a no-op when PostHog is not configured. */
+export function capture(event: string, props: Record<string, unknown> = {}) {
+  try {
+    (window as any).posthog?.capture(event, props);
+  } catch {}
+}
+
 type Line = { slug: string; price: number; qty: number };
 
 /** Cart-level fields shared by InitiateCheckout and Lead. */

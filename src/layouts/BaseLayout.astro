@@ -2,6 +2,7 @@
 import "../styles/site.css";
 import StickyBar from "@/components/StickyBar.astro";
 import CartDrawer from "@/components/CartDrawer.astro";
+import PostHog from "@/components/posthog.astro";
 import { QUOTE_LEAD_ENDPOINT, WHATSAPP_NUMBER } from "@/lib/contact";
 import { META_PIXEL_ID } from "@/lib/tracking";
 import { STORE_RATING } from "@/data/trust";
@@ -164,6 +165,7 @@ const websiteJsonLd = {
 
     <link rel="preload" href="/fonts/fraunces-soft-latin-470-normal.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
+    <PostHog />
     <script is:inline>
       // "js" turns on the enhanced bits; "has-cart" lets the cart and checkout pages draw the
       // right layout on the first paint (no jump when the saved cart loads).
@@ -278,7 +280,7 @@ const websiteJsonLd = {
     <noscript><img height="1" width="1" style="display:none" alt="" src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`} /></noscript>
     <script>
       // Meta Pixel: PageView everywhere, Contact for WhatsApp quote taps on a product page.
-      import { initPixel, track } from "@/lib/tracking";
+      import { capture, initPixel, track } from "@/lib/tracking";
       initPixel();
       window.addEventListener("lpv:quote", () => {
         try {
@@ -286,6 +288,7 @@ const websiteJsonLd = {
           if (!raw) return;
           const p = JSON.parse(raw) as { slug: string; name: string; price: number };
           track("Contact", { content_ids: [p.slug], content_name: p.name, content_type: "product", value: p.price, currency: "USD" });
+          capture("quote_requested", { product_slug: p.slug, product_name: p.name, price: p.price, currency: "USD" });
         } catch {}
       });
     </script>

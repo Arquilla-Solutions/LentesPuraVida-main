@@ -2,3 +2,6 @@
 DEV_BYPASS=local-only-never-in-production
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 RATE_SALT=dev-salt
+# PostHog Logs (optional; empty = no log export). Public project token, not a personal API key.
+POSTHOG_PROJECT_TOKEN=
+POSTHOG_HOST=https://us.i.posthog.com

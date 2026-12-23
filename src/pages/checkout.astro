@@ -238,7 +238,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
     adSource, clearCart, countItems, frameSubtotal, getItems, makeCode, money, orderLead, orderMessage, rxLines, summaryRows,
     type Order, type RxEye, type RxTyped,
   } from "@/lib/cart";
-  import { cartParams, orderWasSaved, track } from "@/lib/tracking";
+  import { capture, cartParams, orderWasSaved, track } from "@/lib/tracking";
   import { withExtraForAll } from "@/lib/upsell";
 
   const { PROVINCES, waNumber, leadEndpoint, withAdd, tsKey } = (window as any).__lpvCheckout as {
@@ -292,7 +292,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
   };
   paintSummary();
   arBox?.addEventListener("change", paintSummary);
-  { const start = getItems(); if (start.length) track("InitiateCheckout", cartParams(start)); }
+  { const start = getItems(); if (start.length) { track("InitiateCheckout", cartParams(start)); capture("checkout_started", { product_slugs: start.map((i) => i.slug), num_items: cartParams(start).num_items, value: cartParams(start).value, currency: "USD" }); } }
 
   // Province -> canton.
   const form = document.querySelector<HTMLFormElement>("[data-checkout]")!;
@@ -797,7 +797,10 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true
       localStorage.removeItem(DRAFT);
     } catch {}
 
-    if (saved) track("Lead", cartParams(items), order.code);
+    if (saved) {
+      track("Lead", cartParams(items), order.code);
+      capture("order_placed", { product_slugs: items.map((i) => i.slug), num_items: cartParams(items).num_items, value: cartParams(items).value, currency: "USD" });
+    }
 
     clearCart();
     location.assign(`/pedido-recibido${win ? "" : "?wa=0"}`);

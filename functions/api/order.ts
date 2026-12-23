@@ -5,6 +5,7 @@ import { fail, isJson, json, readCapped, sameOrigin } from "../_lib/http.ts";
 import { sha256Hex, turnstileOk, underLimit } from "../_lib/guards.ts";
 import { Invalid, validateOrder } from "../_lib/validate.ts";
 import { buildLeadEvent, sendLead } from "../_lib/capi.ts";
+import { opsLog } from "../_lib/posthog-logs.ts";
 
 const MAX_BODY = 16 * 1024;
 
@@ -34,6 +35,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, waitUntil })
   // without solving it. A retry of a saved order fails here (its token is spent); that is fine,
   // the order is already on the board and the browser ignores the answer.
   if (!(await turnstileOk(env.TURNSTILE_SECRET, order.turnstile, ip, new URL(request.url).hostname))) {
+    opsLog(env, waitUntil, "WARN", "order rejected: turnstile check failed");
     return fail(403, "turnstile");
   }
   // Site-wide cap counts only checks that passed, so bots cannot use it up for real customers.
@@ -72,8 +74,14 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, waitUntil })
     await env.DB.batch(stmts);
   } catch (e) {
     if (String(e).includes("UNIQUE")) return json({ ok: true, ref: order.ref }); // lost a race with its own twin
+    opsLog(env, waitUntil, "ERROR", "order save failed", { items: order.items.length });
     return fail(500, "save failed");
   }
+  opsLog(env, waitUntil, "INFO", "order saved", {
+    items: order.items.length,
+    frame_subtotal: order.frame_subtotal,
+    capi_lead_queued: Boolean(env.META_CAPI_TOKEN),
+  });
   // New order only: tell Meta in the background (Conversions API). Never changes this answer.
   try {
     if (env.META_CAPI_TOKEN) waitUntil(sendLead(env, buildLeadEvent(order, request)));
