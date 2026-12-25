@@ -52,7 +52,11 @@ test("every funnel event sends the same event_id to the Pixel and /api/capi", ()
   const { pixel, server } = browser("/lentes/bandon");
   for (const e of ["ViewContent", "AddToCart", "InitiateCheckout", "Contact"]) track(e, { content_type: "product" });
   track("Contact", {}, "LPV-AB23");
-  assert.equal(server.length, 5);
+  // The landing page's PageView goes out first, once.
+  assert.deepEqual(pixel.map((c) => c[1]), ["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Contact", "Contact"]);
+  assert.equal(server.length, 6);
+  pageView("/lentes/bandon"); // SiteRuntime's idle start, later: no second PageView
+  assert.equal(pixel.length, 6);
   server.forEach((s, i) => {
     assert.equal(s.url, "/api/capi");
     assert.equal(s.init.keepalive, true);
@@ -61,15 +65,15 @@ test("every funnel event sends the same event_id to the Pixel and /api/capi", ()
     assert.equal(s.body.fbclid, "stored_click");
   });
   assert.match(server[0].body.event_id, /^lpv-[0-9a-f-]{36}$/);
-  assert.equal(server[4].body.event_id, "LPV-AB23");
-  assert.equal(new Set(server.map((s) => s.body.event_id)).size, 5);
+  assert.equal(server[5].body.event_id, "LPV-AB23");
+  assert.equal(new Set(server.map((s) => s.body.event_id)).size, 6);
 });
 
 test("Lead keeps the order code and is not sent to /api/capi", () => {
   const { pixel, server } = browser("/checkout");
   track("Lead", {}, "LPV-ABCDE");
-  assert.deepEqual(pixel[0][3], { eventID: "LPV-ABCDE" });
-  assert.equal(server.length, 0);
+  assert.deepEqual(pixel.find((c) => c[1] === "Lead")![3], { eventID: "LPV-ABCDE" });
+  assert.deepEqual(server.map((s) => s.body.event_name), ["PageView"]);
 });
 
 test("PageView once per path change, never on /admin", () => {

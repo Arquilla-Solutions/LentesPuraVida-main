@@ -14,10 +14,14 @@ import { MESSAGES, waHref } from "@/lib/whatsapp";
 import { WaIcon } from "../Icons";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { capture, captureBeacon } from "@/lib/posthog";
+import { track } from "@/lib/tracking";
 
 type Saved = { order: Order; message: string; waUrl: string; saved?: boolean };
 
-const waTap = (kind: string, order_code?: string) => captureBeacon("whatsapp_clicked", { placement: "thank-you", kind, page: "/pedido-recibido", order_code });
+const waTap = (kind: string, order_code?: string) => {
+  track("Contact", { content_name: "thank-you", content_type: "product" });
+  captureBeacon("whatsapp_clicked", { placement: "thank-you", kind, page: "/pedido-recibido", order_code });
+};
 
 export function Confirmation() {
   const mounted = useMounted();

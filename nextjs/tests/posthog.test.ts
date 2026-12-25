@@ -204,3 +204,13 @@ test("CSP stays tight: PostHog is same origin, no posthog.com hosts allowed", ()
   const csp = read("src/lib/security-headers.ts");
   assert.doesNotMatch(csp, /posthog/i);
 });
+
+test("scrubber: PostHog's distinct_id and token survive; PII keys and phone-like props do not", () => {
+  const distinct_id = "019412345678-abcd-7123-8901-234567890123";
+  const token = "phc_test12345678901234";
+  const out = scrubEvent({ event: "x", properties: { distinct_id, token, phone: "8888 7777", ref: "50688887777", email: "a@b.cr", slug: "bandon" } })!;
+  assert.equal(out.properties!.distinct_id, distinct_id);
+  assert.equal(out.properties!.token, token);
+  assert.equal(out.properties!.slug, "bandon");
+  for (const k of ["phone", "ref", "email"]) assert.ok(!(k in out.properties!), k);
+});

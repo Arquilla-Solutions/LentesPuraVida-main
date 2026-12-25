@@ -24,6 +24,20 @@ export async function underLimit(db: D1Database, key: string, max: number, windo
   return (row?.count ?? Infinity) <= max;
 }
 
+/**
+ * POST /api/capi: 120 events per IP per 10 minutes. Fails soft: no database, or a database error, lets the
+ * event through, so the limiter can never silently switch tracking off.
+ */
+export async function capiUnderLimit(db: D1Database | undefined, ip: string, salt = "lpv", now = Date.now()): Promise<boolean> {
+  if (!db) return true;
+  try {
+    const key = `capi:${(await sha256Hex(`${salt}|${ip}`)).slice(0, 32)}`;
+    return await underLimit(db, key, 120, 600, now);
+  } catch {
+    return true;
+  }
+}
+
 // Cloudflare's public Turnstile test secrets (always pass / always fail / already spent).
 const TEST_SECRET = /^[123]x0+AA$/;
 

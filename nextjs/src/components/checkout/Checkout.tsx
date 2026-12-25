@@ -359,6 +359,8 @@ export function Checkout({ tsKey }: { tsKey: string }) {
             <p className="co-after small muted">Nada se cobra ahora. Al confirmar, le damos su número de pedido.</p>
           </section>
         )}
+        {/* The footer is hidden on /checkout. New tab, so what the customer typed is not lost. */}
+        <p className="co-after small muted"><a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a></p>
         <div className="co-ts" ref={ts} />
       </div>
 

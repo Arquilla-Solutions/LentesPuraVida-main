@@ -86,6 +86,8 @@ export function track(event: string, params: Record<string, unknown> = {}, event
   } catch {
     return;
   }
+  // A page's PageView always goes first: on a direct landing, ViewContent can be ready before SiteRuntime's idle start.
+  if (event !== "PageView") pageView(location.pathname);
   try {
     initPixel();
     const fbq = (window as any).fbq;

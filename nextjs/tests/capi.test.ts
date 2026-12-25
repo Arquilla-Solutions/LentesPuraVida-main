@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { META_PIXEL_ID, buildBrowserEvent, buildLeadEvent, sendEvent, sendLead } from "../src/lib/server/capi.ts";
+import { capiUnderLimit } from "../src/lib/server/guards.ts";
 import { META_PIXEL_ID as BROWSER_ID, cartParams } from "../src/lib/tracking.ts";
 import type { CleanOrder } from "../src/lib/server/validate.ts";
 type Env = AppEnv;
@@ -220,4 +221,32 @@ test("api/capi route: same origin, JSON, body cap, then validation", () => {
   const src = readFileSync(new URL("../app/api/capi/route.ts", import.meta.url), "utf8");
   const order = ["sameOrigin(request)", "isJson(request)", "readCapped(request, MAX_BODY)", "buildBrowserEvent(", "sendEvent(env"].map((s) => src.indexOf(s));
   assert.ok(order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), String(order));
+});
+
+/** Just enough D1 for underLimit(): one counter per key and window. */
+function rateDb() {
+  const rows = new Map<string, number>();
+  const db = { prepare: () => ({ bind: (key: string, win: number) => ({ first: async () => {
+    const count = (rows.get(`${key}@${win}`) ?? 0) + 1;
+    rows.set(`${key}@${win}`, count);
+    return { count };
+  } }) }) } as unknown as D1Database;
+  return { db, rows };
+}
+
+test("api/capi rate limit: 120 per IP per 10 minutes, hashed key, fail soft", async () => {
+  const { db, rows } = rateDb();
+  for (let i = 0; i < 120; i++) assert.equal(await capiUnderLimit(db, "203.0.113.9", "s", NOW), true);
+  assert.equal(await capiUnderLimit(db, "203.0.113.9", "s", NOW), false);
+  assert.equal(await capiUnderLimit(db, "203.0.113.10", "s", NOW), true);
+  assert.equal(await capiUnderLimit(db, "203.0.113.9", "s", NOW + 600_000), true);
+  for (const k of rows.keys()) assert.ok(k.startsWith("capi:") && !k.includes("203.0.113"), k);
+  assert.equal(await capiUnderLimit(undefined, "203.0.113.9"), true);
+  assert.equal(await capiUnderLimit({ prepare: () => { throw new Error("down"); } } as unknown as D1Database, "1.2.3.4"), true);
+});
+
+test("api/capi route: over the limit answers 429 before the body is read", () => {
+  const src = readFileSync(new URL("../app/api/capi/route.ts", import.meta.url), "utf8");
+  const at = src.indexOf('capiUnderLimit(env.DB, ip, env.RATE_SALT))) return fail(429');
+  assert.ok(at > 0 && at < src.indexOf("readCapped(request"));
 });

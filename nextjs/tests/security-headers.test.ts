@@ -34,7 +34,7 @@ test("page CSP: only the hosts the store needs, nothing embeds it, no plugins, n
   for (const must of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
     "frame-src https://challenges.cloudflare.com", "img-src 'self' data: blob: https://www.facebook.com"]) assert.ok(PAGE_CSP.includes(must), must);
   const hosts = new Set(PAGE_CSP.match(/https:\/\/[^\s;]+/g));
-  assert.deepEqual([...hosts].sort(), ["https://challenges.cloudflare.com", "https://connect.facebook.net", "https://www.facebook.com"]);
+  assert.deepEqual([...hosts].sort(), ["https://challenges.cloudflare.com", "https://cloudflareinsights.com", "https://connect.facebook.net", "https://static.cloudflareinsights.com", "https://www.facebook.com"]);
   assert.ok(!/\*|unsafe-eval|http:/.test(PAGE_CSP));
 });
 

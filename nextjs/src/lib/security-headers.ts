@@ -5,18 +5,18 @@
 
 /**
  * The page CSP. Only what the store loads: our own files, the Meta Pixel (script from connect.facebook.net,
- * beacons to www.facebook.com) and Turnstile on checkout (script + iframe from challenges.cloudflare.com).
+ * beacons to www.facebook.com), Cloudflare Web Analytics (beacon script Cloudflare adds to pages) and Turnstile on checkout (script + iframe from challenges.cloudflare.com).
  * script-src keeps 'unsafe-inline' because vinext writes the RSC payload as inline <script> tags into
  * prerendered (static) HTML, where a per-response nonce is impossible and the hashes change per page.
  * style-src keeps 'unsafe-inline' for React style attributes.
  */
 export const PAGE_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://connect.facebook.net https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://www.facebook.com", // blob: = the receta photo preview in the lens panel (a file the customer picks; never uploaded)
   "font-src 'self'",
-  "connect-src 'self' https://www.facebook.com https://connect.facebook.net https://challenges.cloudflare.com",
+  "connect-src 'self' https://www.facebook.com https://connect.facebook.net https://challenges.cloudflare.com https://cloudflareinsights.com",
   "frame-src https://challenges.cloudflare.com",
   "manifest-src 'self'",
   "worker-src 'none'",
