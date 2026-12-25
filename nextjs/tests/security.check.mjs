@@ -44,6 +44,7 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, is
 await ctx.route(/^https:\/\/www\.facebook\.com\//, (r) => r.abort());
 await ctx.route(/^https:\/\/(wa\.me|api\.whatsapp\.com)\//, (r) => r.abort());
 await ctx.route("**/api/order", (r) => r.abort()); // never place an order here
+await ctx.route("**/api/capi", (r) => r.abort()); // and no server events to Meta
 await ctx.addInitScript(() => {
   window.__csp = [];
   document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));

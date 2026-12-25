@@ -26,8 +26,20 @@ const PII_KEYS = new Set([
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PHONE = /(?:\+?\d[\s-]?){8,}/;
 const normKey = (k: string) => k.toLowerCase().replace(/[_-]/g, "");
-/** Ad ids (Meta campaign and ad ids are long digit runs) are not phone numbers: no value check for these keys. */
+/** Ad ids (Meta campaign and ad ids are long digit runs) are not phone numbers: only the email check for these keys. */
 const AD_KEY = /^(utm_[a-z]+|fbclid|gclid)$/;
+
+const AD_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
+
+/** The landing page's ad params (SiteRuntime keeps them for the visit), so they stay on events after navigation. */
+function adParams(): Props {
+  try {
+    const src = JSON.parse(sessionStorage.getItem("lpv_src") || "{}") as Record<string, unknown>;
+    return sanitizeProps(Object.fromEntries(AD_PARAMS.filter((k) => typeof src[k] === "string" && src[k]).map((k) => [k, src[k]])));
+  } catch {
+    return {};
+  }
+}
 
 /** True when a value could be personal data (an email or a phone-like run of 8+ digits). */
 const looksPersonal = (v: unknown) => typeof v === "string" && (EMAIL.test(v) || PHONE.test(v));
@@ -38,7 +50,7 @@ export function sanitizeProps(props: Record<string, unknown> = {}): Props {
   for (const [k, v] of Object.entries(props)) {
     if (PII_KEYS.has(normKey(k)) || /^(rx|receta|customer|cliente)/i.test(k)) continue;
     if (v === undefined || v === null || typeof v === "number" || typeof v === "boolean") { out[k] = v as Value; continue; }
-    if (typeof v === "string") { if (AD_KEY.test(k) || !looksPersonal(v)) out[k] = v.slice(0, 200); continue; }
+    if (typeof v === "string") { if (AD_KEY.test(k) ? !EMAIL.test(v) : !looksPersonal(v)) out[k] = v.slice(0, k === "fbclid" || k === "gclid" ? 500 : 200); continue; }
     if (Array.isArray(v)) {
       const arr = v.filter((x) => (typeof x === "string" && !looksPersonal(x)) || typeof x === "number" || typeof x === "boolean").map((x) => (typeof x === "string" ? x.slice(0, 200) : x));
       out[k] = arr as Value[];
@@ -49,13 +61,14 @@ export function sanitizeProps(props: Record<string, unknown> = {}): Props {
 }
 
 /** PostHog's own `$` properties stay (URL, device, referrer...), except clicked-element text that looks personal. */
-function scrubEvent<T extends { properties?: Record<string, unknown> } | null>(ev: T): T {
+export function scrubEvent<T extends { event?: string; properties?: Record<string, unknown> } | null>(ev: T): T {
   if (!ev?.properties) return ev;
   const own: Record<string, unknown> = {};
   const custom: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(ev.properties)) (k.startsWith("$") ? own : custom)[k] = v;
   if (looksPersonal(own.$el_text)) delete own.$el_text;
-  ev.properties = { ...own, ...sanitizeProps(custom) };
+  const clean = Object.fromEntries(Object.entries(sanitizeProps(custom)).filter(([, v]) => v !== undefined));
+  ev.properties = { ...(ev.event === "$snapshot" ? {} : adParams()), ...own, ...clean };
   return ev;
 }
 

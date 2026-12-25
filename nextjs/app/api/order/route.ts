@@ -83,7 +83,9 @@ export async function POST(request: Request) {
   const saved = order;
   try {
     after(async () => {
-      if (env.META_CAPI_TOKEN) await sendLead(env, buildLeadEvent(saved, request));
+      try {
+        if (env.META_CAPI_TOKEN) await sendLead(env, await buildLeadEvent(saved, request));
+      } catch {}
       await sendOrderEmails(env, saved);
     });
   } catch {}

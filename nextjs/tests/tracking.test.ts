@@ -2,7 +2,7 @@
 // Pixel Lead should fire only after /api/order confirms the save. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orderWasSaved } from "../src/lib/tracking.ts";
+import { orderWasSaved, pageView, track } from "../src/lib/tracking.ts";
 
 const res = (status: number, body?: unknown, raw?: string) =>
   new Response(raw ?? (body === undefined ? null : JSON.stringify(body)), {
@@ -34,4 +34,51 @@ test("orderWasSaved: ok is not true, or the body is not JSON, is not a Lead", as
   assert.equal(await orderWasSaved(res(200, {})), false);
   assert.equal(await orderWasSaved(res(201, undefined, "not-json")), false);
   assert.equal(await orderWasSaved(new Response(null, { status: 201 })), false);
+});
+
+/** A browser with a stub fbq and fetch: what the Pixel and /api/capi each receive. */
+function browser(path: string, search = "") {
+  const pixel: unknown[][] = [];
+  const server: { url: string; init: RequestInit; body: any }[] = [];
+  const g = globalThis as any;
+  g.location = { pathname: path, search, origin: "https://lentespuravida.com" };
+  g.window = { __lpvPixel: true, fbq: (...a: unknown[]) => pixel.push(a) };
+  g.sessionStorage = { getItem: () => JSON.stringify({ fbclid: "stored_click" }) };
+  g.fetch = async (url: string, init: RequestInit) => { server.push({ url, init, body: JSON.parse(String(init.body)) }); return new Response("{}"); };
+  return { pixel, server };
+}
+
+test("every funnel event sends the same event_id to the Pixel and /api/capi", () => {
+  const { pixel, server } = browser("/lentes/bandon");
+  for (const e of ["ViewContent", "AddToCart", "InitiateCheckout", "Contact"]) track(e, { content_type: "product" });
+  track("Contact", {}, "LPV-AB23");
+  assert.equal(server.length, 5);
+  server.forEach((s, i) => {
+    assert.equal(s.url, "/api/capi");
+    assert.equal(s.init.keepalive, true);
+    assert.equal(s.body.event_name, pixel[i][1]);
+    assert.equal(s.body.event_id, (pixel[i][3] as { eventID: string }).eventID);
+    assert.equal(s.body.fbclid, "stored_click");
+  });
+  assert.match(server[0].body.event_id, /^lpv-[0-9a-f-]{36}$/);
+  assert.equal(server[4].body.event_id, "LPV-AB23");
+  assert.equal(new Set(server.map((s) => s.body.event_id)).size, 5);
+});
+
+test("Lead keeps the order code and is not sent to /api/capi", () => {
+  const { pixel, server } = browser("/checkout");
+  track("Lead", {}, "LPV-ABCDE");
+  assert.deepEqual(pixel[0][3], { eventID: "LPV-ABCDE" });
+  assert.equal(server.length, 0);
+});
+
+test("PageView once per path change, never on /admin", () => {
+  const { pixel, server } = browser("/");
+  pageView("/"); pageView("/"); pageView("/lentes"); pageView("/lentes"); pageView("/");
+  assert.deepEqual(pixel.map((c) => c[1]), ["PageView", "PageView", "PageView"]);
+  assert.equal(server.length, 3);
+  const admin = browser("/admin/orders");
+  pageView("/admin/orders");
+  track("Contact");
+  assert.equal(admin.pixel.length + admin.server.length, 0);
 });

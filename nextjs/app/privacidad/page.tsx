@@ -52,10 +52,10 @@ export default function Page() {
             <li>No necesita crear una cuenta.</li>
             <li>Su carrito se guarda en su navegador, para que no se pierda si vuelve atrás.</li>
             <li>Al confirmar, guardamos el pedido (con su receta, si la escribió) en nuestro propio sistema privado de pedidos, para poder procesarlo. También se abre en WhatsApp para confirmarlo con usted.</li>
-            <li>Si nos deja su correo, le enviamos una copia del pedido por correo electrónico a través de Resend, el servicio que usamos para mandar esos correos. Nosotros también recibimos una copia interna del pedido por correo. No usamos su correo para publicidad.</li>
+            <li>Si nos deja su correo, le enviamos una copia del pedido por correo electrónico a través de Resend, el servicio que usamos para mandar esos correos. Nosotros también recibimos una copia interna del pedido por correo. Además, para medir nuestros anuncios, le enviamos a Meta una versión cifrada de su correo, como se explica más abajo.</li>
             <li>Si llega desde un anuncio, guardamos en su navegador, solo durante la visita, de qué anuncio vino, para saber qué publicidad funciona.</li>
-            <li>Usamos el píxel de Meta (Facebook e Instagram) para medir las visitas y nuestros anuncios. No le enviamos datos personales como su nombre, su teléfono o su receta.</li>
-            <li>Cuando usted hace un pedido, nuestro servidor también le avisa a Meta que hubo un pedido, con el código del pedido, el total de los lentes sin graduación, la IP y el navegador de su dispositivo, para medir nuestros anuncios. Nunca le enviamos su nombre, su teléfono ni su receta.</li>
+            <li>Usamos el píxel de Meta (Facebook e Instagram) para medir las visitas y nuestros anuncios. Nuestro servidor también le avisa a Meta de esas mismas acciones (por ejemplo, páginas vistas, lentes agregados al carrito o un toque en WhatsApp), con la IP y el navegador de su dispositivo y los identificadores de Meta de su visita.</li>
+            <li>Cuando usted hace un pedido, nuestro servidor le avisa a Meta con el código del pedido, los modelos, el total de los lentes sin graduación, la IP y el navegador de su dispositivo y, en forma cifrada (hash SHA-256), su correo, su número de WhatsApp, su nombre, sus apellidos y el país. Meta usa esos códigos para saber si el pedido vino de un anuncio. Nunca le enviamos su receta ni su dirección.</li>
             <li>Usamos PostHog para entender cómo se usa el sitio y para ver grabaciones anónimas de las visitas, con sus datos personales y su receta ocultos.</li>
           </ul>
           <p><strong>¿Una consulta sobre sus datos?</strong> Escríbanos por WhatsApp.</p>

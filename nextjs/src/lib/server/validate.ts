@@ -209,7 +209,7 @@ export function validateOrder(raw: unknown): CleanOrder {
   if (page && !page.startsWith("/")) bad("page");
   const turnstile = optText(o.turnstile, "turnstile", 2048);
   const utm = {} as CleanOrder["utm"];
-  for (const k of UTM_KEYS) utm[k] = optText(o[k], k, 120);
+  for (const k of UTM_KEYS) utm[k] = optText(o[k], k, k === "fbclid" || k === "gclid" ? 500 : 120);
   return {
     ref: o.ref as string, name, whatsapp, email, province: o.province as string, canton: o.canton as string, district, address_line,
     prescription: o.prescription as CleanOrder["prescription"], rx, payment: o.payment as string, items,

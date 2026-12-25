@@ -36,6 +36,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/
 async function newCtx() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.route(/connect\.facebook\.net|facebook\.com\/tr/, (r) => r.abort());
+  await ctx.route("**/api/capi", (r) => r.abort()); // no server events to Meta either
   await ctx.route(/^https:\/\/(wa\.me|api\.whatsapp\.com)\//, (r) => r.fulfill({ status: 200, contentType: "text/plain", body: "whatsapp (blocked in tests)" }));
   // Same IP per run for the rate limit, new per run (wrangler dev lets the client set it; Cloudflare overwrites it in production).
   await ctx.route("**/api/order", async (r) => {

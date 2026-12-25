@@ -2,16 +2,16 @@
 // Site-wide browser behavior, ported from ../src/layouts/BaseLayout.astro:
 // 1. Ad source: utm_* / fbclid / gclid from the landing URL kept in sessionStorage ("lpv_src").
 // 2. Quote links <a data-wa data-msg data-frame data-color data-place>: the href already opens WhatsApp;
-//    on tap a reference code (and the ad source) is added to the message. Contact event on product pages.
-// 3. Meta Pixel PageView and PostHog (src/lib/posthog.ts), loaded after the page is idle so they never delay the
+//    on tap a reference code (and the ad source) is added to the message. Every tap is a Meta Contact event (eventID = the code).
+// 3. Meta Pixel PageView (first load and every route change) and PostHog (src/lib/posthog.ts), loaded after the page is idle so they never delay the
 //    first paint. PostHog also gets whatsapp_clicked on every quote-link tap. Neither ever runs under /admin.
 // 4. Reveal on scroll (CSS + one IntersectionObserver; replaces the motion library). Elements already on
 //    screen show at once; nothing hides until this runs; reduced motion skips it all.
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { captureBeacon, initPostHog, isAdminPath } from "@/lib/posthog";
-import { initPixel, track } from "@/lib/tracking";
+import { initPixel, pageView, track } from "@/lib/tracking";
 
 const REVEAL = "[data-reveal], .card-grid > *, .promos > *, .how > li, .steps > li, .lens-grid > li, .hub-grid > li, .related-grid > li, .treat-grid > *, .pdp-more > div";
 const KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
@@ -27,13 +27,19 @@ const readSrc = (): Record<string, string> => {
 
 export function SiteRuntime() {
   const pathname = usePathname();
+  const started = useRef(false);
+
+  // Client-side navigation. The first PageView waits for the idle start below.
+  useEffect(() => {
+    if (started.current) pageView(pathname);
+  }, [pathname]);
 
   // Once per visit: ad source, quote-link codes, Pixel.
   useEffect(() => {
     const src = readSrc();
     const q = new URLSearchParams(location.search);
     let hit = false;
-    for (const k of KEYS) { const v = q.get(k); if (v) { src[k] = v.slice(0, 120); hit = true; } }
+    for (const k of KEYS) { const v = q.get(k); if (v) { src[k] = v.slice(0, k === "fbclid" || k === "gclid" ? 500 : 120); hit = true; } }
     if (hit) {
       src.landing = location.pathname;
       try { sessionStorage.setItem("lpv_src", JSON.stringify(src)); } catch {}
@@ -48,12 +54,12 @@ export function SiteRuntime() {
       const msg = base.includes("{ref}") ? base.replace("{ref}", tag) : `${base} (Ref: ${tag})`;
       a.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
       const frame = a.dataset.frame;
-      if (frame && a.dataset.slug) {
-        track("Contact", { content_ids: [a.dataset.slug], content_name: frame, content_type: "product", value: Number(a.dataset.price) || 0, currency: "USD" });
-      }
+      track("Contact", frame && a.dataset.slug
+        ? { content_ids: [a.dataset.slug], content_name: frame, content_type: "product", value: Number(a.dataset.price) || 0, currency: "USD" }
+        : { content_name: a.dataset.place || "whatsapp_cta", content_type: "product" }, ref);
       captureBeacon("whatsapp_clicked", {
         placement: a.dataset.place ?? "", frame: frame ?? "", slug: a.dataset.slug ?? "", page: location.pathname, ref,
-        utm_source: s.utm_source, utm_medium: s.utm_medium, utm_campaign: s.utm_campaign, utm_content: s.utm_content, fbclid: s.fbclid ? "yes" : undefined,
+        utm_source: s.utm_source, utm_medium: s.utm_medium, utm_campaign: s.utm_campaign, utm_content: s.utm_content,
       });
       window.dispatchEvent(new CustomEvent("lpv:quote", { detail: { ref, frame: frame ?? "", color: a.dataset.color ?? "", placement: a.dataset.place ?? "", page: location.pathname, ...s } }));
     };
@@ -62,6 +68,8 @@ export function SiteRuntime() {
     const start = () => idle(() => {
       if (isAdminPath(location.pathname)) return;
       initPixel();
+      started.current = true;
+      pageView(location.pathname);
       initPostHog().catch(() => {});
     });
     if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });

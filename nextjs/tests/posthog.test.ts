@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 import { handlePostHogProxy, posthogRoute, proxyRequest } from "../src/lib/posthog-proxy.ts";
-import { POSTHOG_CONFIG, capture, isAdminPath, posthogKey, sanitizeProps } from "../src/lib/posthog.ts";
+import { POSTHOG_CONFIG, capture, isAdminPath, posthogKey, sanitizeProps, scrubEvent } from "../src/lib/posthog.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
@@ -98,6 +98,21 @@ test("scrubber: never sends names, phones, emails, addresses or receta values", 
     utm_campaign: "120212345678901234", utm_content: "120219876543210000",
   });
   assert.equal(sanitizeProps({ page: "x".repeat(500) }).page?.toString().length, 200);
+});
+
+test("ad params from the landing page stay on later events, still sanitized", () => {
+  const g = globalThis as any;
+  const prev = g.sessionStorage;
+  const fbclid = "IwAR" + "a1".repeat(120);
+  g.sessionStorage = { getItem: () => JSON.stringify({ utm_source: "fb", utm_medium: "cpc", utm_campaign: "120212345678901234", utm_term: "a@b.cr", fbclid, gclid: "g1", landing: "/", extra: "x" }) };
+  try {
+    const out = scrubEvent({ event: "added_to_cart", properties: { slug: "bandon", utm_source: undefined, name: "María" } })!.properties!;
+    assert.deepEqual(out, { slug: "bandon", utm_source: "fb", utm_medium: "cpc", utm_campaign: "120212345678901234", fbclid, gclid: "g1" });
+    assert.equal(scrubEvent({ event: "$pageview", properties: { utm_source: "newer" } })!.properties!.utm_source, "newer");
+    assert.deepEqual(scrubEvent({ event: "$snapshot", properties: {} })!.properties, {});
+  } finally {
+    g.sessionStorage = prev;
+  }
 });
 
 test("no key = no-op: nothing loads, capture never throws", () => {
