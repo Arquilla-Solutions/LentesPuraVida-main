@@ -1,5 +1,5 @@
 // POST /api/capi: the server copy of a browser Pixel event (src/lib/tracking.ts), same event_id, so Meta counts it
-// once. Only the events in CAPI_EVENTS (never Lead: that one comes from POST /api/order). Adds the visitor's IP,
+// once. Only the events in CAPI_EVENTS (never Lead or Purchase: those come from POST /api/order). Adds the visitor's IP,
 // browser and Meta cookies, then forwards to Meta. Answers {ok:true, events_received} or {ok:false, status}.
 import { env } from "cloudflare:workers";
 import { fail, isJson, json, readCapped, sameOrigin } from "@/lib/server/http";

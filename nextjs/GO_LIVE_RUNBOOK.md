@@ -208,8 +208,8 @@ npx wrangler d1 execute lentes_orders --remote --command "SELECT slug, color, le
 ```bash
 npx wrangler tail lentespuravida-next --format pretty
 ```
-Expect `capi lead ok events_received=1 ref=LPV-XXXXX`. Meta Events Manager > Test events / Overview: one server Lead and
-one browser Lead with the same event ID = LPV-XXXXX (deduplicated). The browser Pixel fires only after the 201.
+Expect `capi order ok events_received=2 ref=LPV-XXXXX`. Meta Events Manager > Test events / Overview: one server and
+one browser copy of both Lead and Purchase with the same event ID = LPV-XXXXX (deduplicated). The browser Pixel fires only after the 201.
 
 6.5 Resend email: expect in the tail `order email sent ref=LPV-XXXXX kind=customer` and `kind=internal`. Check the inbox
 you typed at checkout, and `sebastian@` and `jarceq@` lentespuravida.com for the internal copy "Pedido nuevo LPV-XXXXX".
@@ -281,7 +281,7 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://www.lentespurav
   HSTS is `max-age=31536000; includeSubDomains` without preload (preload is a separate decision, see SECURITY_SWEEP.md).
 - Admin: `https://lentespuravida.com/admin` goes to the Access login, then the board loads and lists orders.
 - One real test order on `https://lentespuravida.com/checkout` (name "PRUEBA BORRAR"): confirmation with order ID,
-  WhatsApp prefill, `capi lead ok` in `wrangler tail`, both emails arrive. Then delete it with the Step 6.7 SQL.
+  WhatsApp prefill, `capi order ok` in `wrangler tail`, both emails arrive. Then delete it with the Step 6.7 SQL.
 - Phone check: home, catalog, one product, cart, checkout at 390 px wide.
 - Mail: send a normal email to a @lentespuravida.com address to confirm Zoho still receives (the domain move must not
   touch MX/TXT records; confirm they are unchanged in DNS).

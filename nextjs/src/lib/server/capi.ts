@@ -1,5 +1,6 @@
 // Meta Conversions API, matched to the browser Pixel by event_name + event_id.
-// 1. Lead: built here from a saved order (POST /api/order), event_id = the LPV order code. user_data carries device
+// 1. Lead and Purchase: built here from a saved order (POST /api/order) and sent in one call, both with
+//    event_id = the LPV order code. user_data carries device
 //    signals plus SHA-256 hashes of email, phone, first name, last name and country (never the plain values, never
 //    address or receta). The privacy page says so: keep the two in step.
 // 2. PageView, ViewContent, AddToCart, InitiateCheckout, Contact: relayed from POST /api/capi with device signals only.
@@ -159,14 +160,14 @@ export function buildBrowserEvent(body: unknown, request: Request, now = Date.no
 
 export type CapiResult = { ok: true; events_received: number } | { ok: false; status: number };
 
-/** Sends one event. Resolves either way; never throws, never logs. status: Meta's, or 503 no token, 504 timeout, 502 error. */
-export async function sendEvent(env: Env, event: CapiEvent, fetchImpl: typeof fetch = fetch, timeoutMs = TIMEOUT_MS): Promise<CapiResult> {
+/** Sends one or more events in one call. Resolves either way; never throws, never logs. status: Meta's, or 503 no token, 504 timeout, 502 error. */
+export async function sendEvent(env: Env, events: CapiEvent | CapiEvent[], fetchImpl: typeof fetch = fetch, timeoutMs = TIMEOUT_MS): Promise<CapiResult> {
   const token = env.META_CAPI_TOKEN;
   if (!token) return { ok: false, status: 503 };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const body: Record<string, unknown> = { data: [event], access_token: token };
+    const body: Record<string, unknown> = { data: Array.isArray(events) ? events : [events], access_token: token };
     if (env.META_TEST_EVENT_CODE) body.test_event_code = env.META_TEST_EVENT_CODE;
     const res = await fetchImpl(GRAPH, {
       method: "POST",
@@ -184,10 +185,10 @@ export async function sendEvent(env: Env, event: CapiEvent, fetchImpl: typeof fe
   }
 }
 
-/** The order route's send: same as sendEvent, plus one log line without token or payload. */
-export async function sendLead(env: Env, event: CapiEvent, fetchImpl: typeof fetch = fetch, timeoutMs = TIMEOUT_MS): Promise<void> {
+/** The order route's send: the Lead plus an identical Purchase in one call, and one log line without token or payload. */
+export async function sendOrderEvents(env: Env, lead: CapiEvent, fetchImpl: typeof fetch = fetch, timeoutMs = TIMEOUT_MS): Promise<void> {
   if (!env.META_CAPI_TOKEN) return;
-  const r = await sendEvent(env, event, fetchImpl, timeoutMs);
-  if (r.ok) console.log(`capi lead ok events_received=${r.events_received} ref=${event.event_id}`);
-  else console.warn(`capi lead failed status=${r.status === 504 ? "timeout" : r.status === 502 ? "error" : r.status}`);
+  const r = await sendEvent(env, [lead, { ...lead, event_name: "Purchase" }], fetchImpl, timeoutMs);
+  if (r.ok) console.log(`capi order ok events_received=${r.events_received} ref=${lead.event_id}`);
+  else console.warn(`capi order failed status=${r.status === 504 ? "timeout" : r.status === 502 ? "error" : r.status}`);
 }

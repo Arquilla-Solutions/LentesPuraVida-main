@@ -3,7 +3,8 @@
 // Values are frame prices only (lenses are quoted later), currency USD. Never pass names,
 // phones, receta, province/canton or free text: only slugs, frame names and counts.
 // Every event carries an eventID. The funnel events in CAPI_EVENTS are also sent to our own POST /api/capi with the
-// same id, so Meta counts the browser and server copies once. Lead's server copy comes from POST /api/order.
+// same id, so Meta counts the browser and server copies once. The server copies of Lead and Purchase come from
+// POST /api/order, so neither is in CAPI_EVENTS.
 // Every call is wrapped so a blocked or broken pixel can never stop the cart or checkout.
 
 import { isAdminPath } from "./posthog.ts";
@@ -29,16 +30,18 @@ export function initPixel() {
       q.version = "2.0";
       q.push = q;
       w.fbq = w._fbq = q;
-      // We send PageView ourselves on every route change (with an eventID). Stop fbevents.js from adding its own on
-      // history.pushState, and let ours repeat within one visit.
-      (q as any).disablePushState = true;
+      // Let our PageView repeat within one visit.
       (q as any).allowDuplicatePageViews = true;
       const s = document.createElement("script");
       s.async = true;
       s.src = SRC;
       document.head.append(s);
     }
+    // We send PageView ourselves on every route change (with an eventID). Stop fbevents.js from adding its own on
+    // history.pushState, also when an fbq object was on the page before us.
+    w.fbq.disablePushState = true;
     w.fbq("set", "autoConfig", false, META_PIXEL_ID);
+    w.fbq.disablePushState = true;
     w.fbq("init", META_PIXEL_ID);
   } catch {}
 }
@@ -108,7 +111,7 @@ export function pageView(pathname: string) {
 
 type Line = { slug: string; price: number; qty: number };
 
-/** Cart-level fields shared by InitiateCheckout and Lead. */
+/** Cart-level fields shared by InitiateCheckout, Lead and Purchase. */
 export function cartParams(items: Line[]) {
   return {
     content_ids: items.map((i) => i.slug),

@@ -214,7 +214,11 @@ export function Checkout({ tsKey }: { tsKey: string }) {
       saved = await orderWasSaved(res);
     } catch {}
     try { localStorage.setItem(LAST_ORDER, JSON.stringify({ order, message, waUrl, saved })); } catch {}
-    if (saved) track("Lead", cartParams(items.map((i) => ({ slug: i.slug, price: i.price, qty: i.qty }))), order.code);
+    if (saved) {
+      const params = cartParams(items.map((i) => ({ slug: i.slug, price: i.price, qty: i.qty })));
+      track("Lead", params, order.code);
+      track("Purchase", params, order.code);
+    }
     capture("order_submitted", { order_code: order.code, pairs: countItems(items), frame_subtotal: frameSubtotal(items), saved }, { transport: "sendBeacon" });
     clearCart();
     location.assign("/pedido-recibido");

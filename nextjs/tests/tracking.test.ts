@@ -2,7 +2,7 @@
 // Pixel Lead should fire only after /api/order confirms the save. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orderWasSaved, pageView, track } from "../src/lib/tracking.ts";
+import { initPixel, orderWasSaved, pageView, track } from "../src/lib/tracking.ts";
 
 const res = (status: number, body?: unknown, raw?: string) =>
   new Response(raw ?? (body === undefined ? null : JSON.stringify(body)), {
@@ -74,6 +74,39 @@ test("Lead keeps the order code and is not sent to /api/capi", () => {
   track("Lead", {}, "LPV-ABCDE");
   assert.deepEqual(pixel.find((c) => c[1] === "Lead")![3], { eventID: "LPV-ABCDE" });
   assert.deepEqual(server.map((s) => s.body.event_name), ["PageView"]);
+});
+
+test("Purchase reaches the Pixel with the order code and never /api/capi", () => {
+  const { pixel, server } = browser("/checkout");
+  const params = { value: 30, currency: "USD" };
+  track("Lead", params, "LPV-ABCDE");
+  server.length = 0;
+  track("Purchase", params, "LPV-ABCDE");
+  assert.deepEqual(pixel.at(-1), ["track", "Purchase", params, { eventID: "LPV-ABCDE" }]);
+  assert.equal(server.length, 0);
+});
+
+test("initPixel: disablePushState is true on a new fbq, before init", () => {
+  const g = globalThis as any;
+  const scripts: unknown[] = [];
+  g.window = {};
+  g.document = { createElement: () => ({}), head: { append: (s: unknown) => scripts.push(s) } };
+  initPixel();
+  assert.equal(g.window.fbq.disablePushState, true);
+  assert.equal(g.window.fbq.allowDuplicatePageViews, true);
+  assert.equal(g.window.fbq.queue.filter((c: unknown[]) => c[0] === "init").length, 1);
+  assert.equal(scripts.length, 1);
+});
+
+test("initPixel: disablePushState is true on an fbq that was already there, set before init", () => {
+  const g = globalThis as any;
+  const atInit: unknown[] = [];
+  const fbq: any = (...a: unknown[]) => { if (a[0] === "init") atInit.push(fbq.disablePushState); else fbq.disablePushState = false; };
+  g.window = { fbq };
+  initPixel();
+  initPixel();
+  assert.equal(fbq.disablePushState, true);
+  assert.deepEqual(atInit, [true]);
 });
 
 test("PageView once per path change, never on /admin", () => {

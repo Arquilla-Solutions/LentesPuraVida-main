@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { META_PIXEL_ID, buildBrowserEvent, buildLeadEvent, sendEvent, sendLead } from "../src/lib/server/capi.ts";
+import { META_PIXEL_ID, buildBrowserEvent, buildLeadEvent, sendEvent, sendOrderEvents } from "../src/lib/server/capi.ts";
 import { capiUnderLimit } from "../src/lib/server/guards.ts";
 import { META_PIXEL_ID as BROWSER_ID, cartParams } from "../src/lib/tracking.ts";
 import type { CleanOrder } from "../src/lib/server/validate.ts";
@@ -127,17 +127,17 @@ test("event_source_url always on the request host", async () => {
 
 test("missing token: no fetch call, nothing logged", async () => {
   const { f, calls } = spyFetch(() => new Response("{}"));
-  const lines = await captureLogs(async () => sendLead(env({ META_CAPI_TOKEN: "" }), await buildLeadEvent(order(), req(), NOW), f));
-  await sendLead({} as Env, await buildLeadEvent(order(), req(), NOW), f);
+  const lines = await captureLogs(async () => sendOrderEvents(env({ META_CAPI_TOKEN: "" }), await buildLeadEvent(order(), req(), NOW), f));
+  await sendOrderEvents({} as Env, await buildLeadEvent(order(), req(), NOW), f);
   assert.equal(calls.length, 0);
   assert.deepEqual(lines, []);
 });
 
 test("sends token in the body, not the URL; test_event_code only when set", async () => {
-  const { f, calls } = spyFetch(() => new Response(JSON.stringify({ events_received: 1 })));
+  const { f, calls } = spyFetch(() => new Response(JSON.stringify({ events_received: 2 })));
   const lines = await captureLogs(async () => {
-    await sendLead(env(), await buildLeadEvent(order(), req(), NOW), f);
-    await sendLead(env({ META_TEST_EVENT_CODE: "TEST123" }), await buildLeadEvent(order(), req(), NOW), f);
+    await sendOrderEvents(env(), await buildLeadEvent(order(), req(), NOW), f);
+    await sendOrderEvents(env({ META_TEST_EVENT_CODE: "TEST123" }), await buildLeadEvent(order(), req(), NOW), f);
   });
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, "https://graph.facebook.com/v21.0/3281712312220105/events");
@@ -148,7 +148,7 @@ test("sends token in the body, not the URL; test_event_code only when set", asyn
   assert.ok(!("test_event_code" in b0));
   assert.equal(b1.test_event_code, "TEST123");
   assert.equal(b0.data[0].event_id, "LPV-ABCDE");
-  assert.deepEqual(lines, ["capi lead ok events_received=1 ref=LPV-ABCDE", "capi lead ok events_received=1 ref=LPV-ABCDE"]);
+  assert.deepEqual(lines, ["capi order ok events_received=2 ref=LPV-ABCDE", "capi order ok events_received=2 ref=LPV-ABCDE"]);
 });
 
 test("Meta 400, fetch throwing, and timeout all resolve quietly without the token", async () => {
@@ -159,15 +159,38 @@ test("Meta 400, fetch throwing, and timeout all resolve quietly without the toke
     init.signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
   })) as unknown as typeof fetch;
   const lines = await captureLogs(async () => {
-    await sendLead(env(), e, r400.f);
-    await sendLead(env(), e, throws);
-    await sendLead(env(), e, hangs, 20);
+    await sendOrderEvents(env(), e, r400.f);
+    await sendOrderEvents(env(), e, throws);
+    await sendOrderEvents(env(), e, hangs, 20);
   });
-  assert.deepEqual(lines, ["capi lead failed status=400", "capi lead failed status=error", "capi lead failed status=timeout"]);
+  assert.deepEqual(lines, ["capi order failed status=400", "capi order failed status=error", "capi order failed status=timeout"]);
   for (const l of lines) {
     assert.ok(!l.includes(TOKEN));
     assert.ok(!l.includes("203.0.113.9") && !l.includes("Mozilla"));
   }
+});
+
+test("order send: one POST with exactly Lead and Purchase, identical but for the name", async () => {
+  const { f, calls } = spyFetch(() => new Response(JSON.stringify({ events_received: 2 })));
+  const lead = await buildLeadEvent(order({ email: "maria@example.com" }, { fbclid: "abc123" }), req({ Cookie: "_fbp=fb.1.2.3" }), NOW);
+  await captureLogs(() => sendOrderEvents(env(), lead, f));
+  assert.equal(calls.length, 1);
+  const { data } = JSON.parse(String(calls[0].init.body));
+  assert.deepEqual(data.map((e: any) => e.event_name), ["Lead", "Purchase"]);
+  const [a, b] = data;
+  assert.equal(a.event_id, "LPV-ABCDE");
+  assert.equal(b.event_id, "LPV-ABCDE");
+  for (const k of ["em", "ph", "fn", "ln", "country", "client_ip_address", "client_user_agent", "fbp", "fbc"]) assert.ok(a.user_data[k], k);
+  assert.deepEqual(b.user_data, a.user_data);
+  assert.deepEqual(b.custom_data, a.custom_data);
+  assert.deepEqual({ ...b, event_name: "Lead" }, a);
+});
+
+test("api/order route: sends the order events once, after the repeat check, and only for a new save", () => {
+  const src = readFileSync(new URL("../app/api/order/route.ts", import.meta.url), "utf8");
+  assert.equal(src.split("sendOrderEvents(env").length, 2);
+  const at = ["if (seen) return", "env.DB.batch(stmts)", "sendOrderEvents(env"].map((s) => src.indexOf(s));
+  assert.ok(at.every((n, i) => n > 0 && (i === 0 || n > at[i - 1])), String(at));
 });
 
 // ---------- POST /api/capi ----------

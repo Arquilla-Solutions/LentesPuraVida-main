@@ -1,14 +1,14 @@
 // POST /api/order: the checkout saves the order here. Port of ../functions/api/order.ts with the same
 // contract: same body, same answers (201 {ok, ref} new, 200 {ok, ref} repeat, {ok:false, error} + 4xx/5xx).
 // Additive fields: optional `email`, `district` and `address_line` (columns that already existed for the board). After the save, in the background (`after()` from next/server,
-// which vinext hands to the Worker's ctx.waitUntil): Meta CAPI Lead (only with META_CAPI_TOKEN) and the
+// which vinext hands to the Worker's ctx.waitUntil): Meta CAPI Lead + Purchase (only with META_CAPI_TOKEN) and the
 // Resend order emails (fail soft). Neither can change the answer.
 import { env } from "cloudflare:workers";
 import { after } from "next/server";
 import { fail, isJson, json, readCapped, sameOrigin } from "@/lib/server/http";
 import { sha256Hex, turnstileOk, underLimit } from "@/lib/server/guards";
 import { Invalid, validateOrder } from "@/lib/server/validate";
-import { buildLeadEvent, sendLead } from "@/lib/server/capi";
+import { buildLeadEvent, sendOrderEvents } from "@/lib/server/capi";
 import { sendOrderEmails } from "@/lib/server/email";
 
 const MAX_BODY = 16 * 1024;
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
   try {
     after(async () => {
       try {
-        if (env.META_CAPI_TOKEN) await sendLead(env, await buildLeadEvent(saved, request));
+        if (env.META_CAPI_TOKEN) await sendOrderEvents(env, await buildLeadEvent(saved, request));
       } catch {}
       await sendOrderEmails(env, saved);
     });
